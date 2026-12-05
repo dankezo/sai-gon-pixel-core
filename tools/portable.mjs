@@ -1,5 +1,5 @@
 // A self-contained build for players who open the downloaded file directly.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 let html = readFileSync("dist/index.html", "utf8");
 html = html.replace(
@@ -16,5 +16,18 @@ html = html.replace(
   /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/,
   (_, path) =>
     "<style>" + readFileSync(join("dist", path), "utf8") + "</style>",
+);
+const art = Object.fromEntries(
+  readdirSync("dist/art")
+    .filter((f) => f.endsWith(".webp"))
+    .map((f) => [
+      f.slice(0, -5),
+      "data:image/webp;base64," +
+        readFileSync(join("dist/art", f)).toString("base64"),
+    ]),
+);
+html = html.replace(
+  "<head>",
+  "<head><script>window.saigonArt=" + JSON.stringify(art) + "</script>",
 );
 writeFileSync("dist/choi-ngay.html", html);

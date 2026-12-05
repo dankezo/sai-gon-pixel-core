@@ -1,4 +1,4 @@
-import { drawScene } from "./art";
+import { drawScene, loadPainting } from "./art";
 import { World, type Spot } from "./world";
 export const sources: Record<string, string> = {
   "secret-3-0": "https://maparchive.vn/catalog/do-thanh-sai-gon",
@@ -30,18 +30,24 @@ export function cardPicture(ch: number, s: Spot) {
   g.imageSmoothingEnabled = false;
   const world = new World(ch, "Dũng");
   const cam = s.x - 160;
-  drawScene(
-    g,
-    320,
-    166,
-    cam,
-    160,
-    ch,
-    2,
-    world.spots.filter((p) => p.kind === "stamp" || p.kind === "bonus"),
+  const spots = world.spots.filter(
+    (p) => p.kind === "stamp" || p.kind === "bonus",
   );
-  if (s.kind === "food" || s.kind === "secret")
-    world.draw(g, 320, 166, cam, 160, 2);
+  const site = spots.reduce((a, b) =>
+    Math.abs(a.x - s.x) < Math.abs(b.x - s.x) ? a : b,
+  );
+  const id = s.kind === "stamp" || s.kind === "bonus" ? s.id : site.id;
+  function paint() {
+    drawScene(g, 320, 166, site.x - 160, 149, ch, 2, [site], site.x);
+    if (s.kind === "food" || s.kind === "secret")
+      world.draw(g, 320, 166, cam, 149, 2);
+  }
+  void loadPainting(id)
+    .then(paint)
+    .catch(() => {
+      g.fillStyle = "#e5d8b9";
+      g.fillRect(0, 0, 320, 166);
+    });
   return c;
 }
 export function sourceLink(id: string) {

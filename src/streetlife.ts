@@ -341,28 +341,6 @@ function vehicle(
   }
   g.drawImage(c, Math.round(x) - 42, Math.round(y) - 64);
 }
-const names = ["LÊ DUẨN", "LÊ LỢI", "BẾN BẠCH ĐẰNG", "CHỢ LỚN", "BẾN NGHÉ", "TÂN ĐỊNH"];
-const boards = new Map<number, HTMLCanvasElement>();
-function plate(ch: number) {
-  let c = boards.get(ch);
-  if (c) return c;
-  c = document.createElement("canvas");
-  c.width = 82;
-  c.height = 17;
-  const g = c.getContext("2d")!;
-  box(g, 0, 0, 82, 17, ink);
-  box(g, 2, 2, 78, 12, "#294f72");
-  box(g, 3, 3, 76, 1, "#78b5bb");
-  box(g, 3, 13, 76, 1, "#182d45");
-  g.fillStyle = "#fff4d7";
-  g.textAlign = "center";
-  g.font = "bold 9px Arial";
-  g.fillText(names[ch], 41, 12);
-  box(g, 4, 8, 1, 1, chrome);
-  box(g, 77, 8, 1, 1, chrome);
-  boards.set(ch, c);
-  return c;
-}
 export function drawStreetLife(
   g: G,
   w: number,
@@ -371,23 +349,7 @@ export function drawStreetLife(
   ch: number,
   time: number,
 ) {
-  // The sign is at the entrance; the next intersection has its own silhouette.
-  const site = ch === 0 ? 27 : 54;
-  const inland = ch === 4 && cam + w / 2 >= 1710;
-  const signX = (inland ? 1885 : site) - cam;
-  if (signX > -85 && signX < w) {
-    box(g, signX + 8, ground - 74, 3, 72, ink);
-    box(g, signX + 9, ground - 74, 1, 72, "#a9aca3");
-    g.drawImage(plate(inland ? 5 : ch), signX - 9, ground - 79);
-  }
   const night = ch === 1 || ch === 2 || ch === 4;
-  if (ch === 0 || ch === 3 || ch === 4) {
-    for (let j = 0; j <= Math.ceil(w / 560) + 1; j++) {
-      const x = Math.round(j * 560 - ((cam * 1.24) % 560));
-      if (x < -150 || x > w + 140) continue;
-      g.drawImage(bough(ch, Math.floor(time * 3) % 8), x - 112, 0);
-    }
-  }
   // Traffic in this lower lane is scenic; its wheels stay below the walkable curb.
   const cycleX =
     ((((time * 12 + 47 + Math.round(ch * 113) - cam * 0.93) % (w + 460)) +
@@ -395,8 +357,8 @@ export function drawStreetLife(
       (w + 460)) -
     3;
   if (cycleX < w + 38 && !night) {
-    box(g, cycleX - 32, ground + 38, 57, 2, "#28323b");
-    vehicle(g, cycleX, ground + 36, time, "flowers", false);
+    box(g, cycleX - 32, ground + 25, 57, 2, "#28323b");
+    vehicle(g, cycleX, ground + 23, time, "flowers", false);
   }
   const riderX =
     ((((time * 62 + Math.round(w * 0.81) + ch * 83 - cam * 0.94) % (w + 400)) +
@@ -404,77 +366,7 @@ export function drawStreetLife(
       (w + 400)) -
     20;
   if (riderX < w + 30) {
-    box(g, riderX - 25, ground + 35, 50, 2, "#27313d");
-    vehicle(g, riderX, ground + 33, time, "scooter", night);
+    box(g, riderX - 25, ground + 24, 50, 2, "#27313d");
+    vehicle(g, riderX, ground + 22, time, "scooter", night);
   }
-}
-
-const canopy = new Map<number, HTMLCanvasElement>();
-function bough(ch: number, phase: number) {
-  const key = ch * 10 + phase,
-    old = canopy.get(key);
-  if (old) return old;
-  const c = document.createElement("canvas");
-  c.width = 232;
-  c.height = 88;
-  const g = c.getContext("2d")!;
-  const tones =
-    ch === 4
-      ? ["#161b32", "#392c46", "#63465b", "#a95163"]
-      : ["#0e1e27", "#12353b", "#176053", "#3f8b50"];
-  for (const [a, b, x, y, k] of [
-    [108, -6, 146, 20, 7],
-    [146, 20, 189, 12, 4],
-    [146, 20, 166, 37, 3],
-    [113, 1, 95, 37, 6],
-    [95, 37, 60, 47, 3],
-    [88, 18, 28, 14, 4],
-    [110, 8, 99, 60, 2],
-  ]) {
-    stroke(g, [a, b], [x, y], tones[0], k);
-    stroke(g, [a + 1, b], [x, y], "#514037");
-  }
-  for (let j = 0; j < 100; j++) {
-    const x = (j * 61) % 220,
-      y = Math.floor((1 - Math.abs(x - 107) / 120) * ((j * 71) % 48)) - 7;
-    const sway = Math.round(Math.sin((phase * Math.PI) / 4 + j) * 1.3);
-    const v = y + sway,
-      shade = tones[j % 3];
-    fill(
-      g,
-      [
-        [x - 8, v - 3],
-        [x + 3, v - 7],
-        [x + 10, v],
-        [x + 3, v + 4],
-        [x - 5, v + 3],
-      ],
-      shade,
-    );
-    for (let z = 0; z < 4; z++) {
-      const a = x + (z * 3 - 5) + sway,
-        b = v + ((j * z) % 8);
-      const side = z % 2 === 1 ? -1 : 1;
-      fill(
-        g,
-        [
-          [a, b],
-          [a + side * 6, b + 2],
-          [a + side * 8, b + 8],
-          [a + side * 2, b + 6],
-        ],
-        tones[(j + z) % 4],
-      );
-      if (j % 3 === 1)
-        stroke(g, [a + side, b + 1], [a + side * 4, b + 4], tones[1]);
-    }
-    if (j % 8 === 0) {
-      box(g, x, v + 4, 4, 4, "#b62b50");
-      box(g, x + 2, v + 2, 3, 4, "#ed4551");
-      box(g, x + 6, v, 3, 3, "#ff8563");
-      box(g, x + 2, v + 4, 1, 1, "#ffe08e");
-    }
-  }
-  canopy.set(key, c);
-  return c;
 }

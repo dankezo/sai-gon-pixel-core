@@ -27,8 +27,8 @@ def film(url, label):
           }
         """)
         page.goto(url,wait_until="networkidle")
-        page.locator("#start").click()
-        select_character(page)
+        page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
+        page.keyboard.press("ArrowLeft")
         page.wait_for_timeout(250)
         native_frame(page,label+"-native")
         page.evaluate("""() => {

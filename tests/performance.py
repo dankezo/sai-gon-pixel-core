@@ -20,6 +20,7 @@ def profile(engine):
         });
     """)
     page.goto(URL,wait_until="networkidle")
+    page.wait_for_function("typeof window.__sg?.setChapter === 'function'")
     result=[]
     for chapter in range(5):
         page.evaluate("n=>window.__sg.setChapter(n)",chapter)

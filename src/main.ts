@@ -1,7 +1,7 @@
 import "./style.css";
 import { drawStreetLife } from "./streetlife";
 import { cardPicture, sourceLink, sources } from "./postcards";
-import { drawScene } from "./art";
+import { drawScene, drawAir } from "./art";
 import { World, type Spot } from "./world";
 import { chapters } from "./chapters";
 import { decorate } from "./graphics";
@@ -12,14 +12,18 @@ const by = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const canvas = by<HTMLCanvasElement>("game"),
   ctx = canvas.getContext("2d", { alpha: false })!;
+const figures = document.createElement("canvas");
+const figureCtx = figures.getContext("2d")!;
 const dialog = by<HTMLDialogElement>("modal"),
   panel = by("modal-inner"),
   stage = by("stage");
 const save = load(),
   audio = new CityAudio();
 const catalogue = chapters.map((_, i) => new World(i, "Dũng").spots);
-const landmarks = (i: number) =>
-  catalogue[i].filter((s) => s.kind === "stamp" || s.kind === "bonus");
+const routeLandmarks = catalogue.map((route) =>
+  route.filter((s) => s.kind === "stamp" || s.kind === "bonus"),
+);
+const landmarks = (i: number) => routeLandmarks[i];
 const mainIds = catalogue
   .flat()
   .filter((s) => s.kind === "stamp")
@@ -27,8 +31,6 @@ const mainIds = catalogue
 const totalStamps = () =>
   mainIds.filter((id) => save.stamps.includes(id)).length;
 let world = new World(save.chapter, save.hero, save.x),
-  active = false,
-  preview = save.chapter,
   cam = 0,
   camLift = 0,
   t = 0,
@@ -66,7 +68,7 @@ function button(label: string, cb: () => void, style = "secondary") {
 function close() {
   dialog.close();
   clearInput();
-  if (active) canvas.focus({ preventScroll: true });
+  canvas.focus({ preventScroll: true });
 }
 function modal(kicker: string, title: string, body = "") {
   clearInput();
@@ -100,94 +102,50 @@ function actions(...buttons: HTMLElement[]) {
   panel.append(a);
 }
 function sync() {
-  const i = active ? world.chapter : preview,
-    info = chapters[i];
-  by("scene-label").textContent =
-    info.short.toLocaleUpperCase("vi") + "  /  " + info.time;
-  by("weather").textContent = info.weather;
-  by("chapter-no").textContent = "CHƯƠNG 0" + (i + 1) + " / 05";
-  by("chapter-title").textContent = info.name;
+  const n = world.chapter;
+  by("chapter-no").textContent =
+    "CHƯƠNG 0" + (n + 1) + "   ·   " + chapters[n].time;
+  by("scene-label").textContent = chapters[n].name;
   by("stamp-count").textContent = totalStamps() + " / 12";
-  by("start").innerHTML =
-    '<i data-icon="' +
-    (active ? "book" : "play") +
-    '"></i><span>' +
-    (active ? "Tạm dừng" : save.started ? "Chơi tiếp" : "Bắt đầu chơi") +
-    "</span>";
-  const routes = by("routes");
-  routes.replaceChildren();
-  chapters.forEach((ch, n) => {
-    const b = button(
-      "",
-      () => routeInfo(n),
-      "route" + (n === i ? " active" : ""),
-    );
-    const mini = cardPicture(n, landmarks(n)[0]);
-    mini.className = "thumb";
-    b.append(mini);
-    const tx = document.createElement("div");
-    tx.className = "route-text";
-    tx.innerHTML =
-      "<small>CHƯƠNG 0" + (n + 1) + "</small><strong>" + ch.name + "</strong>";
-    const a = document.createElement("span");
-    a.className = "arrow";
-    a.textContent = n === i ? "➜" : "›";
-    b.append(tx, a);
-    routes.append(b);
-  });
+  by("fill").style.width =
+    (100 * landmarks(n).filter((s) => save.stamps.includes(s.id)).length) /
+      landmarks(n).length +
+    "%";
   decorate();
   fit();
   lastNear = "?";
 }
 function fit() {
-  const portrait =
-    active &&
-    matchMedia("(max-width:760px) and (orientation:portrait)").matches;
-  const w = portrait ? 270 : 480,
-    h = portrait ? 480 : 270;
+  const width = stage.clientWidth,
+    height = stage.clientHeight;
+  if (!width || !height) return;
+  const portrait = height > width;
+  const h = portrait ? 420 : 304;
+  const w = Math.max(1, Math.round((width * h) / height));
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
   }
-  if (active) {
-    const d = devicePixelRatio || 1,
-      k = Math.floor(
-        Math.min((stage.clientWidth * d) / w, (stage.clientHeight * d) / h),
-      );
-    const scale =
-      k > 0 ? k / d : Math.min(stage.clientWidth / w, stage.clientHeight / h);
-    canvas.style.width = w * scale + "px";
-    canvas.style.height = h * scale + "px";
-  } else {
-    canvas.style.width = "";
-    canvas.style.height = "";
-  }
-  by("touch").hidden = !(active && matchMedia("(pointer:coarse)").matches);
+  const touch =
+    matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+  by("touch").hidden = !touch;
+  by("keys").hidden = touch;
 }
 new ResizeObserver(fit).observe(stage);
 function enter(n: number, x = 116) {
   world = new World(n, save.hero, x);
   world.outfit = Number(save.outfit);
-  active = true;
-  preview = n;
+
   save.chapter = n;
   save.x = world.checkpointX;
   save.started = true;
   cam = Math.max(0, world.x - canvas.width * 0.34);
   camLift = 0;
-  document.body.classList.add("playing");
+
   clearInput();
   close();
   sync();
   saveNow();
-  audio.begin();
-  if (innerWidth <= 760) window.scrollTo(0, 0);
-  say(
-    matchMedia("(pointer:coarse)").matches
-      ? "Đi tới trụ dấu và chạm ✦ để đóng dấu."
-      : "Đi tới trụ dấu và nhấn E để đóng dấu.",
-    3,
-  );
 }
 function selectHero() {
   modal(
@@ -202,7 +160,9 @@ function selectHero() {
       name,
       () => {
         save.hero = name;
-        enter(0);
+        world.hero = name;
+        saveNow();
+        close();
       },
       "secondary",
     );
@@ -217,19 +177,6 @@ function selectHero() {
   }
   panel.append(d);
 }
-function leave() {
-  save.x = world.checkpointX;
-  saveNow();
-  active = false;
-  preview = world.chapter;
-  world = new World(preview, save.hero);
-  cam = 0;
-  camLift = 0;
-  document.body.classList.remove("playing");
-  by("context").hidden = true;
-  close();
-  sync();
-}
 function pause() {
   modal(
     "SỔ TAY DU HÀNH",
@@ -241,16 +188,26 @@ function pause() {
     button("Mở album", album),
     button("Bản đồ", map),
     button("Cài đặt", options),
-    button("Về trang đầu", leave),
+    button("Đổi nhân vật", selectHero),
+    ...(document.fullscreenEnabled
+      ? [
+          button(
+            document.fullscreenElement ? "Thu nhỏ" : "Toàn màn hình",
+            () => {
+              close();
+              const op = document.fullscreenElement
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen();
+              void op.catch(() =>
+                say("Trình duyệt đang hiển thị ở chế độ cửa sổ."),
+              );
+            },
+          ),
+        ]
+      : []),
   );
 }
 function routeInfo(n: number) {
-  if (!active) {
-    preview = n;
-    world = new World(n, save.hero);
-    cam = 0;
-    sync();
-  }
   modal("CHƯƠNG 0" + (n + 1), chapters[n].name, chapters[n].desc);
   const list = document.createElement("div");
   list.className = "collection";
@@ -264,15 +221,12 @@ function routeInfo(n: number) {
   if (n <= save.unlocked)
     actions(
       button(
-        save.started ? "Đến chương này" : "Bắt đầu chơi",
-        () =>
-          save.started
-            ? enter(n, n === save.chapter ? save.x : 116)
-            : selectHero(),
+        "Đến chương này",
+        () => enter(n, n === save.chapter ? save.x : 116),
         "primary",
       ),
     );
-  else actions(button("Xem cảnh", close));
+  else actions(button("Đóng", close));
 }
 function map() {
   modal(
@@ -459,7 +413,7 @@ function end() {
   actions(button("Xem album", album, "primary"), button("Đi tiếp", close));
 }
 function interact() {
-  if (!active || dialog.open) return;
+  if (dialog.open) return;
   const s = world.near();
   if (!s) return;
   if (s.kind === "ride") {
@@ -530,7 +484,7 @@ function interact() {
     );
 }
 function photo() {
-  if (!active || dialog.open) return;
+  if (dialog.open) return;
   const s = world.near();
   if (!s || !["stamp", "bonus"].includes(s.kind)) {
     say("Đến gần một địa danh để chụp ảnh.");
@@ -564,7 +518,7 @@ function photo() {
   });
 }
 function key(code: string, down: boolean) {
-  if (!active || dialog.open) return;
+  if (dialog.open) return;
   if (down) {
     if (!held.has(code)) {
       if (code === "jump") pressed = true;
@@ -587,10 +541,10 @@ const codes: Record<string, string> = {
   Escape: "pause",
 };
 addEventListener("keydown", (e) => {
-  if (!active || dialog.open || !codes[e.code] || e.ctrlKey || e.metaKey)
-    return;
+  if (dialog.open || !codes[e.code] || e.ctrlKey || e.metaKey) return;
   e.preventDefault();
   if (!e.repeat) key(codes[e.code], true);
+  by("keys").classList.add("learned");
 });
 addEventListener("keyup", (e) => held.delete(codes[e.code]));
 addEventListener("blur", clearInput);
@@ -609,16 +563,20 @@ for (const b of by("touch").querySelectorAll<HTMLButtonElement>("button")) {
     b.onpointercancel =
       () => held.delete(b.dataset.key!);
 }
-by("start").onclick = () =>
-  active ? pause() : save.started ? enter(save.chapter, save.x) : selectHero();
-by("tour").onclick = () => (active ? map() : routeInfo(preview));
+by("pause").onclick = pause;
 by("album").onclick = album;
-by("map").onclick = map;
-by("options").onclick = options;
+function enableAudio() {
+  audio.begin();
+  window.removeEventListener("pointerdown", enableAudio);
+  window.removeEventListener("keydown", enableAudio);
+}
+window.addEventListener("pointerdown", enableAudio);
+window.addEventListener("keydown", enableAudio);
 by("context").onclick = interact;
 function render(clean = false) {
   const ground =
-    canvas.height - (canvas.height > 300 ? 98 : 44) + Math.round(camLift);
+    Math.round(canvas.height * (canvas.height > canvas.width ? 0.85 : 0.9)) +
+    Math.round(camLift);
   ctx.imageSmoothingEnabled = false;
   drawScene(
     ctx,
@@ -629,17 +587,53 @@ function render(clean = false) {
     world.chapter,
     save.motion ? t : 0,
     landmarks(world.chapter),
+    world.x,
   );
+  if (figures.width !== canvas.width || figures.height !== canvas.height) {
+    figures.width = canvas.width;
+    figures.height = canvas.height;
+  }
+  figureCtx.clearRect(0, 0, figures.width, figures.height);
   drawStreetLife(
-    ctx,
+    figureCtx,
     canvas.width,
     Math.round(cam),
     ground,
     world.chapter,
     save.motion ? t : 0,
   );
-  world.draw(ctx, canvas.width, canvas.height, Math.round(cam), ground, t);
-  if (active && !clean)
+  world.draw(
+    figureCtx,
+    canvas.width,
+    canvas.height,
+    Math.round(cam),
+    ground,
+    t,
+  );
+  // Cast silhouettes from the actual poses onto the ground plane.
+  ctx.save();
+  ctx.translate(-ground * 0.65, ground * 1.17);
+  ctx.transform(1, 0, 0.65, -0.17, 0, 0);
+  ctx.globalAlpha = world.chapter === 2 ? 0.18 : 0.28;
+  ctx.filter = "brightness(.21) sepia(.6)";
+  ctx.drawImage(figures, 0, 0);
+  ctx.restore();
+  figureCtx.save();
+  figureCtx.globalCompositeOperation = "source-atop";
+  figureCtx.fillStyle = [
+    "rgba(255,202,108,.10)",
+    "rgba(238,158,140,.17)",
+    "rgba(52,94,153,.35)",
+    "rgba(201,174,112,.16)",
+    "rgba(204,140,175,.22)",
+  ][world.chapter];
+  figureCtx.fillRect(0, 0, canvas.width, canvas.height);
+  figureCtx.restore();
+  ctx.drawImage(figures, 0, 0);
+  if (save.motion)
+    drawAir(ctx, canvas.width, canvas.height, ground, cam, world.chapter, t);
+
+  if (!clean)
     for (const spot of landmarks(world.chapter)) {
       if (save.stamps.includes(spot.id) || Math.abs(spot.x - world.x) < 30)
         continue;
@@ -663,7 +657,7 @@ function hint(s: Spot | undefined) {
   if (id === lastNear) return;
   lastNear = id;
   const b = by("context");
-  b.hidden = !s || !active;
+  b.hidden = !s;
   if (s)
     b.textContent =
       (matchMedia("(pointer:coarse)").matches ? "✦  ·  " : "E  ·  ") + s.name;
@@ -673,7 +667,7 @@ function frame(ts: number) {
   last = ts;
   if (!dialog.open && !document.hidden) {
     t += delta;
-    if (active) {
+    {
       accum += delta;
       const previous = world.resets,
         cp = world.checkpointX;
@@ -727,6 +721,6 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("qa"))
       render,
     },
   });
-sync();
+enter(save.chapter, save.x);
 render();
 requestAnimationFrame(frame);

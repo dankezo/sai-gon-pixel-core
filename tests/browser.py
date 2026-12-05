@@ -81,10 +81,12 @@ def run_case(engine, width, height, dpr, touch):
         result["titleLayout"] = dimensions(page)
         if width in (390,1440) and engine.name == "chromium":
             page.screenshot(path=OUT/f"{key}-title.png")
-        page.locator("#start").click()
-        select_character(page)
+        page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
         page.wait_for_timeout(350)
         result["gameLayout"] = dimensions(page)
+        assert not page.locator("dialog").evaluate("el=>el.open")
+        rect=page.locator("#game").bounding_box()
+        assert rect == {"x":0,"y":0,"width":width,"height":height}, rect
         assert result["gameLayout"]["width"] <= width, "Tràn ngang"
         before = observations(page)
         page.keyboard.down("ArrowRight")

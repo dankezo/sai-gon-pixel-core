@@ -8,8 +8,7 @@ from journey import WALK, close_modal
 
 def start(page):
     page.goto(URL, wait_until="networkidle")
-    page.locator("#start").click()
-    select_character(page)
+    page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
     page.evaluate(WALK, page.evaluate("window.__sg.world.spots[0]"))
     page.keyboard.press("e")
     close_modal(page)
@@ -33,12 +32,11 @@ if __name__ == "__main__":
         report["photoWidth"]=page.locator(".entry img").evaluate("img=>img.naturalWidth")
         page.screenshot(path=OUT/"album-photo.png")
         close_modal(page)
-        page.locator("#start").click()
         x=page.evaluate("window.__sg.world.x")
         page.set_viewport_size({"width":844,"height":390})
         page.wait_for_timeout(180)
         assert page.evaluate("window.__sg.world.x") == x
-        assert page.locator("#game").evaluate("c=>c.width") == 480
+        assert page.locator("#game").evaluate("c=>c.width>c.height")
         report["rotationKeepsPosition"]=True
         page.close()
 

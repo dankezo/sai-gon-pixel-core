@@ -38,8 +38,7 @@ def close_modal(page):
 def play(page):
     report = {}
     page.goto(URL, wait_until="networkidle")
-    page.locator("#start").click()
-    select_character(page)
+    page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
     for chapter in range(5):
         assert page.evaluate("window.__sg.world.chapter") == chapter
         spots = page.evaluate("window.__sg.world.spots")
