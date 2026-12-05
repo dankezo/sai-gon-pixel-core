@@ -60,8 +60,23 @@ function fill(g: G, pts: P[], color: string) {
 }
 function shape(g: G, pts: P[], color: string) {
   fill(g, pts, color);
-  for (let i = 0; i < pts.length; i++)
-    stroke(g, pts[i], pts[(i + 1) % pts.length], ink);
+  const area = pts.reduce((sum, a, i) => {
+    const b = pts[(i + 1) % pts.length];
+    return sum + a[0] * b[1] - b[0] * a[1];
+  }, 0);
+  const rgb = Number.parseInt(color.slice(1), 16);
+  const edge = (light: number) => {
+    const mix = (channel: number, base: number) =>
+      Math.min(255, Math.round(base + channel * light));
+    return `rgb(${mix(rgb >> 16, 23)},${mix((rgb >> 8) & 255, 18)},${mix(rgb & 255, 26)})`;
+  };
+  const lit = edge(0.85), half = edge(0.45);
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const incidence = Math.sign(area) * (dx - dy * 0.4) / (Math.hypot(dx, dy) || 1);
+    stroke(g, a, b, incidence > 0.4 ? lit : incidence < -0.4 ? ink : half);
+  }
 }
 function wheel(g: G, x: number, y: number, r: number, t: number) {
   const pts: P[] = Array.from({ length: 16 }, (_, i) => [
@@ -176,6 +191,10 @@ function cycle(g: G, t: number) {
   );
   stroke(g, [-13, -53], [-4, -59], "#fff0ad", 2);
   stroke(g, [-3, -59], [1, -53], "#b6854d");
+  stroke(g, [-5, -57], [-11, -52], "#eacc82");
+  stroke(g, [-4, -57], [-7, -52], "#c68e54");
+  stroke(g, [-2, -57], [4, -52], "#f0ce85");
+  stroke(g, [-12, -51], [0, -51], "#af774c");
   g.restore();
   shape(
     g,
@@ -285,6 +304,9 @@ function scooter(g: G, t: number, night: boolean) {
     "#2c8b7b",
   );
   stroke(g, [-13, -38], [-14, -29], "#83c89c", 2);
+  stroke(g, [-15, -29], [-11, -31], "#306857");
+  stroke(g, [-12, -32], [-10, -33], "#64ab88");
+  stroke(g, [-9, -28], [-4, -29], "#225762");
   stroke(g, [-6, -38], [-1, -31], ink, 4);
   stroke(g, [-6, -38], [-1, -32], "#50a791", 2);
   stroke(g, [-1, -31], [9, -28], "#db936b", 2);
@@ -314,6 +336,8 @@ function scooter(g: G, t: number, night: boolean) {
     night ? "#ffc548" : "#f5bd46",
   );
   stroke(g, [-12, -51], [-7, -53], "#ffedaa");
+  fill(g, [[-6,-53],[-2,-50],[-1,-48],[-5,-48]], "#d79c43");
+  stroke(g, [-13,-47], [-7,-46], "#8b6945");
   box(g, -1, -47, 2, 2, ink);
   g.restore();
 }

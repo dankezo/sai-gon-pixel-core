@@ -423,7 +423,7 @@ function actorFrame(
     b(3, -31 + head, 6, 1, "#829ba3");
   }
   arm(near, false);
-  // One pixel of exterior ink is generated from the final silhouette and cached.
+  // Let light break the upper contour. Keep the deepest ink beneath overhangs.
   const pixels = ctx.getImageData(0, 0, sprite.width, sprite.height),
     data = pixels.data;
   const original = data.slice(),
@@ -432,12 +432,15 @@ function actorFrame(
     for (let x = 1; x < sprite.width - 1; x++) {
       const k = y * row + x * 4;
       if (original[k + 3]) continue;
-      if ([k - 4, k + 4, k - row, k + row].some((v) => original[v + 3])) {
-        data[k] = 20;
-        data[k + 1] = 20;
-        data[k + 2] = 30;
-        data[k + 3] = 255;
-      }
+      const above = original[k - row + 3], below = original[k + row + 3];
+      const left = original[k - 4 + 3], right = original[k + 4 + 3];
+      if (!(above || below || left || right)) continue;
+      const neighbor = above ? k - row : below ? k + row : left ? k - 4 : k + 4;
+      const light = above ? 0.16 : below ? 0.79 : 0.41;
+      data[k] = 23 + original[neighbor] * light;
+      data[k + 1] = 18 + original[neighbor + 1] * light;
+      data[k + 2] = 26 + original[neighbor + 2] * light;
+      data[k + 3] = 255;
     }
   ctx.putImageData(pixels, 0, 0);
   actorFrames.set(key, sprite);
