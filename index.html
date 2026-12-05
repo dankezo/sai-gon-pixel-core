@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f5f1e6" />
+    <title>Sài Gòn Pixel Core · Một vòng Sài Gòn</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="./" aria-label="Trang chủ Sài Gòn Pixel Core"
+          ><i data-icon="brand"></i><span>SÀI GÒN <b>PIXEL CORE</b></span></a
+        >
+        <nav>
+          <button id="tour" aria-current="page">
+            <i data-icon="flag"></i>Hành trình</button
+          ><button id="album"><i data-icon="book"></i>Album</button
+          ><button id="options" aria-label="Cài đặt">
+            <i data-icon="gear"></i>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="heading">
+        <div>
+          <div class="kicker"><span class="rule"></span>PHIÊU LƯU ĐÔ THỊ</div>
+          <h1>Một vòng <em>Sài Gòn</em></h1>
+        </div>
+        <div class="edition">
+          <i data-icon="ticket"></i> VÉ HÀNH TRÌNH <span>SG • 05</span>
+        </div>
+      </section>
+      <div class="columns">
+        <section class="game-shell">
+          <div class="game-top">
+            <span
+              ><b class="dot"></b
+              ><strong id="scene-label">TRUNG TÂM DƯỚI TÁN CÂY</strong></span
+            ><span
+              ><i data-icon="sun"></i><span id="weather">Nắng sớm</span></span
+            >
+          </div>
+          <div id="stage">
+            <canvas
+              id="game"
+              width="480"
+              height="270"
+              tabindex="0"
+              aria-label="Trò chơi phiêu lưu Sài Gòn"
+            ></canvas>
+            <div id="toast" role="status"></div>
+            <button id="context" hidden></button>
+            <div id="touch" hidden>
+              <div>
+                <button data-key="left" aria-label="Đi trái">◀</button
+                ><button data-key="right" aria-label="Đi phải">▶</button>
+              </div>
+              <div>
+                <button data-key="interact" aria-label="Tương tác">✦</button
+                ><button data-key="jump" aria-label="Nhảy">▲</button>
+              </div>
+            </div>
+          </div>
+          <div class="game-bottom">
+            <div>
+              <span class="mini" id="chapter-no">CHƯƠNG 01 / 05</span>
+              <h2 id="chapter-title">Trung tâm dưới tán cây</h2>
+            </div>
+            <button id="start" class="primary">
+              <i data-icon="play"></i><span>Bắt đầu chơi</span>
+            </button>
+          </div>
+        </section>
+        <aside>
+          <div class="journal-head">
+            <div class="kicker">SỔ TAY DU HÀNH</div>
+            <h2>Lộ trình khám phá</h2>
+            <i data-icon="compass"></i>
+          </div>
+          <div id="routes"></div>
+          <button id="map">
+            <i data-icon="map"></i>Mở bản đồ hành trình <span>↗</span>
+          </button>
+        </aside>
+      </div>
+      <div class="below">
+        <section class="keys">
+          <span class="mini">ĐIỀU KHIỂN</span
+          ><span><kbd>←</kbd><kbd>→</kbd> Di chuyển</span
+          ><span><kbd>Space</kbd> Nhảy</span><span><kbd>E</kbd> Tương tác</span
+          ><span><kbd>P</kbd> Chụp ảnh</span
+          ><span><kbd>Esc</kbd> Tạm dừng</span>
+        </section>
+        <div class="counter">
+          <i data-icon="stamp"></i><b id="stamp-count">0 / 12</b> dấu hành trình
+        </div>
+      </div>
+      <footer>
+        <span>SÀI GÒN PIXEL CORE</span><span>Lab 05 · 3D Lab</span>
+      </footer>
+    </main>
+    <dialog id="modal"><div id="modal-inner"></div></dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

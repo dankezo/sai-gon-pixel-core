@@ -1,0 +1,102 @@
+export interface Save {
+  version: 1;
+  outfit: boolean;
+  chapter: number;
+  unlocked: number;
+  x: number;
+  hero: "Dũng" | "Trang";
+  stamps: string[];
+  foods: string[];
+  secrets: string[];
+  photos: string[];
+  started: boolean;
+  finished: boolean;
+  music: boolean;
+  sound: boolean;
+  motion: boolean;
+}
+const key = "sgpix.postcards.v1";
+export function load(): Save {
+  const defaults: Save = {
+    version: 1,
+    outfit: false,
+    chapter: 0,
+    unlocked: 0,
+    x: 116,
+    hero: "Dũng",
+    stamps: [],
+    foods: [],
+    secrets: [],
+    photos: [],
+    started: false,
+    finished: false,
+    music: true,
+    sound: true,
+    motion: true,
+  };
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (v?.version !== 1) return defaults;
+    for (const k of ["stamps", "foods", "secrets", "photos"] as const)
+      defaults[k] = Array.isArray(v[k])
+        ? [
+            ...new Set<string>(
+              v[k].filter((a: unknown) => typeof a === "string"),
+            ),
+          ]
+        : [];
+    for (const k of [
+      "started",
+      "finished",
+      "music",
+      "sound",
+      "motion",
+      "outfit",
+    ] as const)
+      if (typeof v[k] === "boolean") defaults[k] = v[k];
+    for (const k of ["chapter", "unlocked"] as const)
+      if (Number.isInteger(v[k])) defaults[k] = Math.min(4, Math.max(0, v[k]));
+    defaults.chapter = Math.min(defaults.chapter, defaults.unlocked);
+    defaults.hero = v.hero === "Trang" ? "Trang" : "Dũng";
+    defaults.x = Number.isFinite(v.x) ? Math.max(0, v.x) : 116;
+    return defaults;
+  } catch {
+    return defaults;
+  }
+}
+export function persist(save: Save) {
+  try {
+    localStorage.setItem(key, JSON.stringify(save));
+    return true;
+  } catch {
+    return false;
+  }
+}
+let db: Promise<IDBDatabase> | undefined;
+async function photos() {
+  if (!db)
+    db = new Promise<IDBDatabase>((yes, no) => {
+      const r = indexedDB.open("sgpix.photos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("images");
+      r.onsuccess = () => yes(r.result);
+      r.onerror = () => no(r.error);
+    });
+  return db;
+}
+export async function storePhoto(id: string, blob: Blob) {
+  const d = await photos();
+  await new Promise<void>((yes, no) => {
+    const t = d.transaction("images", "readwrite");
+    t.objectStore("images").put(blob, id);
+    t.oncomplete = () => yes();
+    t.onerror = t.onabort = () => no(t.error);
+  });
+}
+export async function getPhoto(id: string) {
+  const d = await photos();
+  return new Promise<Blob | undefined>((yes, no) => {
+    const r = d.transaction("images").objectStore("images").get(id);
+    r.onsuccess = () => yes(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
