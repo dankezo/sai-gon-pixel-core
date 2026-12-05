@@ -29,7 +29,7 @@ def film(url, label):
         page.goto(url,wait_until="networkidle")
         page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
         page.keyboard.press("ArrowLeft")
-        page.wait_for_timeout(250)
+        page.wait_for_function("window.trackBus?.stream.getAudioTracks().length > 0")
         native_frame(page,label+"-native")
         page.evaluate("""() => {
             const video=document.getElementById('game').captureStream(30);
@@ -68,7 +68,7 @@ def film(url, label):
             webm=Path(tmp)/"capture.webm"
             webm.write_bytes(base64.b64decode(clip))
             subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(webm),
-                            "-vf","fps=30,scale=960:540:flags=neighbor","-c:v","libx264",
+                            "-vf","fps=30,scale=960:-2:flags=neighbor","-c:v","libx264",
                             "-c:a","aac","-pix_fmt","yuv420p","-crf","16","-movflags","+faststart",
                             str(OUT/(label+".mp4"))],check=True)
         browser.close()
