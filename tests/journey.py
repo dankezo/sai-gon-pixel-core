@@ -97,7 +97,7 @@ def play(page):
     for index,(chapter,room) in enumerate(route):
         assert page.evaluate("__sg.world.mapId")==room
         spots=page.evaluate("window.__sg.world.spots")
-        ordered=sorted((s for s in spots if s["kind"] not in ("exit","ride","selfie")),key=lambda s:s["x"])
+        ordered=sorted((s for s in spots if s["kind"] not in ("exit","ride","selfie","job")),key=lambda s:s["x"])
         for spot in ordered:
             report[spot["id"]]=drive(page,spot)
             print(chapter+1,spot["id"],report[spot["id"]],flush=True)

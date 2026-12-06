@@ -36,7 +36,7 @@ def trial(page):
         page.keyboard.press("e")
         if intro.get_attribute("data-lesson")=="ride":break
         page.wait_for_timeout(80)
-    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại cờ')",timeout=4000)
+    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại biển thư')",timeout=4000)
     assert intro.get_attribute("data-lesson")=="ride"
     page.keyboard.press("q")
     page.wait_for_selector('[data-lesson="read"]',timeout=4000)

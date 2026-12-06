@@ -41,7 +41,7 @@ def touch_lesson(browser, url):
     hint("Lên xe ngay")
     release()
     button("Lên xe").tap()
-    hint("tại cờ")
+    hint("tại biển thư")
     pg.wait_for_timeout(350)
     assert pg.locator(".sg-intro").get_attribute("data-lesson") == "ride"
     button("Xuống xe").tap()
@@ -71,9 +71,9 @@ def slots(browser, url):
     pg.get_by_role("button", name="Quay lại", exact=True).click()
     assert pg.evaluate("__sg.save.stamps") == ["dinh"]
     pg.get_by_role("button", name="Chơi lại từ đầu").click()
-    pg.get_by_role("button", name="Bắt đầu lại", exact=True).click()
-    pg.get_by_role("button", name="Vào vòng tập").wait_for()
-    assert not pg.evaluate("__sg.save.started || __sg.save.stamps.length")
+    pg.locator("dialog[open]").get_by_role("button", name="Chơi lại từ đầu", exact=True).click()
+    pg.wait_for_function("__sg.save.started && !__sg.save.stamps.length && !document.querySelector('dialog[open]')")
+    assert pg.evaluate("__sg.save.hero==='Trang' && __sg.world.mapId==='dinh'")
     enter_street(pg)
     slot = pg.evaluate("localStorage.getItem('sgpix.active-slot')")
     def next_release(route):

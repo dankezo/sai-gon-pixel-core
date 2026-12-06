@@ -63,7 +63,7 @@ def run(browser):
         jump_to(page,"dinh");page.wait_for_timeout(120)
         assert page.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),over=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
           return !over(r('.location'),r('#quest')) && !over(r('.location'),r('.hud-actions')) && !over(r('#map-banner'),r('.hud-actions'))}"""),(width,height)
-        page.evaluate("__sg.world.x=__sg.world.spots.find(s=>s.kind==='ride').x");page.keyboard.press("e")
+        page.evaluate("__sg.world.x=__sg.world.start+106");page.locator("#ride-button").click()
         page.wait_for_timeout(110)
         assert page.evaluate("__sg.world.rideLeft>0 && __sg.world.vx>0")
         assert page.locator("#ride-button").bounding_box()["height"]<100
@@ -71,7 +71,7 @@ def run(browser):
         page.evaluate("__sg.world.rideLeft=0;__sg.save.rideLeft=0")
     stamps=[m["id"] for m in route]
     assert len(stamps)==20
-    continue_save(page,url,unlocked=4,stamps=stamps[:-1]);page.locator("#map-open").click()
+    continue_save(page,url,unlocked=4,mode="challenge",stamps=stamps[:-1]);page.locator("#map-open").click()
     assert page.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
     continue_save(page,url,unlocked=4,stamps=stamps,photos=[]);page.locator("#map-open").click()
     page.get_by_role("button",name="Bờ hồ lúc xế chiều").click()

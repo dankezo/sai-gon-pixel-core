@@ -396,3 +396,7 @@
 @media (max-width: 600px) {
   .sg-intro-caption { box-sizing:border-box; left:12px; max-width:min(calc(100% - 24px),350px); }
 }
+
+.sg-mode-note{margin:0 0 5px;color:#ffdaa3;font:15px/1.28 system-ui}.sg-intro-setup[hidden]{display:none}.sg-intro-desk{overflow:auto}.sg-intro-title{animation:title-arrival .8s ease-out both}@keyframes title-arrival{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-height:520px){.sg-intro-desk{align-items:flex-start;padding-top:12px;padding-bottom:12px}.sg-intro-title{font-size:51px;margin:4px 0}.sg-intro-lede{margin:5px 0}.sg-mode-note{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.sg-intro-title{animation:none}}

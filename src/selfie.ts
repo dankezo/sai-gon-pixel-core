@@ -13,7 +13,8 @@ export function framingArrows(
     const arrow = document.createElement("button");
     arrow.type = "button";
     arrow.className = "camera-arrow";
-    arrow.textContent = sign < 0 ? "‹" : "›";
+    arrow.textContent = "";
+    arrow.dataset.side = sign < 0 ? "left" : "right";
     arrow.setAttribute(
       "aria-label",
       sign < 0 ? "Căn sang trái" : "Căn sang phải",
@@ -34,7 +35,13 @@ export function showPrint(host: HTMLElement, source: HTMLCanvasElement) {
   caption.textContent = "Ảnh vừa chụp";
   photo.append(copy, caption);
   host.append(photo);
-  setTimeout(() => photo.remove(), 2600);
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.setAttribute("aria-label", "Cất ảnh");
+  dismiss.textContent = "Cất ảnh";
+  dismiss.onclick = () => photo.remove();
+  photo.append(dismiss);
+  setTimeout(() => photo.remove(), 4200);
 }
 export function shutterFlash(parent: HTMLElement, motion: boolean) {
   const flash = document.createElement("div");

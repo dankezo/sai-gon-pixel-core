@@ -284,3 +284,10 @@
 @media(max-width:540px){.lake-stage .lake-caption.speech{padding:7px 46px;min-height:76px}.lake-duet{inset:3px}.lake-duet canvas{width:40px;height:44px}}
 @media(pointer:coarse){.lake-stage .lake-caption.speech .lake-action,.lake-stage .lake-time{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.lake-canvas{transition:none!important}}
+
+.lake-station{position:absolute;transform:translate(-50%,-100%);border:1px solid #f9cf89;color:#fff2c7;background:#28423cea;padding:4px 9px;font:19px/1 var(--pixel);min-height:30px;white-space:nowrap}
+.lake-station.done{color:#a9efc5}.lake-station.done::before{content:"✓ "}.lake-station::after{content:"";position:absolute;bottom:-5px;left:48%;border:4px solid transparent;border-top-color:#f9cf89;border-bottom:0}
+
+.lake-station[data-edge=right]::after,.lake-station[data-edge=left]::after{bottom:50%;transform:translateY(50%);border:5px solid transparent}
+.lake-station[data-edge=right]::after{left:100%;border-left-color:#f9cf89}.lake-station[data-edge=left]::after{left:auto;right:100%;border-right-color:#f9cf89}
+@media(pointer:coarse){.lake-station{min-height:44px;min-width:65px}}

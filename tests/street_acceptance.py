@@ -163,7 +163,7 @@ def crossing(browser, url):
     rows=page.locator(".row-btn")
     assert rows.count()==6
     assert rows.nth(0).is_enabled() and rows.nth(1).is_enabled()
-    assert rows.nth(2).is_disabled()
+    assert all(rows.nth(i).is_enabled() for i in range(6))
     assert "2/4" in rows.first.inner_text()
     seals=rows.locator("canvas.route-seal").evaluate_all("icons=>icons.map(c=>c.toDataURL())")
     assert len(seals)==len(set(seals))==6
@@ -258,8 +258,7 @@ def selfie(browser,url):
     pick_up_camera(page)
     dung=photo_session(page,"Dung-doc")
     page.reload(wait_until="networkidle")
-    page.locator(".sg-intro-heroes").get_by_role("button",name="Trang").click()
-    enter_street(page)
+    continue_save(page,url,hero="Trang",camera=True,film=6,photos=dung["photos"])
     page.set_viewport_size({"width":844,"height":390})
     trang=photo_session(page,"Trang-ngang")
     page.reload(wait_until="networkidle")
@@ -279,7 +278,7 @@ def refuel(browser,url):
     now_ms=1851926400000
     page.clock.set_fixed_time(wall_time(now_ms))
     continue_save(page,url,x=568)
-    page.keyboard.press("e")
+    page.locator("#ride-button").click()
     active=state(page)["ride"]
     assert 9.7 < active <= 10, active
     page.wait_for_function("window.__sg.world.rideLeft <= 0 && window.__sg.save.fuelReadyAt>0",
@@ -295,17 +294,17 @@ def refuel(browser,url):
     resumed.clock.set_fixed_time(wall_time(now_ms+45_000))
     visit(resumed,url)
     assert resumed.evaluate("window.__sg.world.fuelWait()")==15
-    resumed.keyboard.press("e")
+    resumed.locator("#ride-button").click()
     assert state(resumed)["ride"]==0
     resumed.reload(wait_until="networkidle")
     enter_street(resumed)
-    # Return to the parked bike after the automatic ride crossed town.
-    resumed.evaluate("__sg.world.x=__sg.world.spots.find(s=>s.kind==='ride').x")
+    # Let the cooldown finish on a different street before calling the bike.
+    resumed.evaluate("__sg.world.x=__sg.world.start+106")
     resumed.clock.set_fixed_time(wall_time(ready-1))
-    resumed.keyboard.press("e")
+    resumed.locator("#ride-button").click()
     assert state(resumed)["ride"]==0
     resumed.clock.set_fixed_time(wall_time(ready))
-    resumed.keyboard.press("e")
+    resumed.locator("#ride-button").click()
     assert state(resumed)["ride"]>9
     context.close()
     return {"rideStartedSeconds":active,"cooldownMs":ready-now_ms,
@@ -370,7 +369,7 @@ def ending(browser,url):
     page=browser.new_page()
     visit(page,url)
     main=page.evaluate("__sg.itinerary.map(m=>m.site.id)")
-    continue_save(page,url,chapter=4,unlocked=4,stamps=main[:-1])
+    continue_save(page,url,chapter=4,unlocked=4,mode="challenge",stamps=main[:-1])
     page.locator("#map-open").click()
     assert page.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
     continue_save(page,url,chapter=4,unlocked=4,stamps=main)
@@ -386,7 +385,7 @@ def ending(browser,url):
 def street_tasks(browser,url):
     page=browser.new_page()
     continue_save(page,url,chapter=2,unlocked=2,x=568)
-    page.keyboard.press("e")
+    page.locator("#ride-button").click()
     assert state(page)["ride"]>9
     page.wait_for_function("__sg.world.mapId==='bason'",timeout=5000)
     page.wait_for_function("__sg.world.x>1490",timeout=11000)

@@ -22,6 +22,11 @@ export type LakeStep = (typeof lakeSteps)[number];
 export interface Save {
   version: 1;
   hearts: number;
+  mode: "explore" | "challenge";
+  film: number;
+  lakeFilm: number;
+  fishCaught: number;
+  jobs: string[];
   controls: "buttons" | "stick";
   atLake: boolean;
   visited?: string[];
@@ -65,6 +70,11 @@ export function load(): Save {
   const defaults: Save = {
     version: 1,
     hearts: 3,
+    mode: "explore",
+    film: 0,
+    lakeFilm: 0,
+    fishCaught: 0,
+    jobs: [],
     controls: "buttons",
     atLake: false,
     lakeStep: "arrival",
@@ -92,7 +102,20 @@ export function load(): Save {
     localStorage.setItem("sgpix.active-slot", key);
     const v = JSON.parse(localStorage.getItem(key) ?? "null");
     if (v?.version !== 1) return defaults;
+    defaults.mode = v.mode === "challenge" ? "challenge" : "explore";
+    defaults.film = Number.isInteger(v.film)
+      ? Math.max(0, Math.min(12, v.film))
+      : v.camera
+        ? 6
+        : 0;
+    defaults.lakeFilm = Number.isInteger(v.lakeFilm)
+      ? Math.max(0, Math.min(1, v.lakeFilm))
+      : 0;
+    defaults.fishCaught = Number.isInteger(v.fishCaught)
+      ? Math.max(0, Math.min(3, v.fishCaught))
+      : 0;
     for (const k of [
+      "jobs",
       "viewpoints",
       "stamps",
       "foods",

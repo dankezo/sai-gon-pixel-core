@@ -45,6 +45,7 @@ export type SpotKind =
   | "ride"
   | "camera"
   | "selfie"
+  | "job"
   | "place";
 export interface Spot {
   id: string;
@@ -371,7 +372,7 @@ export const streetChallenges = [
   {
     id: "river-lamps",
     name: "Ba ngọn đèn ven sông",
-    hint: "Lấy xe Cúp ở bờ sông rồi chạy qua ba ngọn đèn đồng liên tiếp về phía cầu.",
+    hint: "Gọi xe Cúp gần cầu Ba Son, lên xe rồi chạy qua ba ngọn đèn đồng liên tiếp.",
   },
   {
     id: "market-bag",
@@ -1419,6 +1420,8 @@ export class World {
   checkpoint = streetCheckpoint;
   mapId = "";
   photoX = 0;
+  calledBike = false;
+  bikeGlow = 0;
   stamina = 1;
   private nextTalk = 1.4;
   private speech = "";
@@ -1460,6 +1463,8 @@ export class World {
     );
     for (const site of this.spots)
       if (site.kind === "selfie") site.kind = "place";
+    if (id !== "vong-tap")
+      this.spots = this.spots.filter((s) => s.kind !== "ride");
     const roots = streetTrees[this.chapter];
     const clearance = (x: number) =>
       Math.min(
@@ -1515,7 +1520,7 @@ export class World {
       name: "Góc selfie",
       note: "",
     });
-    if (!this.spots.some((s) => s.kind === "ride")) {
+    if (id === "vong-tap" && !this.spots.some((s) => s.kind === "ride")) {
       const x = choose(
         start + 42,
         end - 55,
@@ -1800,8 +1805,14 @@ export class World {
     return Math.max(0, Math.ceil((this.fuelReadyAt - now) / 1000));
   }
   ride(now = Date.now()) {
-    if (this.near()?.kind !== "ride" || this.rideLeft > 0 || this.fuelWait(now))
+    if (
+      (this.mapId === "vong-tap" && this.near()?.kind !== "ride") ||
+      this.rideLeft > 0 ||
+      this.fuelWait(now)
+    )
       return false;
+    this.calledBike = false;
+    this.bikeGlow = 0.8;
     this.rideLeft = 10;
     this.lampCount = 0;
     this.fuelReadyAt = 0;
@@ -1948,6 +1959,7 @@ export class World {
   step(dt: number, input: Input, now = Date.now()) {
     const delta = Math.max(0, Math.min(dt, 1 / 20));
     this.elapsed += delta;
+    this.bikeGlow = Math.max(0, this.bikeGlow - delta);
     this.entryTime = Math.max(0, this.entryTime - delta);
     if (this.knocked.length) {
       for (const actor of this.knocked) actor.elapsed += delta;
@@ -2122,7 +2134,7 @@ export class World {
       Math.abs(this.x - this.thiefX) < 150
     )
       badge(this.thiefX, 53);
-    if (Math.abs(this.x - this.checkpoint) < 105) {
+    if (!this.rideLeft && Math.abs(this.x - this.checkpoint) < 105) {
       const x = Math.round(this.checkpoint - camera);
       rect(ctx, x - 10, ground - 2, 20, 2, "#62bca8");
       rect(ctx, x - 3, ground - 18, 2, 17, "#58474a");
@@ -2153,15 +2165,19 @@ export class World {
     }
     const post = this.spots.find((s) => s.id === this.mapId);
     if (post) {
-      const px = Math.round(post.x - camera),
+      const px = Math.round(post.x - camera + 20),
         py =
           ground +
           post.y -
-          48 +
+          31 +
           (motion ? Math.round(Math.sin(this.elapsed * 2.8) * 2) : 0);
       if (px > -16 && px < width + 16) {
         const ink = "#432f36",
           paper = this.stamped.includes(post.id) ? "#e8d8ac" : "#ffe799";
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(0.74, 0.74);
+        ctx.translate(-px, -py);
         rect(ctx, px - 9, py - 6, 19, 13, ink);
         rect(ctx, px - 8, py - 5, 17, 10, paper);
         for (let i = 0; i < 8; i++) {
@@ -2170,6 +2186,7 @@ export class World {
         }
         rect(ctx, px - 1, py, 4, 3, "#a54445");
         rect(ctx, px + 1, py, 1, 1, "#f7ab75");
+        ctx.restore();
       }
     }
     if (
@@ -2181,7 +2198,7 @@ export class World {
     ) {
       const lines = this.speech.split("|");
       ctx.save();
-      ctx.font = "9px sans-serif";
+      ctx.font = "8px sans-serif";
       const box = Math.min(
         width - 8,
         Math.ceil(
@@ -2189,8 +2206,14 @@ export class World {
         ) + 10,
       );
       const anchor = Math.round(this.speechX - camera),
-        x = Math.max(4, Math.min(width - box - 4, anchor - box * 0.5)),
-        y = ground - 86;
+        x = Math.max(
+          4,
+          Math.min(
+            width - box - 4,
+            anchor + (this.speechX < this.x ? -box - 4 : 4),
+          ),
+        ),
+        y = Math.min(ground - 86, ground + this.y - 82);
       rect(ctx, x - 1, y - 1, box + 2, 26, "#293339");
       rect(ctx, x, y, box, 24, "#ffebbd");
       rect(ctx, anchor - 2, y + 24, 5, 2, "#293339");
@@ -2233,6 +2256,7 @@ export class World {
       [349, 786, 1252, 1752],
     ];
     for (const [i, anchor] of streetWalkers[this.chapter].entries()) {
+      if (this.mapId === "vong-tap") break;
       if (anchor < this.start || anchor >= this.length || !visible(anchor, 92))
         continue;
       const phase = time * (0.37 + i * 0.035) + i * 1.78;
@@ -2530,8 +2554,18 @@ export class World {
         ctx.restore();
       }
     }
+    if (this.calledBike && !this.rideLeft) {
+      const x = this.x + this.facing * 26;
+      groundShadow(ctx, x, -2, 28, 4, this.chapter);
+      ctx.save();
+      ctx.shadowColor = "#ffe795";
+      ctx.shadowBlur = 3 + 2 * Math.sin(time * 5);
+      riderBike(ctx, x, -2, "#6cb59c");
+      ctx.restore();
+    }
     for (const s of this.spots) {
-      if (!visible(s.x) || s.kind === "selfie" || s.kind === "place") continue;
+      if (!visible(s.x) || ["selfie", "place", "job"].includes(s.kind))
+        continue;
       if (s.kind === "camera") {
         if (!this.hasCamera) {
           interactionLight(ctx, s.x, s.y - 18, time);

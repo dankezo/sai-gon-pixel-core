@@ -23,17 +23,17 @@
         <small></small><strong></strong>
       </div>
       <div id="hud">
-        <div class="trip-hud">
+        <div class="trip-hud"><div class="trip-heading">
           <div class="location">
             <span id="chapter-seal" aria-hidden="true"></span>
             <span id="chapter-no"></span>
             <h1 id="scene-label"></h1>
             <div class="route-progress"><span id="fill"></span></div>
           </div>
-          <div id="quest" hidden></div>
+          <span id="hearts" aria-live="polite"></span></div>
+          <div id="quest" role="button" aria-label="Việc cần làm ở phố này" tabindex="0" hidden></div>
         </div>
         <div class="hud-actions">
-          <span id="hearts" aria-live="polite"></span>
           <button
             id="camera"
             aria-label="Mở máy ảnh"
@@ -41,7 +41,7 @@
             hidden
           >
             <i data-icon="camera"></i>
-          <kbd class="hud-key" aria-hidden="true">C</kbd></button>
+          <span id="film-count"></span><kbd class="hud-key" aria-hidden="true">C</kbd></button>
           <button id="album" aria-label="Mở sổ đóng dấu" title="Sổ đóng dấu (B)">
             <i data-icon="mail"></i><span id="stamp-count"></span>
           <kbd class="hud-key" aria-hidden="true">B</kbd></button>

@@ -1,3 +1,4 @@
+import { lookup } from "./assets";
 import { flight, signposts, trainingPark } from "./arrival";
 import "./intro.css";
 import {
@@ -21,6 +22,8 @@ import { World, type Hero } from "./world";
 type Controls = "buttons" | "stick";
 export interface IntroOptions {
   returning: boolean;
+  mode: "explore" | "challenge";
+  onMode: (mode: "explore" | "challenge") => void;
   onRestart: () => void;
   sound: boolean;
   hero: Hero;
@@ -53,8 +56,8 @@ const practiceText: Record<Lesson, [string, string, string]> = {
     "E để lên xe",
   ],
   ride: [
-    "Dừng tại cờ vàng",
-    "Xe tự chạy. Tới cờ vàng, bấm Q hoặc chạm Xuống xe.",
+    "Dừng ở biển thư",
+    "Xe tự chạy. Tới biển thư, bấm Q hoặc chạm Xuống xe.",
     "Q · Xuống xe",
   ],
   letter: [
@@ -96,6 +99,8 @@ export function openIntro(
   host: HTMLElement,
   options: IntroOptions,
 ): () => void {
+  for (const name of ["scene-sky", "scene-terminal", "scene-props"])
+    void loadPainting(name).catch(() => {});
   const root = element("section", "sg-intro");
   root.setAttribute("aria-label", "Một vòng Sài Gòn");
   const scene = element("canvas", "sg-intro-scene");
@@ -124,7 +129,33 @@ export function openIntro(
   const controlRow = element("div", "sg-intro-choice-row");
   heroRow.append(element("span", "sg-intro-field", "Bạn đồng hành"), heroes);
   controlRow.append(element("span", "sg-intro-field", "Cảm ứng"), controlSetup);
-  setup.append(heroRow, controlRow);
+  setup.append(heroRow);
+  if (matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints)
+    setup.append(controlRow);
+  const modeRow = element("div", "sg-intro-choice-row"),
+    modes = element("div", "sg-intro-heroes");
+  const modeNote = element("p", "sg-mode-note");
+  const selectMode = (mode: "explore" | "challenge") => {
+    options.onMode(mode);
+    for (const b of modes.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    modeNote.textContent =
+      mode === "explore"
+        ? "Tự chọn phố, ghé bờ hồ bất cứ lúc nào."
+        : "Hoàn thành các mục của phố để mở phố kế tiếp.";
+  };
+  for (const [key, label] of [
+    ["explore", "Khám phá"],
+    ["challenge", "Thử thách"],
+  ] as const) {
+    const b = action(label, "sg-intro-secondary", () => selectMode(key));
+    b.dataset.mode = key;
+    modes.append(b);
+  }
+  modeRow.append(element("span", "sg-intro-field", "Cách chơi"), modes);
+  setup.append(modeRow, modeNote);
+  selectMode(options.mode);
+  if (options.returning) setup.hidden = true;
   const primary = element("div", "sg-intro-actions");
   const practice = element("div", "sg-intro-practice");
   const caption = element("div", "sg-intro-caption");
@@ -297,7 +328,7 @@ export function openIntro(
         camera: "Chạm nút nhảy cạnh ghế",
         photo: "Chạm Mở máy ảnh",
         bike: "Chạm Lên xe khi đứng cạnh xe",
-        ride: "Tới cờ vàng, chạm Xuống xe",
+        ride: "Tới biển thư, chạm Xuống xe",
       };
       if (hints[next]) keys.textContent = hints[next]!;
     }
@@ -462,7 +493,7 @@ export function openIntro(
     holdButton("Đi trái", "left", "left"),
     holdButton("Đi phải", "right", "right"),
   );
-  const interact = holdButton("Lên xe", "interact", "stamp");
+  const interact = holdButton("Lên xe", "interact", "bike");
   interact.classList.add("sg-ride-control");
   const rideLabel = element("span", "", "Lên xe");
   interact.append(rideLabel);
@@ -477,14 +508,9 @@ export function openIntro(
     options.returning ? resume : arrive,
     "play",
   );
-  primary.append(
-    landStart,
-    action(
-      options.returning ? "Tập lại từ đầu" : "Vào phố ngay",
-      "sg-intro-secondary",
-      options.returning ? arrive : start,
-    ),
-  );
+  primary.append(landStart);
+  if (!options.returning)
+    primary.append(action("Vào phố ngay", "sg-intro-secondary", start));
   if (options.returning)
     primary.append(
       action("Chơi lại từ đầu", "sg-intro-secondary", options.onRestart),
@@ -601,11 +627,11 @@ export function openIntro(
         if (
           lesson === "ride" &&
           world.x >= 640 &&
-          !keys.textContent?.includes("tại cờ")
+          !keys.textContent?.includes("tại biển thư")
         )
           keys.textContent = touch
-            ? "Chạm Xuống xe tại cờ"
-            : "Q · Xuống xe tại cờ";
+            ? "Chạm Xuống xe tại biển thư"
+            : "Q · Xuống xe tại biển thư";
         if (lesson === "letter" && world.collectedSecrets.has("thu-tap")) {
           clear();
           setLesson("read");
@@ -634,8 +660,65 @@ export function openIntro(
           : Math.round(spots[0].x - w * (w < h ? 0.63 : 0.73));
         const t = reduced ? 0 : clock;
         g.imageSmoothingEnabled = false;
-        if(training) trainingPark(g,w,h,ground,x,t);
-        else drawScene(g, w, h, x, ground, 0, t, spots, world.x);
+        if (training) {
+          const terminal = lookup("scene-terminal");
+          if (terminal) {
+            const scale = Math.max(
+              (w + 90) / terminal.width,
+              h / terminal.height,
+            );
+            const dw = terminal.width * scale,
+              dh = terminal.height * scale;
+            g.drawImage(
+              terminal,
+              Math.round(
+                -(dw - w) * Math.max(0, Math.min(1, (world.x - 245) / 500)),
+              ),
+              Math.round(ground - dh * 0.76),
+              dw,
+              dh,
+            );
+            g.fillStyle = "#caad8e";
+            g.fillRect(0, ground + 1, w, h - ground);
+            for (let i = -1; i < w / 55 + 1; i++) {
+              const tx = i * 55 - (x % 55);
+              g.fillStyle = "#af927c";
+              g.fillRect(tx, ground + 1, 1, 9);
+              g.fillRect(tx + 20, ground + 11, 1, 10);
+            }
+          } else trainingPark(g, w, h, ground, x, t);
+        } else {
+          const sky = lookup("scene-sky"),
+            props = lookup("scene-props");
+          if (sky) {
+            const scale = Math.max(w / 480, h / 480) * 1.075;
+            const length = 480 * scale;
+            g.drawImage(
+              sky,
+              (w - length) * (0.5 + Math.sin(t * 0.082) * 0.43),
+              (h - length) * 0.61,
+              length,
+              length,
+            );
+            if (props) {
+              const travel = reduced
+                ? 0.69
+                : ((t * 0.038 + 0.52) % 1.35) - 0.16;
+              const size = Math.min(112, w * 0.32);
+              g.drawImage(
+                props,
+                384,
+                256,
+                128,
+                128,
+                w * travel,
+                h * 0.32 - size + Math.sin(t * 0.4) * 2,
+                size,
+                size,
+              );
+            }
+          } else drawScene(g, w, h, x, ground, 0, t, spots, world.x);
+        }
         if (training) {
           if (figures.width !== w || figures.height !== h) {
             figures.width = w;
@@ -652,15 +735,7 @@ export function openIntro(
           fg.fillRect(0, 0, w, h);
           fg.restore();
           g.drawImage(figures, 0, 0);
-          if (lesson === "ride") {
-            const pole = Math.round(646 - x);
-            g.fillStyle = "#796d54";
-            g.fillRect(pole, ground - 33, 2, 33);
-            g.fillStyle = "#f5dc9a";
-            g.fillRect(pole + 1, ground - 33, 13, 6);
-            g.fillStyle = "#a65243";
-            g.fillRect(pole + 1, ground - 31, 9, 2);
-          }
+
         }
         if(!training) drawForeground(g, w, h, x, ground, 0, t, world.x);
         if (!reduced) drawAir(g, w, h, ground, x, 0, t);

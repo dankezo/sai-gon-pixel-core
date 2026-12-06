@@ -261,10 +261,28 @@ export function flight(
   sky.addColorStop(1, "#e5dbc4");
   g.fillStyle = sky;
   g.fillRect(0, 0, w, h);
-  g.save();
-  g.translate(0, Math.round((1 - descent) * h * 0.52));
-  trainingPark(g, w, h, ground, 30, at, false);
-  g.restore();
+  const skyPainting = lookup("scene-sky"),
+    terminal = lookup("scene-terminal");
+  if (terminal) {
+    const fit = Math.max(w / terminal.width, h / terminal.height),
+      tw = terminal.width * fit,
+      th = terminal.height * fit;
+    g.drawImage(terminal, (w - tw) * 0.5, ground - th * 0.78, tw, th);
+    g.fillStyle = "#ad927b";
+    g.fillRect(0, ground + 1, w, h - ground);
+  } else {
+    g.save();
+    g.translate(0, Math.round((1 - descent) * h * 0.52));
+    trainingPark(g, w, h, ground, 30, at, false);
+    g.restore();
+  }
+  if (skyPainting) {
+    const fit = Math.max(w / 480, h / 480) * 1.04,
+      m = 480 * fit;
+    g.globalAlpha = 1 - descent;
+    g.drawImage(skyPainting, (w - m) * 0.5, (h - m) * 0.4, m, m);
+    g.globalAlpha = 1;
+  }
   const cloud = lookup("cloud-1");
   if (cloud && descent < 0.95) {
     g.globalAlpha = (1 - descent) * 0.85;
@@ -276,7 +294,23 @@ export function flight(
     takeoff = Math.max(0, at - 4.0);
   const planeX = w * (0.37 + Math.min(1, at / 3.8) * 0.18) + takeoff * w * 0.32;
   const planeY = h * (0.27 + Math.min(at / 3.5, 1) * 0.11) - takeoff * 6;
-  if (planeX < w + 100) jet(g, planeX, planeY, scale);
+  if (planeX < w + 150) {
+    const plane = lookup("scene-props");
+    if (plane) {
+      const size = Math.min(w * 0.58, 210) * scale;
+      g.drawImage(
+        plane,
+        384,
+        256,
+        128,
+        128,
+        planeX - size / 2,
+        planeY - size * 0.53,
+        size,
+        size,
+      );
+    } else jet(g, planeX, planeY, scale);
+  }
   if (at < 3.7) return;
   const drop = Math.min(1, (at - 3.7) / 2.9),
     landed = drop >= 1;
@@ -326,7 +360,7 @@ export function flight(
 }
 export function signposts(g: C, cam: number, ground: number, w: number) {
   const signs: [number, string][] = [
-    [295, "→ PHỐ"],
+    [295, "→"],
     [371, "↑ NHẢY"],
     [538, "E · XE"],
     [650, "DỪNG"],
@@ -338,13 +372,13 @@ export function signposts(g: C, cam: number, ground: number, w: number) {
     const x = Math.round(wx - cam);
     if (x < -24 || x > w + 24) continue;
     g.fillStyle = "#72584a";
-    g.fillRect(x - 2, ground - 36, 4, 35);
+    g.fillRect(x - 2, ground - 57, 3, 54);
     g.fillStyle = "#362f34";
-    g.fillRect(x - 19, ground - 47, 39, 14);
+    g.fillRect(x - 19, ground - 68, 39, 14);
     g.fillStyle = "#f6d397";
-    g.fillRect(x - 18, ground - 46, 37, 12);
+    g.fillRect(x - 18, ground - 67, 37, 12);
     g.fillStyle = "#374849";
-    g.fillText(text, x, ground - 37);
+    g.fillText(text, x, ground - 58);
   }
   g.textAlign = "start";
 }

@@ -82,3 +82,11 @@ Sáu người bạn dùng 24 tư thế vẽ riêng, bốn khung cho mỗi ngư�
 Bản chỉ dẫn cho `public/art/tree-grove.webp` gồm bằng lăng tím, dừa, bàng tán ngang và phượng đỏ, bốn gốc độc lập trên nền trong suốt. Thân cây được tính vào khoảng trống khi đặt máy ảnh. Khách chụp hình và người chơi nằm ở lớp phía trước. Checkpoint là một cờ nhỏ, chỉ hiện tên lúc xe cứu thương trả khách.
 
 Vòng tập cho người chơi tự thử từng hành động và chỉ xác nhận hoàn tất sau khi đọc thư. Cách dạy bằng hành động tham khảo [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/include-interactive-tutorials/). Mỗi phiên bản phát hành có ô lưu riêng. Tạm dừng bằng P để chơi lại từ đầu hoặc trở về đúng lượt hiện tại.
+
+## Gặp người trước khi nhận việc
+
+Năm cuộc gặp có tên người và địa điểm. Bà Sáu nghe lục lạc trong hiên Đường Sách, chú Tư đứng cạnh thùng rác ở Bình Tây, Vy rủ khách lên sàn Bùi Viện. Ở hồ, Mi ngồi chơi đàn bên xích đu, Trích giữ cần ở cầu gỗ. Mỗi người mở lời, Dũng hoặc Trang đáp lại rồi người chơi chọn nhận việc, hỏi thêm hoặc hẹn quay lại. Chỉ bật đồng hồ của trò nhịp điệu sau khi nhận lời. Giữ giỏ cá khi người chơi về giữa buổi.
+
+Chỉ dẫn vẽ cho loạt `scene-*.webp` gồm hiên nhà dưới giàn hoa giấy, tường vàng ở chợ, sàn nhảy phản sáng, cần đàn và cầu câu xế chiều. Phông tách riêng khỏi tờ nhân vật và đạo cụ nền trong. Tai mèo ló khỏi vật che, thùng xoay quanh chân bánh, vũ công đổi tư thế, dây đàn rung dần tắt, phao dập dềnh và cá bật khỏi mặt nước. Nốt nhạc và âm phát dùng cùng [đồng hồ Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/currentTime). Trò câu tăng dần số lần kéo và thu nhỏ dải xanh, chậm tay vẫn giữ được lực đã tích.
+
+Kiểm thử bằng `python tools/kiem-thu.py nhiem-vu --url <URL>?qa`. Kịch bản đọc nốt và kim từ điểm ảnh đang hiển thị, gửi phím hoặc chạm vào nút như người chơi. Cả hai cách chơi đều đi qua đối thoại.

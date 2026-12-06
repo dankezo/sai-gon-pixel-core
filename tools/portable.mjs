@@ -28,7 +28,7 @@ html = html.replace(
 const art = Object.fromEntries(
   readdirSync("dist/art")
     .filter((f) =>
-      f !== "lake-gestures.webp" && /^(streetwall-|venue-|lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
+      f !== "lake-gestures.webp" && /^(scene-|streetwall-|venue-|lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
         f,
       ),
     )

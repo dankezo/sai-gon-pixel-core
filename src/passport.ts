@@ -9,6 +9,11 @@ export function documentaryPhoto(id: string, name: string) {
   if (!credit) return figure;
   const photo = new Image();
   const portable = window as Window & { saigonPlaces?: Record<string, string> };
+  photo.onload = () =>
+    figure.style.setProperty(
+      "--photo-ratio",
+      String(photo.naturalWidth / photo.naturalHeight),
+    );
   photo.src =
     portable.saigonPlaces?.[id] ??
     new URL("art/places/" + id + ".webp", document.baseURI).href;

@@ -100,12 +100,10 @@ test("Khe nước có thể nhảy qua, rớt thì mất một tim và lên bờ
   assert.equal(fall.x, 944);
   assert.equal(fall.y, 0);
 });
-test("Xe cúp được kích hoạt từ chỗ để xe và nhanh hơn chạy bộ", () => {
+test("Xe Cúp gọi được từ mọi vị trí và nhanh hơn chạy bộ", () => {
   const w = new World(2, "Dũng");
-  w.ride();
-  assert.equal(w.rideLeft, 0);
-  w.x = 568;
-  w.ride();
+  assert.equal(w.ride(), true);
+  assert.equal(w.rideLeft, 10);
   for (let t = 0; t < 26; t++)
     w.step(dt, { dir: 1, jump: false, pressed: false });
   assert.ok(w.rideLeft > 0);
@@ -316,11 +314,11 @@ test("Mũi xe tự lăn bánh và mỗi địa điểm có mép, điểm chụp 
     ["buivien"],
   );
   assert.equal(w.spots.filter((s) => s.kind === "selfie").length, 1);
-  const bike = w.spots.find((s) => s.kind === "ride")!;
-  w.x = bike.x;
+  assert.ok(!w.spots.some((s) => s.kind === "ride"));
+  const startX=w.x;
   assert.ok(w.ride());
   for (let i = 0; i < 12; i++) w.step(dt, idle);
-  assert.ok(w.x > bike.x + 10);
+  assert.ok(w.x > startX + 10);
   assert.ok(w.checkpoint > 2210 && w.photoX < w.length);
 });
 

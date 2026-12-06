@@ -88,6 +88,42 @@ export class CityAudio {
   private enabled = false;
   private lakeside = false;
   private piano?: HTMLAudioElement;
+  private engine?: {
+    osc: OscillatorNode;
+    gain: GainNode;
+    pan: StereoPannerNode;
+  };
+  motor(level: number, position: number) {
+    const c = this.ctx;
+    if (!c || c.state !== "running" || (!level && !this.engine)) return;
+    if (!this.engine) {
+      const osc = c.createOscillator(),
+        gain = c.createGain(),
+        pan = c.createStereoPanner(),
+        lp = c.createBiquadFilter();
+      osc.type = "sawtooth";
+      osc.frequency.value = 62;
+      lp.type = "lowpass";
+      lp.frequency.value = 295;
+      gain.gain.value = 0;
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(pan);
+      pan.connect(c.destination);
+      osc.start();
+      this.engine = { osc, gain, pan };
+    }
+    const e = this.engine,
+      at = c.currentTime;
+    e.gain.gain.setTargetAtTime(level * level * 0.028, at, 0.14);
+    e.pan.pan.setTargetAtTime(position * 0.8, at, 0.1);
+    e.osc.frequency.setTargetAtTime(56 + level * 14 - position * 7, at, 0.14);
+  }
+  shutter(volume: number) {
+    this.effect("touch", volume, 0.84);
+    this.effect("paper", volume * 0.28, 1.7);
+    this.tone(680, 0.023, volume * 0.04, "triangle", 0.045, 215);
+  }
   atLake(active: boolean, music: boolean) {
     this.lakeside = active;
     if (!active) this.piano?.pause();
@@ -138,11 +174,16 @@ export class CityAudio {
     if (this.lakeside) {
       this.player?.pause();
       if (!this.piano) {
-        const embedded=(window as Window & {saigonPiano?:string}).saigonPiano;
-        this.piano=new Audio(embedded ?? new URL("music/gio-ngang-bo-cat.mp3",document.baseURI).href);
-        this.piano.volume=.26; this.piano.loop=true;
+        const embedded = (window as Window & { saigonPiano?: string })
+          .saigonPiano;
+        this.piano = new Audio(
+          embedded ??
+            new URL("music/gio-ngang-bo-cat.mp3", document.baseURI).href,
+        );
+        this.piano.volume = 0.26;
+        this.piano.loop = true;
       }
-      if(this.piano.paused) void this.piano.play().catch(()=>{});
+      if (this.piano.paused) void this.piano.play().catch(() => {});
       return;
     }
     if (!this.player) {

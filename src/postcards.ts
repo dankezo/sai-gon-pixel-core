@@ -69,18 +69,17 @@ export function cardPicture(ch: number, s: Spot) {
   const g = c.getContext("2d")!;
   g.imageSmoothingEnabled = false;
   const world = new World(ch, "Dũng");
-  const cam = s.x - 160;
-  const spots = world.spots.filter(
-    (p) => p.kind === "stamp" || p.kind === "bonus",
+
+  const spots = world.spots.filter((p) =>
+    ["stamp", "bonus", "place", "selfie"].includes(p.kind),
   );
   const site = spots.reduce((a, b) =>
     Math.abs(a.x - s.x) < Math.abs(b.x - s.x) ? a : b,
   );
-  const id = s.kind === "stamp" || s.kind === "bonus" ? s.id : site.id;
+  const id = site.id;
   function paint() {
     drawScene(g, 320, 166, site.x - 160, 149, ch, 2, [site]);
-    if (s.kind === "food" || s.kind === "secret")
-      world.draw(g, 320, 166, cam, 149, 2);
+
   }
   void loadScene(id)
     .then(paint)

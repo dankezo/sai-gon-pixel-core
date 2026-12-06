@@ -1,3 +1,4 @@
+import { runActivity, activityOpen, jobNames } from "./activities";
 import { lakeWeather } from "./lake-weather";
 import "./lake.css";
 import { loadPainting } from "./assets";
@@ -18,8 +19,16 @@ const steps: Record<LakeStep, [string, string, string]> = {
     "Bọn mình hẹn nhau ở bãi cát ven hồ. Vừa qua hàng dừa đã nghe tiếng đàn lẫn trong tiếng chia bài.",
     "Ra bờ cát",
   ],
-  welcome: ["Trích", "Tới rồi hả! Tụi này chừa cho một góc chiếu, còn bánh tráng thì… hên xui.", "Tiếp"],
-  hello: ["", "Chừa miếng nào chưa? Tui chạy từ ngoài đường vô mà nghe tiếng chia bài tới đây luôn á!", "Ra bờ cát"],
+  welcome: [
+    "Trích",
+    "Tới rồi hả! Tụi này chừa cho một góc chiếu, còn bánh tráng thì… hên xui.",
+    "Tiếp",
+  ],
+  hello: [
+    "",
+    "Chừa miếng nào chưa? Tui chạy từ ngoài đường vô mà nghe tiếng chia bài tới đây luôn á!",
+    "Ra bờ cát",
+  ],
   roam: ["", "", ""],
   camera: [
     "Bên tấm chiếu",
@@ -41,11 +50,7 @@ const steps: Record<LakeStep, [string, string, string]> = {
     "Có tiếng sóng vỗ vào chân cầu gỗ. Rồi tiếng chia bài cũng xa dần.",
     "Mở mắt",
   ],
-  night: [
-    "Trích",
-    "Về thôi. Ngày hôm nay rất vui đó.",
-    "Nghe bạn nói",
-  ],
+  night: ["Trích", "Về thôi. Ngày hôm nay rất vui đó.", "Nghe bạn nói"],
   awake: ["", "Ủa, tối rồi hả Trích? Mới nằm nghe hết có một bài mà…", "Tiếp"],
   question: ["Trích", "Bạn thấy thế nào về Sài Gòn?", ""],
   reply: ["", "", "Tiếp"],
@@ -58,7 +63,7 @@ const steps: Record<LakeStep, [string, string, string]> = {
   tent: ["", "", "Sang trang"],
   certificate: [
     "Người con Sài thành",
-    "Sáu người bạn, một buổi chiều và mười hai con dấu.",
+    "Sáu người bạn và một buổi chiều bên bờ cát.",
     "Lật mặt sau",
   ],
   credits: [
@@ -118,6 +123,7 @@ export function openLake(
     leave: () => void;
     hum: () => void;
     voices: (volume: number) => void;
+    activityAudio: (active: boolean) => void;
     chime: () => void;
   },
 ) {
@@ -220,6 +226,7 @@ export function openLake(
   timeToggle.className = "lake-time";
   root.append(timeToggle);
   timeToggle.onclick = () => {
+    pendingStation = undefined;
     wantsNap = true;
     dest = hammockX;
     if (returnEntry) entryDestination = dest;
@@ -249,8 +256,63 @@ export function openLake(
       else g.drawImage(pictures.friends, 568, 436, 158, 166, 0, 0, 96, 102);
     });
   }
+
+  let pendingStation: "guitar" | "fish" | undefined;
+  const stations = (["guitar", "fish"] as const).map((id, i) => {
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "lake-station";
+    pin.textContent = i ? "Câu cá" : "Chơi đàn";
+    pin.setAttribute("aria-label", jobNames[id]);
+    root.append(pin);
+    pin.onclick = () => {
+      wantsNap = false;
+      pendingStation = id;
+      dest = i ? 882 : 247;
+      if (returnEntry) entryDestination = dest;
+    };
+    return { id, pin, x: i ? 882 : 247 };
+  });
+  const requiredAtLake = () =>
+    save.mode === "challenge" &&
+    !["guitar", "fish"].every((id) => save.jobs.includes(id));
+  async function atStation(id: "guitar" | "fish") {
+    pressed.clear();
+    dest = pos;
+    walking = false;
+    callbacks.activityAudio(true);
+    const won = await runActivity(id, {
+      hero: save.hero,
+      replay: save.jobs.includes(id),
+      motion: save.motion,
+      audio: save.sound,
+      fish: save.fishCaught === 3 ? 0 : save.fishCaught,
+      signal: life.signal,
+      onFish: (n) => {
+        save.fishCaught = Math.max(save.fishCaught, n);
+        if(n===3 && !save.jobs.includes("fish"))save.jobs.push("fish");
+        callbacks.persist();
+      },
+    });
+    if (!active) return;
+    callbacks.activityAudio(false);
+    pressed.clear();
+    last = 0;
+    if (won && !save.jobs.includes(id)) {
+      save.jobs.push(id);
+      callbacks.persist();
+    }
+    textUI();
+  }
   function textUI() {
     root.dataset.step = step;
+    if (step === "framing" && !save.lakeFilm && !save.photos.includes(albumKey))
+      save.lakeFilm = 1;
+    for (const station of stations) {
+      station.pin.hidden =
+        !["camera", "hammock", "roam"].includes(step) || roamNight;
+      station.pin.classList.toggle("done", save.jobs.includes(station.id));
+    }
     const [title, body, label] = steps[step];
     box.querySelector("small")!.textContent =
       step === "certificate"
@@ -300,7 +362,23 @@ export function openLake(
           ? save.hero +
             " đã giữ lại những con dấu Sài Gòn và tấm ảnh buổi chiều bên hồ."
           : body;
-    action.textContent = label;
+    if (step === "hammock" && requiredAtLake()) {
+      box.querySelector("h2")!.textContent = "Chơi với bạn trước khi ngủ";
+      box.querySelector("p")!.textContent = [
+        !save.jobs.includes("guitar") ? "Gảy đàn bên xích đu" : "",
+        !save.jobs.includes("fish")
+          ? "Câu cùng Trích · " + save.fishCaught + "/3 cá"
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    action.textContent =
+      step === "hammock" && requiredAtLake()
+        ? !save.jobs.includes("guitar")
+          ? "Đến xích đu"
+          : "Đến cầu câu"
+        : label;
     action.hidden = step === "question";
     action.disabled = !ready;
     extra.replaceChildren();
@@ -387,7 +465,7 @@ export function openLake(
     );
   }
   async function capture() {
-    if (busy || !ready) return;
+    if (busy || !ready || !save.lakeFilm) return;
     busy = true;
     action.disabled = true;
     const image = document.createElement("canvas");
@@ -403,6 +481,7 @@ export function openLake(
       keptPhoto = image;
       await storePhoto(albumKey, blob);
       if (!active) return;
+      save.lakeFilm = 0;
       if (!save.photos.includes(albumKey)) save.photos.push(albumKey);
       callbacks.chime();
       showPrint(root, image);
@@ -459,6 +538,10 @@ export function openLake(
         }
         break;
       case "hammock":
+        if (requiredAtLake()) {
+          stations[save.jobs.includes("guitar") ? 1 : 0].pin.click();
+          break;
+        }
         dest = hammockX;
         if (returnEntry) entryDestination = dest;
         break;
@@ -525,6 +608,7 @@ export function openLake(
       if (step !== "question") advance();
       return;
     }
+    pendingStation = undefined;
     const b = canvas.getBoundingClientRect();
     dest = Math.max(
       50,
@@ -536,6 +620,15 @@ export function openLake(
   window.addEventListener(
     "keydown",
     (e) => {
+      if (activityOpen()) return;
+      if (e.code === "KeyE" && navigable() && !roamNight) {
+        const station = stations.find((v) => Math.abs(v.x - pos) < 40);
+        if (station) {
+          e.preventDefault();
+          void atStation(station.id);
+          return;
+        }
+      }
       if (e.code === "KeyE" && step === "roam" && !e.repeat) {
         advance();
         return;
@@ -546,6 +639,7 @@ export function openLake(
           step === "question" ||
           e.target === root.querySelector(".lake-back") ||
           e.target === timeToggle ||
+          (e.target as HTMLElement)?.closest(".lake-station") ||
           (e.target as HTMLElement)?.tagName === "INPUT"
         )
           return;
@@ -559,6 +653,7 @@ export function openLake(
       )
         return;
       e.preventDefault();
+      pendingStation = undefined;
       pressed.add(e.code);
     },
     opt,
@@ -573,6 +668,7 @@ export function openLake(
     feet: number,
     size: number,
   ) {
+    if (row >= 1 && row <= 4) size = Math.round(size * 1.32);
     ctx.drawImage(
       pictures.company,
       pose * 112,
@@ -604,6 +700,11 @@ export function openLake(
   }
   function draw(now: number) {
     if (!active) return;
+    if (activityOpen()) {
+      last = 0;
+      frame = requestAnimationFrame(draw);
+      return;
+    }
     const elapsed = (now - (last || now)) / 1000;
     const dt = Math.min(0.06, elapsed);
     last = now;
@@ -637,7 +738,19 @@ export function openLake(
           facing = Math.sign(dx);
           pos += facing * Math.min(Math.abs(dx), dt * 150);
         }
-        if (step === "camera" && Math.abs(pos - cameraX) < 13) {
+        if (pendingStation) {
+          const station = stations.find((v) => v.id === pendingStation)!;
+          if (Math.abs(pos - station.x) < 10) {
+            pendingStation = undefined;
+            void atStation(station.id);
+          }
+        }
+        if (
+          !pendingStation &&
+          step === "camera" &&
+          Math.abs(pos - cameraX) < 13
+        ) {
+          save.lakeFilm = 1;
           callbacks.chime();
           change("framing");
         }
@@ -648,7 +761,11 @@ export function openLake(
           dest = pos;
           textUI();
         }
-        if (step === "hammock" && Math.abs(pos - hammockX) < 15)
+        if (
+          step === "hammock" &&
+          !requiredAtLake() &&
+          Math.abs(pos - hammockX) < 15
+        )
           change("sleep");
       } else if (step === "arrival") {
         const pct = Math.min(1, (t - since) / 2.9);
@@ -717,11 +834,12 @@ export function openLake(
         }
         ctx.globalAlpha = 1;
       }
-      if (save.motion && cam < 636 && cam + viewW > 260) weather?.(ctx, anim, night);
+      if (save.motion && cam < 636 && cam + viewW > 260)
+        weather?.(ctx, anim, night);
       if (!afterSleep) {
         const swing = Math.round(Math.sin(anim * 1.3) * 3);
         const sequence = [0, 1, 2, 1, 3, 1];
-        companion(0, sequence[Math.floor(anim * 4) % 6], 245 + swing, 286, 44);
+        companion(0, sequence[Math.floor(anim * 4) % 6], 245 + swing, 290, 61);
         // Shadows and the discard pile share the same patch of woven mat in every pose.
         ctx.fillStyle = "#51374453";
         for (const [x, y] of [
@@ -812,7 +930,7 @@ export function openLake(
       if (afterSleep && !atTent) {
         const moving = t - nightSince < 2.3 || step === "walk";
         const stride = moving && save.motion ? 1 + (Math.floor(t * 8) % 4) : 0;
-        const size = Math.round(75 * (1 - progress * 0.5));
+        const size = Math.round(94 * (1 - progress * 0.5));
         ctx.save();
         ctx.translate(Math.round(fishX + 23), Math.round(349 - progress * 33));
         ctx.scale(-1, 1);
@@ -837,7 +955,7 @@ export function openLake(
         if (!here && toPier < 1 && fishingWalk) {
           const x = 280 + 621 * toPier,
             y = 350 - 62 * toPier,
-            size = Math.round(74 - 12 * toPier);
+            size = Math.round(92 - 17 * toPier);
           const stride = save.motion ? 1 + (Math.floor(t * 8) % 4) : 0;
           ctx.drawImage(
             fishingWalk,
@@ -856,7 +974,7 @@ export function openLake(
             pose,
             here ? 280 : 901,
             here ? 350 : 288,
-            here ? 66 : 56,
+            here ? 85 : 69,
           );
         if (!here && toPier >= 1) {
           const r = (anim * 0.45) % 1;
@@ -878,10 +996,10 @@ export function openLake(
           save.outfit ? 96 : 0,
           96,
           95,
-          -21,
-          -35,
-          45,
-          45,
+          -27,
+          -48,
+          65,
+          65,
         );
         ctx.restore();
       }
@@ -907,12 +1025,31 @@ export function openLake(
           save.outfit ? 96 : 0,
           96,
           95,
-          -37,
-          -74 + Math.round(b),
-          74,
-          74,
+          -47,
+          -94 + Math.round(b),
+          94,
+          94,
         );
         ctx.restore();
+      }
+      for (const station of stations) {
+        if (station.pin.hidden) continue;
+        const x = ((station.x - cam) * root.clientWidth) / viewW;
+        const edge =
+          x < 38 ? "left" : x > root.clientWidth - 38 ? "right" : "here";
+        if (station.pin.dataset.edge !== edge) station.pin.dataset.edge = edge;
+        station.pin.style.visibility = "visible";
+        station.pin.style.left =
+          Math.round(Math.max(40, Math.min(root.clientWidth - 40, x))) + "px";
+        station.pin.style.top =
+          Math.round(
+            edge === "here"
+              ? (((station.id === "guitar" ? 199 : 210) -
+                  (H - visibleH) * 0.72) *
+                  root.clientHeight) /
+                  visibleH
+              : root.clientHeight * (station.id === "guitar" ? 0.46 : 0.56),
+          ) + "px";
       }
       if (step === "camera") {
         const y = 338 + Math.round(Math.sin(anim * 2) * 2);
