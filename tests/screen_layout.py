@@ -33,6 +33,14 @@ def run():
             pg=b.new_page(viewport={"width":w,"height":h},has_touch=w!=1440)
             print(f"{w}×{h}",flush=True)
             continue_save(pg,URL,camera=True)
+            if w < 500:
+                previous=pg.evaluate("__sg.world.mapId")
+                pg.evaluate("__sg.setLocation('duongsach')")
+                pg.wait_for_selector("#stage[data-ready=duongsach]")
+                lines=pg.locator("#scene-label").evaluate("e=>e.clientHeight/parseFloat(getComputedStyle(e).lineHeight)")
+                assert lines < 2.2,(w,"Tên Đường Sách xuống quá hai dòng",lines)
+                pg.evaluate("id=>__sg.setLocation(id)",previous)
+                pg.wait_for_function("document.querySelector('#stage').dataset.ready===__sg.world.mapId")
             each={}
             def check(label,selector="dialog[open]"):
                 result=inspect(pg,selector);each[label]=result

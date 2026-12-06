@@ -388,3 +388,20 @@
 #modal:not([open]),#modal:not([open])::backdrop{pointer-events:none}
 
 .location-photo:is([data-place="ducba"],[data-place="tandinh"]) img {object-position:center 12% !important}
+
+@media (max-width: 540px) and (orientation: portrait) {
+  #hud { column-gap: 9px; }
+  #hud .hud-actions {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    grid-auto-rows: minmax(42px, auto);
+    align-content: start;
+    gap: 4px;
+  }
+  #hud .hud-actions button { min-width: 42px; gap: 3px; padding: 0 5px; }
+  #hud .trip-hud, #hud .trip-heading, #hud .location { min-width: 0; max-width: 100%; }
+  #hud .location { display: block; padding: 5px 7px; }
+  #hud .location h1 { text-wrap: balance; margin: 2px 0; line-height: 1.08; }
+  #hud .trip-heading #hearts { flex: none; }
+  #hud #quest { max-width: 100%; }
+}
