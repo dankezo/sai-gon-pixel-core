@@ -100,16 +100,28 @@ def run(browser,url):
     pg.wait_for_timeout(300);pg.screenshot(path=OUT/"ba-sau-duong-sach.png")
     press_control(pg,"Để lát nữa");assert not pg.locator(".activity").count()
     assert "cat" not in pg.evaluate("__sg.save.jobs")
+    pg.evaluate("window.nativeRandom=Math.random;Math.random=()=>0.01")
     job(pg,"cat")
-    for label in ["Giỏ tre","Chậu hoa","Thùng gỗ"]:
-        if pg.locator(".activity").get_attribute("data-state")=="won":break
-        pg.get_by_role("button",name=label,exact=True).click()
+    assert pg.locator(".cat-spot").nth(1).is_disabled()
+    pg.wait_for_timeout(360)
+    pg.screenshot(path=OUT/"muop-nup-trong-gio.png")
+    pg.wait_for_selector('.activity[data-round-phase="shuffle"]')
+    pg.wait_for_selector('.activity[data-round-phase="pick"]')
+    pg.keyboard.press("2")
+    assert "cat" in pg.evaluate("__sg.save.jobs")
+    pg.evaluate("Math.random=window.nativeRandom")
     done(pg)
     pg.evaluate("__sg.setLocation('binhtay')");job(pg,"bin")
     pg.keyboard.press("Space");pg.get_by_role("button",name="Rời trò chơi").click()
     assert "bin" not in pg.evaluate("__sg.save.jobs")
     job(pg,"bin")
-    for i in range(12):
+    for _ in range(3):pg.keyboard.press("Space")
+    progress=pg.locator(".activity-meter i")
+    before=progress.evaluate("e=>parseInt(e.style.width)")
+    pg.wait_for_timeout(580)
+    assert progress.evaluate("e=>parseInt(e.style.width)") < before
+    for i in range(20):
+        if pg.locator(".activity").get_attribute("data-state")=="won":break
         pg.get_by_role("button",name="Nâng thùng",exact=True).click()
         if i==5:pg.screenshot(path=OUT/"dung-thung-binh-tay.png")
     done(pg)
@@ -137,7 +149,7 @@ def run(browser,url):
         pg.get_by_role("button",name="Đến cầu câu").click()
     else:pg.get_by_role("button",name="Câu cá với Trích").click()
     start(pg)
-    pg.screenshot(path=OUT/"cau-ca-voi-trich.png");fish(pg)
+    pg.wait_for_timeout(360);pg.screenshot(path=OUT/"cau-ca-voi-trich.png");fish(pg)
     assert pg.evaluate("__sg.save.fishCaught===3 && ['fish','guitar'].every(id=>__sg.save.jobs.includes(id))")
     assert not errors,errors
     pg.close()
@@ -148,16 +160,18 @@ def phone(browser,url):
     continue_save(pg,url,mode="explore",hero="Trang")
     for place,activity in [("duongsach","cat"),("binhtay","bin"),("buivien","dance")]:
         pg.evaluate("id=>__sg.setLocation(id)",place)
+        if activity=="cat":pg.evaluate("window.nativeRandom=Math.random;Math.random=()=>0.01")
         approach(pg,activity,True)
         if activity=="dance":pg.wait_for_timeout(310);pg.screenshot(path=OUT/"thoai-vy-dien-thoai.png")
         start(pg,True)
         if activity=="dance":rhythm(pg,False,True);continue
         if activity=="cat":
-            for name in ("Giỏ tre","Chậu hoa","Thùng gỗ"):
-                if pg.locator(".activity").get_attribute("data-state")=="won":break
-                press_control(pg,name,True)
+            press_control(pg,"Ô giữa",True)
+            pg.evaluate("Math.random=window.nativeRandom")
         else:
-            for _ in range(12):press_control(pg,"Nâng thùng",True)
+            for _ in range(20):
+                if pg.locator(".activity").get_attribute("data-state")=="won":break
+                press_control(pg,"Nâng thùng",True)
         done(pg,True)
     continue_save(pg,url,mode="explore",finished=True,atLake=True,lakeStep="roam",fishCaught=1)
     for i,title in enumerate(("Bốn dây chiều hồ","Câu cá với Trích")):

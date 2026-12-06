@@ -182,29 +182,31 @@ export function photoVisitors(
   x: number,
   ground: number,
   t: number,
+  guests: readonly number[],
 ) {
   if (x < -75 || x > c.canvas.width + 75) return;
   const pick = Array.from(id).reduce((seed, ch) => seed + ch.charCodeAt(0), 0);
-  figure(
-    c,
-    pick % 2 ? "snap" : "photo",
-    x - 15,
-    ground - 13,
-    33 + Math.round(Math.sin(t * 1.25) * 0.6),
-  );
-  figure(
-    c,
-    pick % 3 ? "aodai" : "pose",
-    x + 17,
-    ground - 17,
-    32 + Math.round(Math.sin(t * 1.03) * 0.6),
-    true,
-  );
-  if (t > 0 && (t + pick * 0.01) % 5.4 < 0.09) {
-    c.fillStyle = "#fff3c5";
-    c.fillRect(x - 11, ground - 41, 5, 1);
-    c.fillRect(x - 9, ground - 43, 1, 5);
-  }
+  guests.forEach((offset, i) => {
+    if (i === 1 && pick % 5 === 0) return;
+    const role =
+      i === 0
+        ? ["snap", "photo", "snap", "phone"][pick % 4]
+        : ["pose", "aodai", "reader", "pose", "vendor"][pick % 5];
+    figure(
+      c,
+      role,
+      x + offset,
+      ground - (i ? 17 : 14),
+      33 + Math.round(Math.sin(t * 1.25 + i) * 0.55),
+      offset > 0,
+    );
+    if (!i && t > 0 && (t + pick * 0.01) % 5.4 < 0.09) {
+      const flash = x + offset + (offset < 0 ? 5 : -5);
+      c.fillStyle = "#fff3c5";
+      c.fillRect(flash - 2, ground - 42, 5, 1);
+      c.fillRect(flash, ground - 44, 1, 5);
+    }
+  });
 }
 function stall(c: Context, id: string, x: number, y: number, w: number) {
   const im = lookup("venue-" + id);
@@ -212,17 +214,23 @@ function stall(c: Context, id: string, x: number, y: number, w: number) {
   const h = Math.round((w * im.height) / im.width);
   c.drawImage(im, Math.round(x - w / 2), y - h, w, h);
 }
-function lantern(c: Context, x: number, y: number, t: number) {
-  x += Math.round(Math.sin(t + x) * 0.7);
-  c.fillStyle = "#472c3e";
-  c.fillRect(x, y - 8, 1, 8);
-  c.fillRect(x - 4, y + 1, 9, 6);
-  c.fillStyle = "#c94c43";
-  c.fillRect(x - 3, y, 7, 8);
-  c.fillStyle = "#ffb75c";
-  c.fillRect(x - 1, y + 1, 2, 6);
-  c.fillRect(x - 2, y + 8, 5, 1);
-  c.fillRect(x, y + 9, 1, 3);
+function lantern(c: Context, hook: number, roof: number, t: number) {
+  const x = hook + Math.round(Math.sin(t * 1.4 + hook * 0.05) * 0.8),
+    y = roof + 7;
+  c.fillStyle = "#4d3940";
+  c.fillRect(hook, roof, 1, 6);
+  c.fillStyle = "#a56c43";
+  c.fillRect(x - 2, y - 2, 5, 2);
+  c.fillStyle = "#8a3637";
+  c.fillRect(x - 4, y, 9, 7);
+  c.fillRect(x - 3, y - 1, 7, 9);
+  c.fillStyle = "#df694b";
+  c.fillRect(x - 3, y, 6, 6);
+  c.fillStyle = "#f8b66d";
+  c.fillRect(x - 1, y, 1, 6);
+  c.fillRect(x - 2, y + 7, 5, 1);
+  c.fillStyle = "#bf713b";
+  c.fillRect(x, y + 8, 1, 3);
 }
 export function streetDetails(
   c: Context,
@@ -231,6 +239,8 @@ export function streetDetails(
   ground: number,
   w: number,
   t: number,
+  shopfronts: readonly number[],
+  clear: (x: number, radius: number) => boolean,
 ) {
   const id = m.site.id,
     theme = m.theme;
@@ -244,7 +254,7 @@ export function streetDetails(
     for (let side = -1; side <= 1; side += 2) {
       for (let i = 0; i < 5; i++) {
         const at = center + side * (263 + i * 155);
-        if (!near(at, 96)) continue;
+        if (!near(at, 96) || !clear(at, 25)) continue;
         const x = Math.round(at - cam);
         const crowd =
           side < 0
@@ -345,18 +355,21 @@ export function streetDetails(
     quay: ["snack"],
   };
   const props = accessories[theme] ?? [];
-  for (let i = 0; i < 2; i++) {
-    const at = i ? right - 96 : left + 77,
+  for (let i = 0; i < shopfronts.length; i++) {
+    const at = shopfronts[i],
       x = Math.round(at - cam);
     if (!near(at, 75) || Math.abs(at - center) < 87) continue;
-    if (props.length)
-      stall(
-        c,
-        props[i % props.length],
-        x,
-        ground - 22,
-        theme === "books" ? 83 : theme === "market" ? 72 : 54,
-      );
+    if (props.length) {
+      const name = props[i % props.length],
+        width = theme === "books" ? 83 : theme === "market" ? 72 : 54;
+      stall(c, name, x, ground - 22, width);
+      const awning = lookup("venue-" + name);
+      if (awning && (theme === "shrine" || theme === "alley")) {
+        const roof =
+          ground - 22 - Math.round((width * awning.height) / awning.width) + 6;
+        lantern(c, x + 18, roof, t);
+      }
+    }
     const actor =
       theme === "books"
         ? "reader"
@@ -367,16 +380,6 @@ export function streetDetails(
             : roles[(m.chapter + i * 3) % roles.length];
     figure(c, actor, x + (i ? 20 : -18), ground - 13, 31 + i * 3);
   }
-  if (theme === "shrine" || theme === "alley")
-    for (let x = left + 10; x < right; x += 43) {
-      if (near(x, 8) && Math.abs(x - center) > 65)
-        lantern(
-          c,
-          Math.round(x - cam),
-          base - 42 + Math.round(Math.sin(x) * 3),
-          t,
-        );
-    }
   if (theme === "quay")
     for (let x = left + 24; x < right; x += 63) {
       if (!near(x, 12) || Math.abs(x - center) < 68) continue;
@@ -394,6 +397,6 @@ export function loadStreetCast(theme: string) {
       ? ["buffalo", "table0", "table1"]
       : ["bookshelf", "spices", "snack"];
   return Promise.all(
-    [...roles, ...props].map((id) => loadPainting("venue-" + id)),
+    [...roles, "phone", ...props].map((id) => loadPainting("venue-" + id)),
   );
 }

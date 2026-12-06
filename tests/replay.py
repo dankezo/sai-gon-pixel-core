@@ -13,7 +13,7 @@ def touch_lesson(browser, url):
     pg.goto(url, wait_until="networkidle")
     def button(name):
         return pg.locator(".sg-intro").get_by_role("button", name=name, exact=True)
-    button("Vào vòng tập").tap()
+    button("Chơi ngay").tap()
     button("Bỏ qua").tap()
     session = context.new_cdp_session(pg)
     def hold(name):
@@ -72,6 +72,7 @@ def slots(browser, url):
     assert pg.evaluate("__sg.save.stamps") == ["dinh"]
     pg.get_by_role("button", name="Chơi lại từ đầu").click()
     pg.locator("dialog[open]").get_by_role("button", name="Chơi lại từ đầu", exact=True).click()
+    enter_street(pg)
     pg.wait_for_function("__sg.save.started && !__sg.save.stamps.length && !document.querySelector('dialog[open]')")
     assert pg.evaluate("__sg.save.hero==='Trang' && __sg.world.mapId==='dinh'")
     enter_street(pg)
@@ -85,7 +86,7 @@ def slots(browser, url):
         route.fulfill(response=response, body=html)
     pg.route("**/*", next_release)
     pg.reload(wait_until="networkidle")
-    pg.get_by_role("button", name="Vào vòng tập").wait_for()
+    pg.get_by_role("button", name="Chơi ngay").wait_for()
     assert not pg.evaluate("__sg.save.started")
     assert pg.evaluate("key => JSON.parse(localStorage.getItem(key)).started", slot)
     assert pg.evaluate("localStorage.getItem('sgpix.active-slot')") != slot

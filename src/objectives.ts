@@ -50,7 +50,12 @@ export function addStreetStops(w: World, m: LocationMap) {
     for (let x = m.start + 58; x < m.end - 54; x += 4) {
       const clearance = Math.min(
         100,
-        ...w.spots.map((s) => Math.abs(s.x - x)),
+        Math.abs(x-w.checkpoint)-15,
+        ...w.spots.map(
+          (s) =>
+            Math.abs(s.x - x) -
+            (s.kind === "selfie" ? 35 : s.kind === "food" ? 32 : 8),
+        ),
         ...w.platforms.map((p) => Math.max(p.left - x, x - p.right)),
         ...streetTrees[m.chapter].map((tree) => Math.abs(tree.x - x) - 12),
       );
@@ -72,6 +77,27 @@ export function addStreetStops(w: World, m: LocationMap) {
       y: 0,
       note: "",
     });
-  // Each street has a counter that can supply a replacement roll without travelling backwards.
-  // Use the existing landmark counter, so the film service costs no extra pavement.
+  for (const desired of [m.start + 76, m.end - 100]) {
+    let winner: number | undefined,
+      score = Infinity;
+    for (let x = m.start + 55; x < m.end - 45; x += 6) {
+      if (
+        !w.clearFootprint(x, 48) ||
+        w.shopfronts.some((other) => Math.abs(other - x) < 130)
+      )
+        continue;
+      if (
+        streetTrees[m.chapter].some(
+          (tree) => w.showStreetTree(tree.x) && Math.abs(x - tree.x) < 57,
+        )
+      )
+        continue;
+      const d = Math.abs(x - desired);
+      if (d < score) {
+        winner = x;
+        score = d;
+      }
+    }
+    if (winner !== undefined) w.shopfronts.push(winner);
+  }
 }

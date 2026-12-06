@@ -16,10 +16,41 @@ OUT.mkdir(exist_ok=True)
 
 
 def enter_street(page):
-    if page.locator(".sg-intro-landing").count():
-        panel=page.locator(".sg-intro-landing")
-        resume=panel.get_by_role("button",name="Tiếp tục hành trình",exact=True)
-        (resume if resume.count() else panel.get_by_role("button",name="Vào phố ngay",exact=True)).click()
+    panel = page.locator(".sg-intro-landing")
+    if panel.is_visible():
+        resume = panel.get_by_role("button", name="Tiếp tục hành trình", exact=True)
+        if resume.is_visible():
+            resume.click()
+            return
+        panel.get_by_role("button", name="Chơi ngay", exact=True).click()
+    intro = page.locator(".sg-intro")
+    if not intro.count():
+        return
+    page.get_by_role("button", name="Bỏ qua", exact=True).click()
+    page.wait_for_selector('[data-mode="practice"]')
+    page.keyboard.down("ArrowRight")
+    page.wait_for_selector('[data-lesson="camera"]')
+    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Nhảy tại đây')",polling="raf")
+    page.keyboard.up("ArrowRight")
+    page.keyboard.down("Space")
+    page.wait_for_selector('[data-lesson="photo"]',timeout=3000)
+    page.keyboard.up("ArrowRight");page.keyboard.up("Space")
+    page.get_by_role("button",name="Mở máy ảnh",exact=True).click()
+    page.get_by_role("button",name="Chụp thử",exact=True).click()
+    page.keyboard.down("ArrowRight")
+    for i in range(27):
+        page.keyboard.press("e")
+        if intro.get_attribute("data-lesson")=="ride":break
+        page.wait_for_timeout(80)
+    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại biển thư')",timeout=4000)
+    assert intro.get_attribute("data-lesson")=="ride"
+    page.keyboard.press("q")
+    page.wait_for_selector('[data-lesson="read"]',timeout=4000)
+    assert not page.get_by_role("button",name="Bắt đầu hành trình").count()
+    page.get_by_role("button",name="Đã đọc thư").click()
+    page.wait_for_selector('[data-lesson="done"]',timeout=2000)
+    page.keyboard.up("ArrowRight")
+    page.get_by_role("button",name="Bắt đầu hành trình").click()
 
 
 def dimensions(page):

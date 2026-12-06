@@ -114,7 +114,8 @@ def inspect_old_save(browser, url):
 
 def continue_save(page, url, **overrides):
     # Reproduce a returning player's checkpoint using the public save contract.
-    visit(page,url)
+    page.goto(url,wait_until="domcontentloaded")
+    page.wait_for_function("localStorage.getItem('sgpix.active-slot')")
     save = dict(version=1, started=True, chapter=0, unlocked=0, x=116,
                 stamps=[], foods=[], secrets=[], photos=[], hero="Dũng")
     save.update(overrides)
@@ -122,6 +123,7 @@ def continue_save(page, url, **overrides):
     page.reload(wait_until="networkidle")
     enter_street(page)
     page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
+    page.wait_for_function("document.querySelector(\'#stage\').dataset.ready===__sg.world.mapId")
     return state(page)
 
 

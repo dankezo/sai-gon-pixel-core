@@ -15,7 +15,7 @@ def trial(page):
         };
     }""")
     page.goto(URL,wait_until="networkidle")
-    page.get_by_role("button",name="Vào vòng tập",exact=True).click()
+    page.get_by_role("button",name="Chơi ngay",exact=True).click()
     intro=page.locator(".sg-intro")
     page.locator(".sg-cabin").wait_for()
     page.wait_for_function("window.qaCabin?.currentTime > .1")
@@ -107,7 +107,7 @@ def rescue(page):
 def lake_resume(page):
     page.goto(URL,wait_until="networkidle");enter_street(page)
     ids=page.evaluate("__sg.itinerary.map(m=>m.site.id)")
-    continue_save(page,URL,chapter=4,unlocked=4,stamps=ids,hero="Trang")
+    continue_save(page,URL,chapter=4,unlocked=4,stamps=ids,hero="Trang",jobs=["fish","guitar"])
     page.locator("#map-open").click()
     page.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
     page.wait_for_function("document.querySelector('.lake-stage')?.dataset.step==='welcome'",timeout=12000)
@@ -122,12 +122,14 @@ def lake_resume(page):
     page.reload(wait_until="networkidle")
     enter_street(page)
     page.get_by_role("button",name="Đi tới võng").click()
+    page.get_by_role("button",name="Ngủ võng").click()
     page.get_by_role("button",name="Mở mắt").click(timeout=10000)
     assert page.evaluate("window.__sg.save.lakeStep==='night' && window.__sg.save.atLake")
     page.get_by_role("button",name="Bản đồ",exact=True).last.click()
     assert page.locator("#modal").is_visible()
     page.locator("#modal .close").click()
-    page.locator("#album").click()
+    assert page.locator(".lake-stage[data-step=night]").is_visible()
+    page.locator(".lake-toolbar").get_by_role("button",name="Sổ dấu",exact=True).click()
     page.get_by_role("button",name="Ảnh chụp").click()
     page.wait_for_function("document.querySelector('.entry img')?.naturalWidth===900")
 

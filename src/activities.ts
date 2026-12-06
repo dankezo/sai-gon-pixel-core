@@ -1,3 +1,4 @@
+import { catShuffle } from "./cat-shuffle";
 import { loadPainting } from "./assets";
 import { talkBeforeJob, meetings } from "./quest-talk";
 import "./activities.css";
@@ -10,14 +11,14 @@ export const streetJobs: Record<string, Activity> = {
 };
 export const jobNames: Record<Activity, string> = {
   cat: "Tìm Mướp cho bà",
-  bin: "Dựng thùng cùng chú Tư",
+  bin: "Dựng thùng cùng cô Tư",
   dance: "Sàn nhảy Bùi Viện",
   guitar: "Bốn dây chiều hồ",
   fish: "Câu cá với Trích",
 };
 const instructions: Record<Activity, string> = {
-  cat: "Bà nghe tiếng Mướp quanh đây. Nhìn đôi tai động đậy rồi chọn chỗ tìm.",
-  bin: "Nhấn nhiều lần để cùng chú Tư dựng thùng đứng lên. Có thể nghỉ tay giữa chừng.",
+  cat: "Nhớ chỗ Mướp chui vào. Theo dõi ba chiếc giỏ đổi chỗ rồi chọn giỏ có Mướp.",
+  bin: "Cùng cô Tư nâng thùng. Nhấn liên tiếp để giữ lực cho đến khi thùng đứng thẳng.",
   dance:
     "Chạm mũi tên hoặc dùng bốn phím hướng khi dấu gặp vạch sáng phía dưới.",
   guitar:
@@ -26,10 +27,12 @@ const instructions: Record<Activity, string> = {
 };
 const conclusions: Record<Activity, string> = {
   cat: "Mướp dụi đầu vào chân bà. “Bữa nay con có công lớn nghen!”",
-  bin: "Hai bánh vừa chạm đất. Chú Tư phủi tay, cười: “Được rồi, cảm ơn con!”",
-  dance: "Cả quán vỗ tay theo nhịp cuối!",
-  guitar: "Hợp âm cuối ngân qua mặt hồ. Cô bạn gật đầu, mỉm cười.",
-  fish: "Trích ngồi xuống bên giỏ cá. “Bữa nay hên dữ ha!”",
+  bin: "Cô Tư phủi tay: “Đứng vững rồi! Có con phụ, cô kịp dọn trước giờ chợ tan.”",
+  dance:
+    "Vy đập tay với bạn: “Bắt nhịp ngon lành rồi đó! Bữa sau ghé nhảy nữa nghen.”",
+  guitar:
+    "Mi để hợp âm cuối ngân trên nước. “Cảm ơn bạn diễn của tui. Khúc này tui nhớ hoài đó.”",
+  fish: "Trích nhấc giỏ cá: “Đủ ba con rồi! Cảm ơn nghen, để tui đem vô khoe cả đám.”",
 };
 const catches = ["Cá rô phi", "Cá rô đồng", "Cá lóc"];
 const pattern = [0, 1, 2, 3, 1, 0, 3, 2, 0, 2, 1, 3, 2, 1, 3, 0];
@@ -43,6 +46,7 @@ export function runActivity(
     motion: boolean;
     fish?: number;
     onFish?: (count: number) => void;
+    onWin?: () => void;
     signal?: AbortSignal;
   },
 ): Promise<boolean> {
@@ -83,7 +87,9 @@ export function runActivity(
     let pulseAt = -10,
       pulseLane = -1,
       wonAt = -1,
-      catSpot = Math.floor(Math.random() * 3),
+      round = catShuffle(),
+      catStart = 0,
+      catOpen = false,
       lastCatch = -10;
     let lastPull = -5,
       accepted = false;
@@ -97,7 +103,7 @@ export function runActivity(
     const names = dance ? ["←", "↓", "↑", "→"] : ["1", "2", "3", "4"];
     const art = new Map<string, HTMLImageElement>(),
       judged = new Set<number>(),
-      spots = ["Giỏ tre", "Chậu hoa", "Thùng gỗ"];
+      spots = ["Ô trái", "Ô giữa", "Ô phải"];
     const now = () => (ctx ? ctx.currentTime : performance.now() / 1000);
     const noteTime = (i: number) => (3 + i) * beat;
     const answer = (msg: string) => {
@@ -167,6 +173,7 @@ export function runActivity(
     function result(win: boolean) {
       playing = false;
       finished = win;
+      if (win) options.onWin?.();
       modal.dataset.state = win ? "won" : "retry";
       wonAt = time;
       answer(
@@ -186,6 +193,11 @@ export function runActivity(
       );
       next.focus({ preventScroll: true });
       if (win) {
+        modal.classList.add("earned");
+        const badge = document.createElement("strong");
+        badge.className = "activity-reward";
+        badge.textContent = "✦  Hoàn thành";
+        scene.append(badge);
         meter.style.width = "100%";
         tone(523, 0.18, 0.07);
         tone(659, 0.24, 0.05, 0.12);
@@ -222,6 +234,27 @@ export function runActivity(
           size,
         );
       }
+    }
+    function prop(
+      row: number,
+      col: number,
+      x: number,
+      feet: number,
+      size: number,
+    ) {
+      const a = art.get("lift");
+      if (a)
+        g.drawImage(
+          a,
+          col * 128,
+          row * 128,
+          128,
+          128,
+          Math.round(x - size / 2),
+          Math.round(feet - size),
+          size,
+          size,
+        );
     }
     function friend(
       row: number,
@@ -274,21 +307,19 @@ export function runActivity(
         tone([330, 392, 440, 523][lane], 0.17, 0.043);
         meter.style.width = (score / pattern.length) * 100 + "%";
       } else if (id === "cat") {
-        if (lane === catSpot) {
-          score = 1;
+        if (!catOpen) return;
+        if (lane === round.destination) {
           result(true);
         } else {
           pulseGood = false;
-          answer(
-            [
-              "Bà lắc đầu. Thử nhìn bên chậu hoa.",
-              "Có tiếng sột soạt phía giỏ tre.",
-              "Mướp vừa cựa mình bên thùng gỗ.",
-            ][[1, 0, 2][catSpot]],
-          );
+          answer("Giỏ trống rồi! Nhìn lại Mướp một lần nữa nhé.");
+          round = catShuffle();
+          catStart = time + 0.5;
+          catOpen = false;
+          scene.querySelectorAll("button").forEach((b) => (b.disabled = true));
         }
       } else if (id === "bin") {
-        strength = Math.min(1, strength + 1 / 12);
+        strength = Math.min(1, strength + 0.108);
         meter.style.width = Math.round(strength * 100) + "%";
         answer("Đã nâng " + Math.round(strength * 100) + "%");
         tone(104 + strength * 80, 0.1, 0.035);
@@ -360,9 +391,18 @@ export function runActivity(
         spots.forEach((s, i) => {
           const b = button(s, () => input(i), scene);
           b.className = "cat-spot";
-          b.style.left = [17, 49, 82][i] + "%";
+          b.disabled = true;
+          b.style.left = [19, 50, 81][i] + "%";
         });
-      else button(id === "bin" ? "Nâng thùng" : "Kéo cần", () => input(0));
+      else {
+        const action = button(id === "bin" ? "Nâng thùng" : "Kéo cần", () =>
+          input(0),
+        );
+        action.setAttribute("aria-label", action.textContent!);
+        const key = document.createElement("kbd");
+        key.textContent = "[Space]";
+        action.append(key);
+      }
       (
         controls.querySelector("button") ?? scene.querySelector("button")
       )?.focus({ preventScroll: true });
@@ -385,6 +425,10 @@ export function runActivity(
               : id === "fish"
                 ? 116
                 : 100;
+      if (id === "cat") {
+        g.drawImage(image, 0, 0, image.width, image.height, 0, 0, 480, 270);
+        return;
+      }
       if (id === "bin") g.drawImage(image, 0, 202, 284, 160, 0, 0, 480, 270);
       else if (id === "guitar" && art.has("shore")) {
         // Two distinct views: the performer framed by the shore and a close-up of her strings.
@@ -544,6 +588,14 @@ export function runActivity(
       if (closed) return;
       frame = requestAnimationFrame(paint);
       if (document.hidden || !accepted) return;
+      const dt = lastTime
+        ? Math.max(0, Math.min(0.08, performance.now() / 1000 - lastTime))
+        : 0;
+      if (id === "bin" && playing && strength > 0) {
+        strength = Math.max(0, strength - 0.075 * dt);
+        meter.style.width = Math.round(strength * 100) + "%";
+        answer("Lực nâng · " + Math.round(strength * 100) + "%");
+      }
       if (playing) time = Math.max(0, now() - origin);
       else if (finished)
         time += Math.min(0.05, performance.now() / 1000 - lastTime || 0);
@@ -555,46 +607,100 @@ export function runActivity(
         return;
       }
       if (id === "cat") {
-        const at = [80, 233, 397][catSpot],
-          y = catSpot === 1 ? 157 : 190;
+        const age = time - catStart,
+          feet = 223,
+          xAt = (v: number) => 91 + 149 * v;
+        if (art.has("helpers")) {
+          const im = art.get("helpers")!;
+          const foot = 174;
+          g.fillStyle = "#593e374a";
+          g.beginPath();
+          g.ellipse(38, foot - 2, 14, 3, 0, 0, Math.PI * 2);
+          g.fill();
+          g.drawImage(im, 96, 0, 96, 96, 3, foot - 80, 80, 80);
+        }
+        if (!finished && playing) {
+          const next = age >= round.end;
+          modal.dataset.roundPhase =
+            age < round.reveal ? "reveal" : next ? "pick" : "shuffle";
+          if (next !== catOpen) {
+            catOpen = next;
+            scene
+              .querySelectorAll("button")
+              .forEach((b) => (b.disabled = !next));
+            if (next)
+              scene.querySelector("button")?.focus({ preventScroll: true });
+          }
+          if (age >= 0)
+            answer(
+              age < round.reveal
+                ? "Nhìn xem Mướp trốn ở đâu…"
+                : catOpen
+                  ? "Mướp đang ở ô nào?"
+                  : "Theo dõi chiếc giỏ!",
+            );
+        }
+        const pieces = round
+          .covers(Math.max(0, age))
+          .sort((a, b) => a.depth - b.depth);
+        for (const p of pieces) {
+          const x = xAt(p.slot),
+            dy = options.motion ? p.depth : 0;
+          g.fillStyle = "#46352c54";
+          g.beginPath();
+          g.ellipse(x, feet + dy - 2, 35, 5, 0, 0, Math.PI * 2);
+          g.fill();
+          const marked = p.piece === round.first;
+          if (marked && age < round.reveal && !finished) {
+            drawSprite("props", x, feet + 1, 50, 1);
+            const lift =
+              1 - Math.min(1, Math.max(0, (age - round.reveal + 0.32) / 0.32));
+            prop(0, 0, x, feet + dy - 49 * lift, 84);
+          } else prop(0, 0, x, feet + dy - (marked && finished ? 41 : 0), 84);
+        }
         if (finished) {
-          const u = Math.min(1, (time - wonAt) / 1.05);
+          const u = Math.min(1, (time - wonAt) / 1.15);
           drawSprite(
             "props",
-            at + (74 - at) * u,
-            (y + 18) * (1 - u) + 109 * u - Math.sin(u * Math.PI) * 30,
-            Math.round(64 - 27 * u),
+            xAt(round.destination) * (1 - u) + 51 * u,
+            feet * (1 - u) + 174 * u - Math.sin(Math.PI * u) * 31,
+            Math.round(55 - 16 * u),
             u === 1 ? 1 : 2,
           );
-        } else if (playing) {
-          g.save();
-          g.beginPath();
-          g.rect(at - 26, y - 29, 53, 17);
-          g.clip();
-          drawSprite("props", at, y + 8 + Math.sin(time * 3) * 3, 52, 0);
-          g.restore();
         }
       } else if (id === "bin") {
         const push = options.motion ? Math.max(0, 1 - (time - pulseAt) * 5) : 0;
         const hand = art.get("helpers"),
-          liftX = 184 + strength * 76;
-        if (hand)
+          liftX = 237 + strength * 33;
+        if (hand) {
+          g.save();
+          g.translate(2 * (liftX + 35), 0);
+          g.scale(-1, 1);
           g.drawImage(
             hand,
             (strength < 0.92 && push > 0.18 ? 1 : 0) * 96,
             96,
             96,
             96,
-            liftX - 61,
-            100,
+            liftX - 25,
+            107,
+            120,
             130,
-            137,
           );
+          g.restore();
+        }
         g.save();
-        g.translate(318, 229);
+        g.translate(218, 234);
         g.rotate(-(1 - strength) * 1.32 - push * 0.035);
-        drawSprite("props", 0, 0, 128, 4);
+        drawSprite("props", 25, 1, 128, 4);
         g.restore();
+        prop(
+          options.hero === "Trang" ? 2 : 1,
+          strength > 0.83 ? 2 : strength > 0.36 ? 1 : 0,
+          134 + strength * 53 + push * 2,
+          238,
+          142,
+        );
         if (finished && time - wonAt < 0.7 && options.motion) {
           for (let j = 0; j < 7; j++) {
             const t = (time - wonAt) * 1.42;
@@ -640,14 +746,14 @@ export function runActivity(
             : options.motion
               ? (Math.floor(time * 0.65) % 2) * 3
               : 0,
-          78,
-          221,
-          112,
+          115,
+          252,
+          104,
         );
         g.strokeStyle = "#ecd6ad";
         g.lineWidth = 1;
         g.beginPath();
-        g.moveTo(pulling ? 114 : 113, pulling ? 121 : 118);
+        g.moveTo(pulling ? 148 : 146, pulling ? 153 : 158);
         g.quadraticCurveTo(147, 128 + tug * 8, 182, 146 + bob);
         g.stroke();
         drawSprite("props", 182, 152 + bob, 19, 6);
@@ -665,6 +771,17 @@ export function runActivity(
           g.lineWidth = 12;
           g.beginPath();
           g.arc(cx, cy, r, angle(a), angle(b));
+          g.stroke();
+        }
+        if (pulseGood && time - lastPull < 0.4 && lastPull > 0) {
+          g.fillStyle = "#8df0b8";
+          g.font = "bold 15px system-ui";
+          g.textAlign = "center";
+          g.fillText("Kéo trúng!", cx, cy - r - 23);
+          g.strokeStyle = "#9dffd2";
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(cx, cy, r + 11, Math.PI, 2 * Math.PI);
           g.stroke();
         }
         arc(0, 1, "#8d7770");
@@ -708,7 +825,10 @@ export function runActivity(
       const lane = dance
         ? ["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"].indexOf(e.code)
         : ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code);
-      if (lane < 0 && !(["bin", "fish"].includes(id) && e.code === "Space"))
+      if (
+        (id === "cat" && lane > 2) ||
+        (["bin", "fish"].includes(id) ? e.code !== "Space" : lane < 0)
+      )
         return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -761,7 +881,11 @@ export function runActivity(
       props: "scene-props",
     };
     if (id === "guitar") files.shore = "scene-fish";
-    if (id === "bin") files.helpers = "scene-helpers";
+    if (id === "cat" || id === "bin") {
+      files.helpers = "scene-helpers";
+      files.lift = "scene-lift";
+    }
+    if (id === "cat") files.cat = "scene-courtyard";
     if (id === "guitar" || id === "fish") files.company = "lake-company";
     if (dance)
       for (let i = 0; i < 4; i++) files["dancer" + i] = "venue-dance" + i;

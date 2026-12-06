@@ -281,8 +281,14 @@ body:has(.activity[open])
     #touch,
     #keys,
     .lake-station,
+    .lake-toolbar,
     .lake-caption,
     .lake-time
   ) {
   visibility: hidden;
 }
+
+.activity-controls kbd{display:block;margin:4px auto 0;font:12px/1.1 system-ui;color:#51473a}.activity-controls button{min-width:74px}.activity .cat-spot:disabled{visibility:hidden;pointer-events:none}.activity-reward{position:absolute;top:6%;left:50%;transform:translateX(-50%);padding:4px 14px;background:#285448;color:#ffedb7;border:2px solid #e9c17b;font:23px var(--pixel);box-shadow:2px 3px #282c36}
+.activity.earned .activity-feedback{color:#27594a;font-weight:650}.activity.earned .activity-meter i{background:#41865f}
+@media(prefers-reduced-motion:no-preference){.activity-reward{animation:reward-in .38s ease-out both}@keyframes reward-in{from{opacity:0;translate:0 -6px;scale:.85}to{opacity:1;translate:0 0;scale:1}}}
+@media(pointer:coarse){.activity-controls kbd{display:none}}

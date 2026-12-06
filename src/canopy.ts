@@ -73,7 +73,12 @@ export function streetLight(
   }
   ctx.restore();
 }
-export function lightAt(x: number, chapter: number, time = 0) {
+export function lightAt(
+  x: number,
+  chapter: number,
+  time = 0,
+  showTree?: (x: number) => boolean,
+) {
   const night = chapter === 2;
   let light = night
     ? 0.38 +
@@ -85,6 +90,7 @@ export function lightAt(x: number, chapter: number, time = 0) {
         )
     : 0.79 + 0.21 * sunPatch(x, time);
   for (const tree of trees[chapter] ?? []) {
+    if (showTree && !showTree(tree.x)) continue;
     const u =
       ((x - tree.x) / tree.metres - projection.min) /
       (projection.max - projection.min);
@@ -103,13 +109,13 @@ export function lightAt(x: number, chapter: number, time = 0) {
 }
 
 let exposureStrip:
-  | { canvas: HTMLCanvasElement; ctx: Context; pixels: ImageData }
-  | undefined;
+  { canvas: HTMLCanvasElement; ctx: Context; pixels: ImageData } | undefined;
 function sampleExposure(
   width: number,
   camera: number,
   chapter: number,
   time: number,
+  showTree?: (x: number) => boolean,
 ) {
   const count = Math.ceil(width / 6) + 1;
   if (!exposureStrip || exposureStrip.canvas.width !== count) {
@@ -122,7 +128,8 @@ function sampleExposure(
   const { canvas, ctx, pixels } = exposureStrip;
   for (let i = 0; i < count; i++) {
     pixels.data[i * 4] = Math.round(
-      255 * lightAt(camera + (width * i) / (count - 1), chapter, time),
+      255 *
+        lightAt(camera + (width * i) / (count - 1), chapter, time, showTree),
     );
     pixels.data[i * 4 + 3] = 255;
   }
@@ -138,12 +145,13 @@ export function shadeEntities(
   chapter: number,
   time: number,
   playerX = camera + width * 0.37,
+  showTree?: (x: number) => boolean,
 ) {
   if (
     lightPass(
       ctx,
       ctx.canvas,
-      sampleExposure(width, camera, chapter, time),
+      sampleExposure(width, camera, chapter, time, showTree),
       0,
       0,
       width,
@@ -153,7 +161,7 @@ export function shadeEntities(
       ground,
       chapter,
       time,
-      lightAt(playerX, chapter, time),
+      lightAt(playerX, chapter, time, showTree),
       true,
     )
   )
@@ -169,7 +177,7 @@ export function shadeEntities(
   );
   const palette = paint[chapter];
   for (let x = 0; x <= range; x += 8) {
-    const sun = lightAt(camera + x, chapter, time);
+    const sun = lightAt(camera + x, chapter, time, showTree);
     const intensity = (1 - sun) * 0.32 + sun * (chapter === 2 ? 0.2 : 0.065);
     const tint = palette.shade.map((value, i) =>
       Math.round(
@@ -194,12 +202,14 @@ export function castTreeShadows(
   cam: number,
   ground: number,
   chapter: number,
+  showTree?: (x: number) => boolean,
 ) {
   const shadow = picture("tree-shadow");
   if (!shadow) return;
   ctx.save();
   ctx.globalAlpha = chapter === 2 ? 0.24 : 0.37;
   for (const tree of trees[chapter]) {
+    if (showTree && !showTree(tree.x)) continue;
     const x = tree.x + projection.min * tree.metres - cam;
     const w = (projection.max - projection.min) * tree.metres;
     if (x + w < 0 || x > width) continue;
@@ -304,6 +314,7 @@ export function streetCanopy(
   ch: number,
   t: number,
   playerX: number,
+  showTree?: (x: number) => boolean,
 ) {
   let birds = flock.get(ctx);
   if (!birds) {
@@ -311,6 +322,7 @@ export function streetCanopy(
     flock.set(ctx, birds);
   }
   for (const [index, tree] of trees[ch].entries()) {
+    if (showTree && !showTree(tree.x)) continue;
     const narrow = (index + ch) % 3 !== 0;
     const id = (narrow ? "tamarind" : "tree") + ch;
     const asset = silhouettes[id];

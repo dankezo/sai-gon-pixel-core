@@ -443,6 +443,7 @@ export function drawScene(
   spots: Spot[],
   playerX = cam + w * 0.37,
   focusX?: number,
+  showTree?: (x:number)=>boolean,
 ) {
   cam = Math.round(cam);
   ground = Math.round(ground);
@@ -608,13 +609,13 @@ export function drawScene(
         cam,
         playerX,
         ch,
-        lightAt(s.center + cam, ch, t),
+        lightAt(s.center + cam, ch, t,showTree),
         emphasis,
       );
       continue;
     }
     if (s.id === "nhahat") theatrePlinth(c, s.left, s.width, s.height, bank);
-    const exposure = lightAt(s.center + cam, ch, t);
+    const exposure = lightAt(s.center + cam, ch, t,showTree);
     drawFacade(
       c,
       s.id,
@@ -721,7 +722,7 @@ export function drawScene(
         c.fillRect(s.left + k * 2, base + k, s.width, 1);
   }
   if (!twilight) {
-    castTreeShadows(c, lookup, w, cam, ground, ch);
+    castTreeShadows(c, lookup, w, cam, ground, ch,showTree);
     streetLight(c, w, h, cam, ground, ch, t);
   }
   c.restore();
@@ -757,6 +758,7 @@ export function drawForeground(
   ch: number,
   time: number,
   playerX: number,
+  showTree?: (x: number) => boolean,
 ) {
-  streetCanopy(c, lookup, w, cam, ground, ch, time, playerX);
+  streetCanopy(c, lookup, w, cam, ground, ch, time, playerX, showTree);
 }

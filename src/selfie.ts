@@ -23,7 +23,12 @@ export function framingArrows(
     frame.append(arrow);
   }
 }
-export function showPrint(host: HTMLElement, source: HTMLCanvasElement) {
+export function showPrint(
+  host: HTMLElement,
+  source: HTMLCanvasElement,
+  target?: HTMLElement | null,
+  motion = true,
+) {
   host.querySelector(".fresh-print")?.remove();
   const photo = document.createElement("figure");
   photo.className = "fresh-print";
@@ -39,9 +44,59 @@ export function showPrint(host: HTMLElement, source: HTMLCanvasElement) {
   dismiss.type = "button";
   dismiss.setAttribute("aria-label", "Cất ảnh");
   dismiss.textContent = "Cất ảnh";
-  dismiss.onclick = () => photo.remove();
+  let filing = false;
+  const file = () => {
+    if (filing || !photo.isConnected) return;
+    filing = true;
+    const dest =
+      target ??
+      host.querySelector<HTMLElement>(
+        "#camera:not([hidden]),.lake-camera,.sg-intro-task-button button",
+      );
+    if (
+      !dest ||
+      !dest.offsetWidth ||
+      !motion ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      photo.remove();
+      return;
+    }
+    for (const reveal of photo.getAnimations()) reveal.finish();
+    const a = photo.getBoundingClientRect(),
+      b = dest.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - a.left - a.width / 2,
+      dy = b.top + b.height / 2 - a.top - a.height / 2;
+    const flight = photo.animate(
+      [
+        { transform: "translateX(-50%) rotate(-3deg) scale(1)", opacity: 1 },
+        {
+          transform:
+            "translate(calc(-50% + " +
+            dx +
+            "px)," +
+            dy +
+            "px) rotate(0deg) scale(.055)",
+          opacity: 0.88,
+        },
+      ],
+      {
+        duration: 440,
+        easing: "cubic-bezier(.52,.04,.8,.47)",
+        fill: "forwards",
+      },
+    );
+    flight.onfinish = () => {
+      photo.remove();
+      dest.animate(
+        [{ filter: "brightness(1.8)" }, { filter: "brightness(1)" }],
+        240,
+      );
+    };
+  };
+  dismiss.onclick = file;
   photo.append(dismiss);
-  setTimeout(() => photo.remove(), 4200);
+  setTimeout(file, 2900);
 }
 export function shutterFlash(parent: HTMLElement, motion: boolean) {
   const flash = document.createElement("div");
@@ -166,10 +221,11 @@ export async function viewfinder(
     );
     const width = Math.round((height * face.width) / face.height);
     // The painted forearm exits at the left edge of the portrait master.
-    const bleed = 3 + Math.round((pan + 1) * w * 0.034);
+    const travel = w * 0.065,
+      bleed = travel + 3;
     const y = h - height + 4 + (tilt + 1) * h * 0.024;
     g.save();
-    g.translate(side < 0 ? -bleed : w + bleed, 0);
+    g.translate((side < 0 ? -bleed : w + bleed) + pan * travel, 0);
     if (side > 0) g.scale(-1, 1);
     g.drawImage(
       portraits[frame],

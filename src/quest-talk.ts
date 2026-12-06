@@ -21,24 +21,24 @@ export const meetings: Record<Activity, Encounter> = {
       "Con có nghe tiếng lục lạc hông? Mướp núp đâu mất tiêu, bà kêu khản cổ rồi.",
     reply: "Dạ có! Hình như tiếng leng keng ngay dưới giàn bông giấy đó bà.",
     offer:
-      "Con ngó giùm bà với. Nó thấy người lạ là nằm im, mà cái tai thì giấu hổng nổi.",
+      "Con ngó giùm bà với. Mướp mê trò ba chiếc giỏ lắm. Con để ý cái giỏ nó chui vô nghen.",
     ask: "Mướp trông ra sao?",
-    clue: "Vàng như bánh khọt, chót đuôi trắng. Con thấy cái gì nhúc nhích thì cúi xuống ngó nghen.",
+    clue: "Vàng như bánh khọt, chót đuôi trắng. Mình nhìn lúc nó chui vào, rồi dõi theo cái giỏ đó.",
     accept: "Để con tìm Mướp",
     again: "Mướp lại trốn nữa kìa. Chắc nó tưởng con qua chơi trốn tìm!",
   },
   bin: {
-    speaker: "Chú Tư",
+    speaker: "Cô Tư",
     place: "Chợ Bình Tây · đầu hẻm",
     hello: "Chà, mới quay lưng mua ly trà đá mà cái thùng đã nằm ăn vạ rồi!",
-    reply: "Để con phụ một tay. Chú giữ bánh xe giùm con nha?",
+    reply: "Để con phụ một tay. Cô giữ bánh xe giùm con nha?",
     offer:
-      "Rồi, chú ghì bánh đây. Con nâng từng chút một, mỏi tay thì nghỉ. Hai chú cháu mình làm được.",
-    ask: "Mình nâng chỗ nào chú?",
-    clue: "Nắm cái vành phía trên nè. Cứ mỗi lần nhấc, chú sẽ chặn cho nó khỏi tuột.",
+      "Rồi, cô ghì bánh đây. Con nâng từng chút một, mỏi tay thì nghỉ. Hai cô cháu mình làm được.",
+    ask: "Mình nâng chỗ nào cô?",
+    clue: "Nắm cái vành phía trên nè. Hai cô cháu cùng ghì bánh xe. Con nghe cô đếm rồi nâng tiếp nghen.",
     accept: "Một, hai… nâng!",
     again:
-      "Con còn nhớ cách ghì bánh xe hông? Lại đây chú chỉ cho cái mẹo nữa.",
+      "Con còn nhớ cách ghì bánh xe hông? Lại đây cô chỉ cho cái mẹo nữa.",
   },
   dance: {
     speaker: "Vy",

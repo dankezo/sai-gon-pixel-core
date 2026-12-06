@@ -59,7 +59,11 @@ export class CityAudio {
   effect(name: string, volume = 0.4, rate = 1) {
     const c = this.ctx,
       buffer = this.samples.get(name);
-    if (!c || !buffer || c.state !== "running" || document.hidden) return;
+    if (!c || c.state !== "running" || document.hidden) return;
+    if (!buffer) {
+      if (name === "touch") this.tone(810, .04, volume * .15, "triangle", 0, 420);
+      return;
+    }
     const source = c.createBufferSource(),
       gain = c.createGain();
     source.buffer = buffer;

@@ -3,6 +3,7 @@ import json,sys
 from urllib.parse import urlsplit
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from lakeside import reach_hammock
 from browser import OUT,enter_street
 from street_acceptance import continue_save
 
@@ -44,7 +45,7 @@ def check(browser,url):
     pg.evaluate("""window.__flash=false;new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.classList?.contains('shutter-flash'))))window.__flash=true}).observe(document.querySelector('#stage'),{childList:true})""")
     pg.get_by_role('button',name='Chụp ảnh',exact=True).click();pg.wait_for_function("window.__flash")
     seals=[m['id'] for m in maps if m['kind']=='stamp']
-    continue_save(pg,url,stamps=seals,finished=True,lakeStep="complete",atLake=False)
+    continue_save(pg,url,stamps=seals,finished=True,jobs=["fish","guitar"],lakeStep="complete",atLake=False)
     pg.evaluate("""() => {
         const play = HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play = function() {
@@ -53,11 +54,13 @@ def check(browser,url):
         };
     }""")
     pg.keyboard.press("m");pg.get_by_role('button',name='Bờ hồ lúc xế chiều').click()
+    reach_hammock(pg)
     pg.get_by_role('button',name='Xem buổi tối').click()
     assert pg.locator('.lake-stage').get_attribute('data-step')=='roam'
     pg.get_by_role('button',name='Xem xế chiều').click(timeout=15000)
     pg.get_by_role('button',name='Bản đồ',exact=True).last.click()
     pg.get_by_role('button',name='Bờ hồ lúc xế chiều').click()
+    reach_hammock(pg)
     assert pg.get_by_role('button',name='Xem buổi tối').is_visible()
     pg.wait_for_function("window.qaLakePiano?.currentTime > .2 && !qaLakePiano.paused",
                          timeout=20000)

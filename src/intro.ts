@@ -22,6 +22,7 @@ import { World, type Hero } from "./world";
 type Controls = "buttons" | "stick";
 export interface IntroOptions {
   returning: boolean;
+  newJourney?: boolean;
   mode: "explore" | "challenge";
   onMode: (mode: "explore" | "challenge") => void;
   onRestart: () => void;
@@ -503,14 +504,13 @@ export function openIntro(
   practice.append(caption, pad);
   practice.hidden = true;
   const landStart = action(
-    options.returning ? "Tiếp tục hành trình" : "Vào vòng tập",
+    options.returning ? "Tiếp tục hành trình" : "Chơi ngay",
     "sg-intro-cta",
     options.returning ? resume : arrive,
     "play",
   );
   primary.append(landStart);
-  if (!options.returning)
-    primary.append(action("Vào phố ngay", "sg-intro-secondary", start));
+
   if (options.returning)
     primary.append(
       action("Chơi lại từ đầu", "sg-intro-secondary", options.onRestart),
@@ -744,5 +744,6 @@ export function openIntro(
     frame = requestAnimationFrame(animate);
   };
   frame = requestAnimationFrame(animate);
+  if (options.newJourney) arrive();
   return cleanup;
 }

@@ -2,6 +2,7 @@
 import json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from lakeside import reach_hammock
 from browser import enter_street,OUT
 from street_acceptance import continue_save
 
@@ -31,11 +32,12 @@ if __name__=="__main__":
             pg=b.new_page(viewport=dict(zip(('width','height'),size)),has_touch=mode=='mobile')
             pg.goto(sys.argv[1],wait_until='networkidle');enter_street(pg)
             result[mode]={label:measure(pg,*route) for label,route in [('trees',(0,110)),('river',(2,568,True)),('night',(1,2640))]}
-            continue_save(pg,sys.argv[1],finished=True,lakeStep="complete")
+            continue_save(pg,sys.argv[1],finished=True,jobs=["fish","guitar"],lakeStep="complete")
             pg.locator("#map-open").click()
             pg.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
             pg.wait_for_selector(".lake-action:enabled",state="attached")
             result[mode]["lakeside"]=walking_frames(pg)
+            reach_hammock(pg)
             pg.get_by_role("button",name="Xem buổi tối").click()
             pg.get_by_role("button",name="Xem xế chiều").wait_for(timeout=12000)
             pg.wait_for_timeout(1650)

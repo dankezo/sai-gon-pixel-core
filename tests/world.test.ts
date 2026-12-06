@@ -331,8 +331,15 @@ test("Hai bên góc chụp thông thoáng và lối ra của cả 20 phố nằm
     w.useMap(map.site.id, map.start, map.end, map.site.x);
     assert.ok(Math.abs(w.photoX - map.site.x) >= 100, map.site.id);
     const exit = w.spots.find(s => s.kind === "exit")!;
+    assert.ok(w.photoGuests.length > 0, map.site.id + ": thiếu người đứng chụp ảnh");
+    assert.ok(Math.abs(w.photoX-exit.x)>=49,map.site.id + ": khách chụp chắn lối ra");
+    for(const offset of w.photoGuests){
+      const x=w.photoX+offset;
+      for(const p of w.platforms)assert.ok(Math.max(p.left-x,x-p.right)>=11,map.site.id+": khách đứng trong "+p.style);
+      for(const s of w.spots.filter(s=>s.kind==="food"))assert.ok(Math.abs(s.x-x)>=43,map.site.id+": khách đứng trong quầy");
+    }
     for (const tree of streetTrees[map.chapter])
-      assert.ok(Math.abs(tree.x - w.photoX) >= 38, map.site.id + ": thân cây che khách chụp");
+      assert.ok(!w.showStreetTree(tree.x) || Math.abs(tree.x - w.photoX) >= 38, map.site.id + ": thân cây che khách chụp");
     for (const p of w.platforms)
       assert.ok(Math.max(p.left - exit.x, exit.x - p.right) >= 14, map.site.id + ": lối ra nằm sát " + p.style);
   }
