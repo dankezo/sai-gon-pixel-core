@@ -139,7 +139,7 @@ export function openIntro(
   const held = new Set<string>();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const observer = new ResizeObserver(size);
-  const spots = world.spots.filter((s) => s.kind === "stamp");
+  const spots = world.spots.filter((s) => s.id === "dinh");
   for (const site of spots) void loadScene(site.id).catch(() => {});
   const keysToAction: Record<string, string> = {
     ArrowLeft: "left",

@@ -1,6 +1,14 @@
 export type Hero = "Dũng" | "Trang";
 export type SpotKind =
-  "stamp" | "bonus" | "food" | "secret" | "exit" | "ride" | "camera";
+  | "stamp"
+  | "bonus"
+  | "food"
+  | "secret"
+  | "exit"
+  | "ride"
+  | "camera"
+  | "selfie"
+  | "place";
 export interface Spot {
   id: string;
   x: number;
@@ -278,6 +286,39 @@ const dies = [
     "...##.##...",
   ],
 ];
+export const meetups = [
+  {
+    id: "duongsach",
+    name: "Đường sách Nguyễn Văn Bình",
+    note: "Dưới bóng cây cạnh Bưu điện, người đọc đứng lật sách giữa những gian hàng mở ra phố.",
+  },
+  {
+    id: "buivien",
+    name: "Phố đi bộ Bùi Viện",
+    note: "Góc Bùi Viện – Đề Thám từng là điểm hẹn của khách ba lô. Sân khấu trong game lấy cảm hứng từ Crazy Buffalo ở giao lộ này. Ra khỏi quán, tiếng nhạc nối sang những bàn bia kê sát vỉa hè.",
+  },
+  {
+    id: "bachdang",
+    name: "Bến Bạch Đằng",
+    note: "Những chuyến buýt sông rời cầu bến. Dọc công viên, người đi dạo đợi ánh đèn thành phố đổ xuống nước.",
+  },
+  {
+    id: "haosiphuong",
+    name: "Hẻm Hào Sĩ Phường",
+    note: "Ban công tầng trên nhìn xuống con hẻm dân cư ở Chợ Lớn. Chụp một tấm từ lối vào, chừa đường cho người nhà qua lại.",
+  },
+  {
+    id: "hoconrua",
+    name: "Hồ Con Rùa",
+    note: "Những lối đi hẹp dẫn ra tháp bê tông giữa hồ. Đây là chỗ hẹn ăn vặt và hóng mát quen thuộc quanh Công trường Quốc tế.",
+  },
+] as const;
+export const cafe42 = {
+  id: "caphe42",
+  name: "Chung cư 42 Nguyễn Huệ",
+  note: "Trên mặt đứng cũ, mỗi ban công là một quán nhỏ. Nhìn từ phố đi bộ, từng căn hộ sáng lên bằng một màu đèn riêng.",
+};
+export const streetCheckpoint = 116;
 export const streetChallenges = [
   {
     id: "camera-step",
@@ -305,14 +346,38 @@ export const streetChallenges = [
     hint: "Cầm máy ảnh ở Bến Nhà Rồng. Dịch góc máy để lấy được mái và mặt nước, rồi lưu ảnh.",
   },
 ];
+// Mỗi con dấu khắc theo một chi tiết nhận ra ở kích thước 11 × 7.
+const locationDies: Record<string, string[]> = {
+  dinh: ".....#...../..#######../.#########./.#.#.#.#.#./.#########./.#.#.#.#.#./###########".split("/"),
+  ducba: "..#.....#../.###...###./.###...###./.#.#.#.#.#./.#########./.#.#.#.#.#./####...####".split("/"),
+  buudien: "....###..../..##...##../.#...#...#./.#..##...#./.#.......#./.##.###.##./###.#.#.###".split("/"),
+  duongsach: ".........../###.....###/#..##.##..#/#...###...#/#....#....#/###..#..###/...#####...".split("/"),
+  nhahat: ".....#...../....###..../..##.#.##../.#########./.##.###.##./.#..#.#..#./###########".split("/"),
+  nguyenhue: ".....#...../..#..#..#../...#.#.#.../.#..###..#./..#######../.#########./...#####...".split("/"),
+  caphe42: "..#######../..##.#.##../..#######../..#.#.#.#../..#######../..#.#.###../..#######..".split("/"),
+  benthanh: ".....#...../....###..../...#...#.../...#.###.../..#######../###..#..###/####...####".split("/"),
+  buivien: "#.........#/#..#...#..#/.##.###.##./...#####.../...#.#.#.../....###..../.....#.....".split("/"),
+  bitexco: ".....##..../....###..../....###..../....######./....####.../...#####.../...#####...".split("/"),
+  bason: ".....##..../....###..../...#.##..../..#..##..../.#...##.#../###########/.....##....".split("/"),
+  landmark81: ".....#...../.....##..../....###..../....####.../...#####.../...######../..#######..".split("/"),
+  bachdang: "......#..../...#####.../..##.#.##../..#######../###########/.#########./..##..##...".split("/"),
+  binhtay: ".....#...../...#####.../....###..../..#######../...#.#.#.../..#######../###.###.###".split("/"),
+  thienhau: "#....#....#/.#.#####.#./..#######../.....#...../#..#####..#/.#########./...#.#.#...".split("/"),
+  haosiphuong: "..#######../.#.#####.#./.###...###./.##.....##./.##.....##./.##.....##./###.....###".split("/"),
+  nharong: "##.......##/.###...###./...##.##.../.#########./..#.#.#.#../..#######../###########".split("/"),
+  caumong: ".........../....###..../..##.#.##../.#.#.#.#.#./#..#.#.#..#/###########/##.......##".split("/"),
+  tandinh: ".....#...../....###..../....#.#..../....###..../.#.#####.#./###.#.#.###/.###...###.".split("/"),
+  hoconrua: "..#.###.#../...#####.../....###..../.....#...../.....#...../.#..###..#./..#######..".split("/"),
+};
 export function drawMapSeal(
   ctx: Ctx,
   chapter: number,
   x: number,
   y: number,
   colour: string,
+  locationId = "",
 ) {
-  const rows = dies[chapter];
+  const rows = locationDies[locationId] ?? dies[chapter];
   ctx.fillStyle = colour;
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++)
@@ -1305,6 +1370,64 @@ export class World {
   hero: Hero;
   outfit = 0;
   length: number;
+  start = 0;
+  checkpoint = streetCheckpoint;
+  mapId = "";
+  photoX = 0;
+  useMap(id: string, start: number, end: number, pin: number) {
+    this.mapId = id;
+    this.start = start;
+    this.length = end;
+    this.x = Math.max(start + 12, Math.min(end - 14, this.x));
+    this.checkpoint = Math.min(end - 80, start + streetCheckpoint);
+    this.spots = this.spots.filter(
+      (s) => s.x >= start && s.x < end && s.kind !== "exit",
+    );
+    for (const site of this.spots)
+      if (site.kind === "selfie") site.kind = "place";
+    const offsets = [47, -55, 78, -83, 104];
+    this.photoX =
+      pin +
+      (offsets.find(
+        (d) =>
+          pin + d > start + 30 &&
+          pin + d < end - 30 &&
+          this.spots.every((s) => Math.abs(s.x - pin - d) > 34),
+      ) ?? 47);
+    this.spots.push({
+      kind: "selfie",
+      id: "photo-" + id,
+      x: this.photoX,
+      y: 0,
+      name: "Góc selfie",
+      note: "",
+    });
+    if (!this.spots.some((s) => s.kind === "ride")) {
+      let bike = end - 83;
+      if (this.spots.some((s) => Math.abs(s.x - bike) < 34)) bike = start + 48;
+      this.spots.push({
+        kind: "ride",
+        id: "bike-" + id,
+        x: bike,
+        y: 0,
+        name: "Xe Cúp",
+        note: "",
+      });
+    }
+    this.spots.push({
+      kind: "exit",
+      id: "edge-" + id,
+      x: end - 39,
+      y: 0,
+      name: "Sang phố",
+      note: "",
+    });
+    this.platforms = this.platforms.filter(
+      (p) => p.right > start && p.left < end,
+    );
+    if (this.dogHome < start || this.dogHome >= end) this.dogAway = true;
+    if (this.thiefHome < start || this.thiefHome >= end) this.thiefSpent = true;
+  }
   spots: Spot[] = [];
   x: number;
   y = 0;
@@ -1319,7 +1442,19 @@ export class World {
   private pickups: Spot[] = [];
   stamped: readonly string[] = [];
   private events: StreetEvent[] = [];
+  private knocked: {
+    kind: "dog" | "thief" | "scooter";
+    x: number;
+    dir: number;
+    elapsed: number;
+  }[] = [];
+  private dogAway = false;
+  private knock(kind: "dog" | "thief" | "scooter", x: number) {
+    this.knocked.push({ kind, x, dir: this.facing, elapsed: 0 });
+    this.events.push("ram");
+  }
   private thiefSpent = false;
+  private thiefLeaving = false;
   private thiefPhase: "waiting" | "warning" | "dash" = "waiting";
   private thiefX = 0;
   private thiefDir = -1;
@@ -1336,7 +1471,7 @@ export class World {
   private dogLeft = 0;
   private dogRight = 0;
   private thiefHome: number;
-  private lampCount = 0;
+  lampCount = 0;
   resets = 0;
   platforms: Platform[] = [];
   private cushion = 0;
@@ -1352,7 +1487,13 @@ export class World {
     this.chapter = Math.max(0, Math.min(4, Math.trunc(chapter) || 0));
     this.hero = hero;
     this.length = ends[this.chapter];
-    this.x = Math.max(16, Math.min(this.length - 18, spawnX || 116));
+    this.x = Math.max(
+      16,
+      Math.min(
+        this.length + (this.chapter === 1 ? 1010 : 520) - 14,
+        spawnX || 116,
+      ),
+    );
     const c = this.chapter;
     this.dogHome = [1304, 893, 1123, 1114, 1741][c];
     this.dogX = this.dogHome;
@@ -1413,6 +1554,14 @@ export class World {
         kind: "secret",
       });
     });
+    if (c === 1) this.spots.push({ ...cafe42, x: 1375, y: 0, kind: "place" });
+    this.spots.push({
+      ...meetups[c],
+      x: this.length + (c === 1 ? 460 : 170),
+      y: 0,
+      kind: "selfie",
+    });
+    this.length += c === 1 ? 1010 : 520;
     this.spots.push({
       id: "exit-" + c,
       x: this.length - 60,
@@ -1499,7 +1648,12 @@ export class World {
     for (const s of this.spots) {
       const dx = Math.abs(this.x - s.x),
         dy = Math.abs(this.y - s.y);
-      if (s.kind === "camera" || s.kind === "secret") continue;
+      if (
+        s.kind === "camera" ||
+        s.kind === "secret" ||
+        (s.kind === "ride" && this.rideLeft > 0)
+      )
+        continue;
       if (s.y < 0 && (!this.grounded || dy > 3)) continue;
       if (dx <= 33 && dy <= 24 && dx + dy < min) {
         best = s;
@@ -1558,7 +1712,7 @@ export class World {
       phase,
       pass,
       car: pass % 3 === 2,
-      position: this.crossing - 52 + Math.max(0, phase - 1.5) * 65,
+      position: this.crossing - 52 + (phase - 1.5) * 65,
     };
   }
   private injure(cause: NonNullable<World["lastHit"]>, now: number) {
@@ -1583,19 +1737,36 @@ export class World {
     this.dogRest = 2.5;
     this.dogActive = false;
     if (this.hearts === 0) {
-      this.rescueLeft = 1.5;
+      this.rescueLeft = 3.65;
       this.resets++;
     }
     this.events.push("hurt");
   }
   private sweepThief(dt: number, now: number) {
     if (this.thiefSpent || !Number.isFinite(this.thiefHome)) return;
+    if (this.thiefLeaving) {
+      this.thiefX += this.thiefDir * 206 * dt;
+      if (this.thiefX < this.start - 280 || this.thiefX > this.length + 280)
+        this.thiefSpent = true;
+      return;
+    }
     if (this.thiefPhase === "waiting") {
       if (Math.abs(this.x - this.thiefHome) > 92) return;
       this.thiefDir = this.x <= this.thiefHome ? -1 : 1;
       this.thiefPhase = "warning";
       this.thiefTimer = 0.48;
       this.events.push("thiefWarning");
+      return;
+    }
+    if (
+      this.rideLeft > 0 &&
+      !this.thiefHit &&
+      Math.abs(this.x - this.thiefX) < 13 &&
+      this.y > -15
+    ) {
+      this.knock("thief", this.thiefX);
+      this.thiefSpent = true;
+      this.events.push("dodgedThief");
       return;
     }
     this.thiefTimer -= dt;
@@ -1612,7 +1783,8 @@ export class World {
       this.x <= Math.max(oldX, this.thiefX) + 11;
     if (!this.thiefHit && overlaps && this.y > -15 && this.grace <= 0) {
       if (this.rideLeft) {
-        this.events.push("ram", "dodgedThief");
+        this.knock("thief", this.thiefX);
+        this.events.push("dodgedThief");
         this.thiefSpent = true;
         return;
       }
@@ -1620,11 +1792,23 @@ export class World {
       this.injure("thief", now);
     }
     if (this.thiefTimer <= 0) {
-      this.thiefSpent = true;
+      this.thiefLeaving = true;
       if (!this.thiefHit) this.events.push("dodgedThief");
     }
   }
   private streetEncounters(dt: number, now: number) {
+    if (this.dogHome < this.start || this.dogHome >= this.length) {
+      this.sweepThief(dt, now);
+      return;
+    }
+    if (this.dogAway && Math.abs(this.x - this.dogHome) < 550) {
+      this.sweepThief(dt, now);
+      return;
+    }
+    if (this.dogAway) {
+      this.dogAway = false;
+      this.dogX = this.dogHome;
+    }
     this.dogRest = Math.max(0, this.dogRest - dt);
     const distance = this.x - this.dogX;
     const inside = Math.abs(this.x - this.dogHome) < 104;
@@ -1642,11 +1826,8 @@ export class World {
       if (this.rideLeft) {
         this.dogRest = 7;
         this.dogActive = false;
-        this.dogX = Math.max(
-          this.dogLeft,
-          Math.min(this.dogRight, this.dogX + this.facing * 30),
-        );
-        this.events.push("ram");
+        this.dogAway = true;
+        this.knock("dog", this.dogX);
       } else {
         this.injure("dog", now);
         return;
@@ -1657,6 +1838,10 @@ export class World {
   step(dt: number, input: Input, now = Date.now()) {
     const delta = Math.max(0, Math.min(dt, 1 / 20));
     this.elapsed += delta;
+    if (this.knocked.length) {
+      for (const actor of this.knocked) actor.elapsed += delta;
+      this.knocked = this.knocked.filter((a) => a.elapsed < 1.15);
+    }
     this.hurtFlash = Math.max(0, this.hurtFlash - delta);
     if (this.hearts <= 0) {
       if (this.rescueLeft > 0) {
@@ -1678,17 +1863,24 @@ export class World {
     this.landing = Math.max(0, this.landing - delta * 20);
     this.cushion = this.grounded ? 0.1 : Math.max(0, this.cushion - delta);
     this.buffer = input.pressed ? 0.1 : Math.max(0, this.buffer - delta);
-    const target = Math.sign(input.dir) * (this.rideLeft ? 156 : 120);
+    const target =
+      Math.sign(input.dir || (this.rideLeft ? this.facing : 0)) *
+      (this.rideLeft ? 156 : 120);
     const accel = (input.dir ? 900 : 1200) * delta;
     this.vx +=
       Math.sign(target - this.vx) * Math.min(accel, Math.abs(target - this.vx));
     if (input.dir) this.facing = Math.sign(input.dir);
     let nextX = Math.min(
       this.length - 14,
-      Math.max(12, this.x + this.vx * delta),
+      Math.max(this.start + 12, this.x + this.vx * delta),
     );
     for (const p of this.platforms) {
-      if (p.style !== "crate" || this.y <= p.y + 0.01 || this.y - 27 >= 0)
+      if (
+        this.rideLeft ||
+        p.style !== "crate" ||
+        this.y <= p.y + 0.01 ||
+        this.y - 27 >= 0
+      )
         continue;
       if (this.vx > 0 && this.x + 3 <= p.left && nextX + 3 >= p.left) {
         nextX = p.left - 3;
@@ -1760,6 +1952,8 @@ export class World {
     if (
       this.chapter > 0 &&
       this.grace <= 0 &&
+      this.crossing >= this.start &&
+      this.crossing < this.length &&
       this.rammedPass !== vehicle.pass &&
       vehicle.phase >= 1.5 &&
       vehicle.phase <= 3.1 &&
@@ -1768,7 +1962,7 @@ export class World {
     ) {
       if (this.rideLeft && !vehicle.car) {
         this.rammedPass = vehicle.pass;
-        this.events.push("ram");
+        this.knock("scooter", vehicle.position);
       } else {
         this.injure(vehicle.car ? "car" : "scooter", now);
         return;
@@ -1797,13 +1991,36 @@ export class World {
       rect(ctx, x, y + 3, 1, 4, "#392236");
       rect(ctx, x, y + 8, 1, 1, "#392236");
     };
-    if (!this.dogRest && Math.abs(this.x - this.dogX) < 175)
+    if (!this.dogAway && !this.dogRest && Math.abs(this.x - this.dogX) < 175)
       badge(this.dogX, 42);
-    if (!this.thiefSpent && Math.abs(this.x - this.thiefX) < 150)
+    if (
+      !this.thiefSpent &&
+      !this.thiefLeaving &&
+      Math.abs(this.x - this.thiefX) < 150
+    )
       badge(this.thiefX, 53);
+    if (Math.abs(this.x - this.checkpoint) < 145) {
+      const px = Math.round(this.checkpoint - camera),
+        y =
+          ground -
+          47 -
+          (motion ? Math.round(Math.sin(this.elapsed * 2) * 2) : 0);
+      ctx.save();
+      ctx.font = "9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#233443";
+      ctx.fillText("Checkpoint", px + 1, y + 1);
+      ctx.fillStyle = "#ffe2a5";
+      ctx.fillText("Checkpoint", px, y);
+      for (let i = 0; i < 4; i++)
+        ctx.fillRect(px - 3 + i, y + 4 + i, 7 - i * 2, 1);
+      ctx.restore();
+    }
     const traffic = this.vehicle();
     if (
       this.chapter > 0 &&
+      this.crossing >= this.start &&
+      this.crossing < this.length &&
       traffic.pass !== this.rammedPass &&
       traffic.phase >= 0.78 &&
       traffic.phase <= 3.1
@@ -1827,20 +2044,22 @@ export class World {
     ctx.translate(-start, base);
     const streetWalkers = [
       [287, 622, 1196, 1610],
-      [392, 781, 1327, 1640],
+      [392, 781, 1327, 1640, 2150, 2240, 2540, 2610],
       [310, 770, 1392, 2014],
       [345, 775, 1510, 1854],
       [349, 786, 1252, 1752],
     ];
     for (const [i, anchor] of streetWalkers[this.chapter].entries()) {
-      if (!visible(anchor, 92)) continue;
+      if (anchor < this.start || anchor >= this.length || !visible(anchor, 92))
+        continue;
       const phase = time * (0.37 + i * 0.035) + i * 1.78;
       const x = Math.round(anchor + Math.sin(phase) * (20 + i * 5));
       const lane = -16 - (i % 2) * 4;
       groundShadow(ctx, x, lane, 11, 3, this.chapter);
       ctx.save();
       ctx.translate(x, lane);
-      ctx.scale(0.81, 0.81);
+      const size = 0.74 + ((i + this.chapter) % 4) * 0.036;
+      ctx.scale(size * (i % 3 === 0 ? 1.12 : 0.95), size);
       person(
         ctx,
         0,
@@ -1851,6 +2070,20 @@ export class World {
         Math.abs(Math.cos(phase)) > 0.25 ? "walk" : "idle",
         true,
       );
+      const variant = (this.chapter + i) % 5,
+        left = Math.cos(phase) < 0 ? -1 : 1;
+      if (variant === 0) {
+        rect(ctx, -6, -32, 10, 3, "#a98960");
+        rect(ctx, -8, -30, 15, 2, "#c7a772");
+      }
+      if (variant === 1) {
+        rect(ctx, -5 * left, -20, 6, 10, "#315b60");
+        rect(ctx, -4 * left, -19, 4, 2, "#69978e");
+      }
+      if (variant === 2) {
+        rect(ctx, 2 * left, -17, 7, 5, "#9d574c");
+        rect(ctx, 3 * left, -16, 5, 1, "#dbc295");
+      }
       ctx.restore();
     }
     if (this.chapter === 2) {
@@ -2038,7 +2271,12 @@ export class World {
       }
     }
     const vehicle = this.vehicle();
-    if (this.chapter > 0 && visible(this.crossing, 110)) {
+    if (
+      this.chapter > 0 &&
+      this.crossing >= this.start &&
+      this.crossing < this.length &&
+      visible(this.crossing, 180)
+    ) {
       for (let i = 0; i < 8; i++)
         rect(ctx, this.crossing - 44 + i * 12, 2, 6, 3, "#c2bca5");
       rect(ctx, this.crossing - 48, -23, 2, 23, "#4f5961");
@@ -2052,10 +2290,19 @@ export class World {
         vehicle.phase < 3.1 ? "#ffc96e" : "#89c49b",
       );
       if (
-        vehicle.phase >= 0.78 &&
-        vehicle.phase <= 3.1 &&
+        Math.abs(vehicle.position - this.crossing) < 157 &&
         vehicle.pass !== this.rammedPass
       ) {
+        ctx.save();
+        // Riders enter from a side street and recede behind the curb at its far end.
+        const intoStreet = Math.min(
+          1,
+          Math.max(0, (148 - Math.abs(vehicle.position - this.crossing)) / 58),
+        );
+        ctx.translate(vehicle.position, 0);
+        ctx.scale(0.45 + 0.55 * intoStreet, 0.45 + 0.55 * intoStreet);
+        ctx.translate(-vehicle.position, -(1 - intoStreet) * 36);
+        ctx.globalAlpha = intoStreet;
         if (vehicle.car) {
           taxi(ctx, vehicle.position);
         } else if (this.chapter === 3) {
@@ -2073,10 +2320,11 @@ export class World {
           person(ctx, vehicle.position, -4, time, 1, "Dũng", "bike", true);
           riderBike(ctx, vehicle.position, 0, "#9c605a", time);
         }
+        ctx.restore();
       }
     }
     for (const s of this.spots) {
-      if (!visible(s.x)) continue;
+      if (!visible(s.x) || s.kind === "selfie" || s.kind === "place") continue;
       if (s.kind === "camera") {
         if (!this.hasCamera) {
           interactionLight(ctx, s.x, s.y - 18, time);
@@ -2178,11 +2426,12 @@ export class World {
           s.x - 5,
           -14,
           this.stamped.includes(s.id) ? "#c5bfa9" : "#ffe1a3",
+          s.id,
         );
       }
       ctx.restore();
     }
-    if (visible(this.dogX)) {
+    if (!this.dogAway && visible(this.dogX)) {
       groundShadow(ctx, this.dogX, -2, 23, 4, this.chapter);
       ctx.save();
       ctx.translate(0, -2);
@@ -2251,6 +2500,16 @@ export class World {
         [2, -24],
         [-2, -26],
       ]);
+      pigment(ctx, "#243043", [
+        [-7, -40],
+        [-3, -45],
+        [4, -44],
+        [6, -40],
+        [11, -38],
+        [10, -36],
+        [-5, -36],
+      ]);
+      rect(ctx, -4, -41, 8, 2, "#a95353");
       rect(ctx, 0, -28, 6, 1, "#828484");
       pigment(ctx, "#605060", [
         [-5, -21],
@@ -2263,6 +2522,21 @@ export class World {
       rect(ctx, -4, -17, 6, 1, "#977a74");
       rect(ctx, -3, -14, 5, 1, "#977a74");
       ctx.restore();
+      ctx.restore();
+    }
+    for (const a of this.knocked) {
+      const k = a.elapsed,
+        x = a.x + a.dir * k * 305,
+        y = -14 - 210 * k + 92 * k * k;
+      if (!visible(x, 48)) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a.dir * k * 5.4);
+      ctx.globalAlpha = Math.min(1, (1.15 - k) * 4);
+      if (a.kind === "dog") hound(ctx, 0, a.dir, time, true);
+      else if (a.kind === "thief")
+        person(ctx, 0, 0, time, a.dir, "Dũng", "lift", true);
+      else riderBike(ctx, 0, 0, "#9c605a", time);
       ctx.restore();
     }
     const riding = this.rideLeft > 0;
@@ -2309,8 +2583,17 @@ export class World {
         Math.max(0, surface - this.y),
       );
     }
-    {
+    if (this.hearts > 0 || this.rescueLeft > 1.51) {
       ctx.save();
+      if (this.hearts === 0) {
+        const age = 3.65 - this.rescueLeft;
+        const load = Math.min(1, Math.max(0, (age - 1.45) / 0.68));
+        ctx.translate(-13 * load, -5 * load);
+        const roll = Math.min(1, age * 3.7);
+        ctx.translate(this.x, this.y);
+        ctx.rotate(-this.facing * roll * 1.28);
+        ctx.translate(-this.x, -this.y);
+      }
       if (this.hearts > 0 && this.grace > 0 && Math.floor(this.grace * 10) % 2)
         ctx.globalAlpha = 0.74;
       if (
@@ -2396,12 +2679,35 @@ export class World {
       rect(ctx, this.x - 1, this.y - 42, 3, 2, "#a44841");
     }
     if (this.rescueLeft > 0 && visible(this.x, 120)) {
-      const x = this.x - 68 + (1.5 - this.rescueLeft) * 44;
-      groundShadow(ctx, x, 32, 55, 5, this.chapter);
+      const age = 3.65 - this.rescueLeft;
+      const travel = Math.min(1, age / 1.42),
+        leave = Math.max(0, (age - 2.44) / 1.21);
+      const x =
+        this.x +
+        16 -
+        (w * 0.72 + 110) * (1 - travel) ** 2 +
+        (w * 0.9 + 120) * leave * leave;
+      const doors = Math.max(0, Math.min(1, (age - 1.4) * 5, (2.45 - age) * 5));
+      groundShadow(ctx, x, 6, 59, 5, this.chapter);
       ctx.save();
-      ctx.translate(x, 32);
-      ctx.scale(1.16, 1.16);
-      taxi(ctx, 0, true);
+      ctx.translate(Math.round(x), 6);
+      rect(ctx, -33, -32, 55, 27, "#273342");
+      rect(ctx, -32, -30, 52, 23, "#e8e4cc");
+      rect(ctx, -31, -19, 49, 3, "#ba4e41");
+      rect(ctx, -27, -28, 13, 8, "#537383");
+      rect(ctx, -8, -26, 4, 12, "#b63e42");
+      rect(ctx, -12, -22, 12, 4, "#b63e42");
+      taxi(ctx, 10, true);
+      rect(ctx, -29, -31, 27, 23, "#e8e4cc");
+      rect(ctx, -19, -28, 4, 11, "#bb4544");
+      rect(ctx, -23, -24, 12, 4, "#bb4544");
+      rect(ctx, -30, -16, 28, 2, "#bd5144");
+      rect(ctx, -31, -29, Math.round(doors * 11), 21, "#354958");
+      if (doors > 0.4) {
+        rect(ctx, -35, -7, 13, 2, "#aeb4b0");
+        rect(ctx, -30, -5, 4, 2, "#4e6170");
+      }
+      rect(ctx, -9, -35, 11, 3, (time * 6) % 2 < 1 ? "#fe7768" : "#81cbee");
       ctx.restore();
     }
     ctx.restore();

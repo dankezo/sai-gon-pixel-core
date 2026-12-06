@@ -150,7 +150,7 @@ def leave_at_edge(page, next_chapter):
 
 def crossing(browser, url):
     page = browser.new_page()
-    first = continue_save(page,url, x=2150, stamps=["dinh","ducba"])
+    first = continue_save(page,url, x=2640, stamps=["dinh","ducba"])
     second = leave_at_edge(page,1)
     assert second["save"]["stamps"]==first["save"]["stamps"]
     assert second["save"]["unlocked"] >= 1
@@ -299,6 +299,8 @@ def refuel(browser,url):
     assert state(resumed)["ride"]==0
     resumed.reload(wait_until="networkidle")
     enter_street(resumed)
+    # Return to the parked bike after the automatic ride crossed town.
+    resumed.evaluate("__sg.world.x=__sg.world.spots.find(s=>s.kind==='ride').x")
     resumed.clock.set_fixed_time(wall_time(ready-1))
     resumed.keyboard.press("e")
     assert state(resumed)["ride"]==0
@@ -351,10 +353,7 @@ def ending(browser,url):
     from lakeside import play_lake
     page=browser.new_page()
     visit(page,url)
-    main=[]
-    for chapter in range(5):
-        page.evaluate("ch=>window.__sg.setChapter(ch)",chapter)
-        main+=page.evaluate("window.__sg.world.spots.filter(s=>s.kind==='stamp').map(s=>s.id)")
+    main=page.evaluate("__sg.itinerary.filter(m=>m.site.kind==='stamp').map(m=>m.site.id)")
     continue_save(page,url,chapter=4,unlocked=4,stamps=main[:-1])
     page.locator("#map-open").click()
     assert page.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
@@ -369,14 +368,12 @@ def ending(browser,url):
 
 
 def street_tasks(browser,url):
-    from journey import drive
     page=browser.new_page()
     continue_save(page,url,chapter=2,unlocked=2,x=568)
     page.keyboard.press("e")
     assert state(page)["ride"]>19
-    bridge=next(s for s in state(page)["spots"] if s["id"]=="bason")
-    drive(page,bridge)
-    drive(page,{"id":"lamps-finish","kind":"position","x":1495,"y":0})
+    page.wait_for_function("__sg.world.mapId==='bason'",timeout=5000)
+    page.wait_for_function("__sg.world.x>1490",timeout=11000)
     assert "river-lamps" in state(page)["save"]["challenges"]
     continue_save(page,url,chapter=4,unlocked=4,x=222,camera=True)
     page.locator("#camera").click()

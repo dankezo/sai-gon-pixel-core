@@ -1,5 +1,87 @@
 export class CityAudio {
   private ctx?: AudioContext;
+  private samples = new Map<string, AudioBuffer>();
+  private loading = false;
+  private crowdPlayer?: HTMLAudioElement;
+  private quiet = false;
+  private club?: HTMLAudioElement;
+  private clubVolume = 0;
+  nightlife(volume: number) {
+    if (!this.enabled || document.hidden) volume = 0;
+    if (this.clubVolume === volume && (!volume || !this.club?.paused)) return;
+    this.clubVolume = volume;
+    if (this.player)
+      this.player.volume = volume ? 0.018 : this.quiet ? 0.055 : 0.19;
+    if (!volume) {
+      this.club?.pause();
+      return;
+    }
+    if (!this.club) {
+      this.club = new Audio(this.url("disco"));
+      this.club.loop = true;
+    }
+    this.club.volume = volume;
+    if (this.club.paused) void this.club.play().catch(() => {});
+  }
+  danceClock(fallback: number) {
+    return this.club && !this.club.paused && this.club.readyState >= 2
+      ? this.club.currentTime
+      : fallback;
+  }
+  private url(name: string) {
+    const embedded = (
+      window as Window & { saigonSounds?: Record<string, string> }
+    ).saigonSounds;
+    return (
+      embedded?.[name] ?? new URL("sfx/" + name + ".mp3", document.baseURI).href
+    );
+  }
+  private preload() {
+    if (this.loading || !this.ctx) return;
+    this.loading = true;
+    for (const name of [
+      "touch",
+      "paper",
+      "pickup",
+      "hurt",
+      "step0",
+      "step1",
+      "step2",
+      "step3",
+    ]) {
+      void fetch(this.url(name))
+        .then((r) => r.arrayBuffer())
+        .then((b) => this.ctx!.decodeAudioData(b))
+        .then((buffer) => this.samples.set(name, buffer))
+        .catch(() => {});
+    }
+  }
+  effect(name: string, volume = 0.4, rate = 1) {
+    const c = this.ctx,
+      buffer = this.samples.get(name);
+    if (!c || !buffer || c.state !== "running" || document.hidden) return;
+    const source = c.createBufferSource(),
+      gain = c.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = volume;
+    source.connect(gain);
+    gain.connect(c.destination);
+    source.start();
+  }
+  crowd(volume: number) {
+    if (!this.enabled || document.hidden) volume = 0;
+    if (!volume) {
+      this.crowdPlayer?.pause();
+      return;
+    }
+    if (!this.crowdPlayer) {
+      this.crowdPlayer = new Audio(this.url("crowd"));
+      this.crowdPlayer.loop = true;
+    }
+    this.crowdPlayer.volume = Math.min(1, volume);
+    if (this.crowdPlayer.paused) void this.crowdPlayer.play().catch(() => {});
+  }
   private melodyIndex = 0;
   private next = 0;
   private player?: HTMLAudioElement;
@@ -9,6 +91,7 @@ export class CityAudio {
     this.setMusic(music);
     try {
       this.ctx ??= new AudioContext();
+      this.preload();
       void this.ctx.resume().catch(() => {});
     } catch {
       /* Audio is optional on silent browsers. */
@@ -51,12 +134,13 @@ export class CityAudio {
           new URL("music/saigon-saturdays.mp3", document.baseURI).href,
       );
       this.player.loop = true;
-      this.player.volume = 0.3;
+      this.player.volume = this.quiet ? 0.055 : 0.19;
     }
     if (this.player.paused) void this.player.play().catch(() => {});
   }
   duck(quiet: boolean) {
-    if (this.player) this.player.volume = quiet ? 0.09 : 0.3;
+    this.quiet = quiet;
+    if (this.player) this.player.volume = quiet ? 0.055 : 0.19;
   }
   hum() {
     [330, 392, 370, 330].forEach((note, i) =>
@@ -64,9 +148,7 @@ export class CityAudio {
     );
   }
   stamp() {
-    [392, 494, 587].forEach((f, i) =>
-      this.tone(f, 0.23, 0.045, "triangle", i * 0.065),
-    );
+    this.effect("pickup", 0.38);
   }
   tick(t: number, ch: number, sound: boolean) {
     if (t < this.next) return;

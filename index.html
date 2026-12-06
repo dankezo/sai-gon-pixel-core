@@ -19,13 +19,19 @@
         tabindex="0"
         aria-label="Trò chơi phiêu lưu Sài Gòn"
       ></canvas>
+      <div id="map-banner" hidden role="status">
+        <small></small><strong></strong>
+      </div>
       <div id="hud">
-        <div class="location">
-          <span id="chapter-seal" aria-hidden="true"></span>
-          <span id="chapter-no"></span>
-          <h1 id="scene-label"></h1>
-          <span id="hearts" aria-label="Tim còn lại"></span>
-          <div class="route-progress"><span id="fill"></span></div>
+        <div class="trip-hud">
+          <div class="location">
+            <span id="chapter-seal" aria-hidden="true"></span>
+            <span id="chapter-no"></span>
+            <h1 id="scene-label"></h1>
+            <span id="hearts" aria-label="Tim còn lại"></span>
+            <div class="route-progress"><span id="fill"></span></div>
+          </div>
+          <div id="quest" hidden></div>
         </div>
         <div class="hud-actions">
           <button
@@ -49,14 +55,12 @@
             <i data-icon="pause"></i>
           </button>
         </div>
+        <div id="toast" role="status"></div>
       </div>
-      <div id="toast" role="status"></div>
       <button id="ride-button" aria-label="Lên xe Cúp" title="Lên xe Cúp (R)">
         <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span>
       </button>
-      <div id="quest"></div>
-      <div id="ride-status" hidden></div>
-      <div id="struggle" role="status" hidden></div>
+
       <button id="context" hidden></button>
       <div id="keys">
         <span><kbd>← →</kbd> Di chuyển</span><span><kbd>Space</kbd> Nhảy</span

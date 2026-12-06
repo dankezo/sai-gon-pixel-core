@@ -103,7 +103,7 @@ export async function viewfinder(
       g,
       w + border * 2,
       h + border * 2,
-      site.x - (w + border * 2) * (side < 0 ? .63 : .37) - pan * 100,
+      site.x - (w + border * 2) * (side < 0 ? 0.63 : 0.37) - pan * 100,
       h * 0.9,
       chapter,
       t,
@@ -114,15 +114,20 @@ export async function viewfinder(
       Math.min(h * (tall ? 0.49 : 0.72), w * (tall ? 0.69 : 0.44)) * size,
     );
     const width = Math.round((height * face.width) / face.height);
-    const x = (side < 0 ? w * 0.03 : w * 0.97 - width) + pan * w * 0.09;
-    const y = h - height + 4 + tilt * h * 0.045;
+    // The painted forearm exits at the left edge of the portrait master.
+    const bleed = 3 + Math.round((pan + 1) * w * 0.034);
+    const y = h - height + 4 + (tilt + 1) * h * 0.024;
+    g.save();
+    g.translate(side < 0 ? -bleed : w + bleed, 0);
+    if (side > 0) g.scale(-1, 1);
     g.drawImage(
       portraits[frame],
-      Math.round(x),
-      Math.round(y - breath * 1.2),
+      0,
+      Math.round(y - breath),
       width,
       height + Math.round(breath),
     );
+    g.restore();
   }
   const clamp = (n: number) => Math.max(-1, Math.min(1, n));
   const move = (x: number, y: number) => {

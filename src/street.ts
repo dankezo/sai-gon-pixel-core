@@ -6,6 +6,22 @@ const materials = [
   ["#edb988", "#ba8371", "#ffe1a6", "#916056", "#705a5b", "#53464c"],
   ["#d69885", "#a16a75", "#ffd59c", "#784f68", "#575372", "#42425f"],
 ];
+const paving: Record<string, string[]> = {
+  nguyenhue: ["#adb1b4", "#858495", "#e3d2c0", "#6c6b80", "#8b8793", "#626074"],
+  duongsach: ["#cbac82", "#9f876b", "#ecd8a8", "#806f5c", "#7f8076", "#5b655e"],
+  haosiphuong: [
+    "#b99a84",
+    "#967d70",
+    "#d5c5a7",
+    "#776967",
+    "#727673",
+    "#585e5d",
+  ],
+  caphe42: ["#968494", "#6f667e", "#d6b6ad", "#5b5269", "#49465c", "#373449"],
+  bachdang: ["#65758c", "#465770", "#a4adb2", "#3f4b68", "#34435b", "#26334c"],
+  hoconrua: ["#af9090", "#897281", "#dcbaab", "#776177", "#655a6f", "#514757"],
+  buivien: ["#988395", "#77637b", "#c5aaa9", "#65536c", "#41394f", "#383048"],
+};
 export function street(
   c: Context,
   w: number,
@@ -14,8 +30,9 @@ export function street(
   y: number,
   ch: number,
   t: number,
+  id = "",
 ) {
-  const [stone, joint, edge, lip, tar, gutter] = materials[ch];
+  const [stone, joint, edge, lip, tar, gutter] = paving[id] ?? materials[ch];
   const block = (
     x: number,
     dy: number,
@@ -34,7 +51,8 @@ export function street(
     const top = rows[r],
       height = rows[r + 1] - top;
     block(0, top, w, 1, joint);
-    const size = 21 + r * 5;
+    const size =
+      (id === "nguyenhue" ? 39 : id === "haosiphuong" ? 15 : 21) + r * 5;
     for (let i = Math.floor(cam / size) - 1; i <= (cam + w) / size; i++) {
       const x = i * size - cam + (r % 2) * 12;
       block(x, top, 1, height, joint);

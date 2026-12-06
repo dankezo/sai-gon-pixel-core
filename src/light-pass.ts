@@ -7,6 +7,7 @@ type Pass = {
   material: WebGLTexture;
   white: WebGLTexture;
   cache: WeakMap<Surface, WebGLTexture>;
+  sizes: WeakMap<WebGLTexture, [number, number]>;
   locations: Record<string, WebGLUniformLocation | null>;
 };
 let instance: Pass | null | undefined;
@@ -136,6 +137,7 @@ function initialize(): Pass | null {
     white,
     locations,
     cache: new WeakMap(),
+    sizes: new WeakMap(),
   };
 }
 
@@ -186,11 +188,19 @@ export function lightPass(
       cache.set(img, tex);
     }
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    for (const p of [gl.TEXTURE_MAG_FILTER, gl.TEXTURE_MIN_FILTER])
-      gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
-    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
-      gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    const size = instance!.sizes.get(tex);
+    if (!size) {
+      for (const p of [gl.TEXTURE_MAG_FILTER, gl.TEXTURE_MIN_FILTER])
+        gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
+      for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+        gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+    }
+    if (size && size[0] === img.width && size[1] === img.height) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      instance!.sizes.set(tex, [img.width, img.height]);
+    }
   };
   bind(0, source, replace);
   bind(1, mask, replace);

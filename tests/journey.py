@@ -26,6 +26,7 @@ def close_modal(page):
 def drive(page, target):
     """Đọc vị trí rồi gửi phím qua Playwright, kể cả khi va xe hoặc mất đà."""
     chapter = page.evaluate("window.__sg.world.chapter")
+    room = page.evaluate("window.__sg.world.mapId")
     previous = page.evaluate("window.__sg.world.resets")
     keys = set()
     deadline = monotonic() + 40
@@ -56,13 +57,13 @@ def drive(page, target):
                 const picked=target.kind==="camera"?w.hasCamera:ledge?w.collectedSecrets.has(target.id):false;
                 const dog=w.dogActive && Math.abs(w.x-w.dogX)<32 && !w.rideLeft;
                 const gap=(w.chapter===2||w.chapter===4) && dir>0 && w.x>928 && w.x<954;
-                return {retry,chapter:w.chapter,x:w.x,y:w.y,ground:w.grounded,dir,dx,near:near?.id,
+                return {retry,map:w.mapId,chapter:w.chapter,x:w.x,y:w.y,ground:w.grounded,dir,dx,near:near?.id,
                         done:target.kind==="position" ? Math.abs(dx)<5 :
                             picked || target.kind!=="edge" && near?.id===target.id && (!high || Math.abs(w.y-target.y)<3),
                         jump:w.grounded && (backJump||stuck||lift||dog||gap||(forward && !ledge)),resets:w.resets};
             }""",[target,retry_ledge])
             retry_ledge=snapshot["retry"]
-            if snapshot["chapter"]!=chapter:
+            if snapshot["map"]!=room:
                 assert target["kind"]=="edge",snapshot
                 break
             if snapshot["done"]:
@@ -92,10 +93,11 @@ def play(page):
     page.goto(URL,wait_until="networkidle")
     enter_street(page)
     page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
-    for chapter in range(5):
-        assert page.evaluate("window.__sg.world.chapter")==chapter
+    route=page.evaluate("__sg.itinerary.map(m=>[m.chapter,m.site.id])")
+    for index,(chapter,room) in enumerate(route):
+        assert page.evaluate("__sg.world.mapId")==room
         spots=page.evaluate("window.__sg.world.spots")
-        ordered=sorted((s for s in spots if s["kind"] not in ("exit","ride")),key=lambda s:s["x"])
+        ordered=sorted((s for s in spots if s["kind"] not in ("exit","ride","selfie")),key=lambda s:s["x"])
         for spot in ordered:
             report[spot["id"]]=drive(page,spot)
             print(chapter+1,spot["id"],report[spot["id"]],flush=True)
@@ -104,8 +106,8 @@ def play(page):
             if spot["kind"] not in ("secret","camera"):
                 page.keyboard.press("e")
             if spot["kind"]=="food":
-                index=int(spot["id"].split("-")[-1])
-                page.get_by_role("button",name=DISHES[chapter*2+index],exact=True).click()
+                dish=int(spot["id"].split("-")[-1])
+                page.get_by_role("button",name=DISHES[chapter*2+dish],exact=True).click()
                 page.get_by_role("button",name="Bỏ qua cảnh").click()
             page.wait_for_timeout(110)
             if page.get_by_text("Người con Sài thành",exact=True).is_visible():
@@ -115,9 +117,9 @@ def play(page):
                 val=page.evaluate("window.__sg.save")
                 assert (val["camera"] if spot["kind"]=="camera" else
                         spot["id"] in val[{"food":"foods","secret":"secrets","stamp":"stamps","bonus":"stamps"}[spot["kind"]]]),spot
-        if chapter<4:
+        if index<len(route)-1:
             edge={"kind":"edge","id":"edge","x":page.evaluate("window.__sg.world.length"),"y":0}
-            report[f"edge-{chapter}"]=drive(page,edge)
+            report[f"edge-{room}"]=drive(page,edge)
     page.locator("#map-open").click()
     page.get_by_role("button",name="Bờ hồ lúc xế chiều",exact=False).click()
     from lakeside import play_lake
@@ -132,7 +134,8 @@ if __name__ == "__main__":
         page.set_default_timeout(5000)
         report=play(page)
         result=page.evaluate("window.__sg.save")
-        assert len(result["stamps"])==14 and len(result["foods"])==10,result
+        city_seals=page.evaluate("__sg.itinerary.filter(m=>['stamp','bonus'].includes(m.site.kind)).map(m=>m.site.id)")
+        assert len(city_seals)==14 and set(city_seals)<=set(result["stamps"]) and len(result["foods"])==10,result
         assert len(result["secrets"])==10 and result["finished"],result
         page.reload(wait_until="networkidle")
         assert page.evaluate("window.__sg.save.finished")

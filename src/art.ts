@@ -1,3 +1,10 @@
+import {
+  isVenue,
+  loadVenue,
+  venueSize,
+  venueFront,
+  venuePeople,
+} from "./venues";
 import { streetLight, castTreeShadows, streetCanopy, lightAt } from "./canopy";
 import { loadPainting, lookup } from "./assets";
 import { loadFacade, dimensions, drawFacade } from "./facades";
@@ -13,23 +20,33 @@ const palettes = [
   ["#50a1b3", "#b6dacd", "#ffd695", "#92999c", "#708480", "#465849"],
   ["#7267a9", "#ec9089", "#ffcf8a", "#ad7785", "#6a587b", "#463c60"],
 ];
-const layers = [
-  "cloud-0",
-  "cloud-1",
-  "cloud-2",
-  "cloud-3",
-  ...Array.from({ length: 6 }, (_, i) => "house-" + i),
-];
+const layers = ["cloud-0", "cloud-1", "cloud-2", "cloud-3"];
 export function loadScene(id: string) {
   const background = ["bitexco", "bason", "landmark81"].includes(id)
     ? ["skyline-night"]
     : ["garden-0", "garden-1", "garden-2"];
   return Promise.all([
-    loadFacade(id),
+    isVenue(id) ? loadVenue(id) : loadFacade(id),
+    loadPainting("streetwall-" + id),
     ...layers.map(loadPainting),
     ...background.map(loadPainting),
   ]);
 }
+const skies: Record<string, [string, string, string]> = {
+  ducba: ["#4faaca", "#acdfe1", "#ffe7bc"],
+  buudien: ["#54a3c1", "#abdbda", "#fde2b2"],
+  duongsach: ["#7fbbc0", "#cae3be", "#fce6a9"],
+  nguyenhue: ["#535986", "#c98796", "#ffd197"],
+  caphe42: ["#423d76", "#ac7198", "#f9af86"],
+  benthanh: ["#302f5a", "#976584", "#ec9b70"],
+  bachdang: ["#101e3e", "#304e70", "#b1788c"],
+  landmark81: ["#121e43", "#3a4276", "#8e7294"],
+  haosiphuong: ["#88b9b4", "#d2d9ae", "#f6d197"],
+  thienhau: ["#699fa6", "#b9cdb6", "#efc594"],
+  caumong: ["#717995", "#dea096", "#f9d4aa"],
+  tandinh: ["#8585ae", "#efabab", "#ffcc94"],
+  hoconrua: ["#57578c", "#d4889b", "#f9b991"],
+};
 function sky(
   c: Context,
   w: number,
@@ -37,8 +54,9 @@ function sky(
   cam: number,
   ch: number,
   t: number,
+  id: string,
 ) {
-  const colors = palettes[ch];
+  const colors = skies[id] ?? palettes[ch];
   const grad = c.createLinearGradient(0, 0, 0, base);
   grad.addColorStop(0, colors[0]);
   grad.addColorStop(0.55, colors[1]);
@@ -131,6 +149,7 @@ function sky(
     }
   }
 }
+const reflections = new WeakMap<Context, HTMLCanvasElement>();
 function river(
   c: Context,
   w: number,
@@ -146,19 +165,38 @@ function river(
   c.fillRect(0, y, w, 37);
   // Reflect the actual waterfront in short strips displaced by ripples.
   const { e, f } = c.getTransform();
+  let strip = reflections.get(c);
+  if (!strip) {
+    strip = document.createElement("canvas");
+    strip.height = 72;
+    reflections.set(c, strip);
+  }
+  if (strip.width !== c.canvas.width) strip.width = c.canvas.width;
+  const dst = strip.getContext("2d")!;
+  dst.drawImage(
+    c.canvas,
+    0,
+    Math.round(y + f) - 72,
+    strip.width,
+    72,
+    0,
+    0,
+    strip.width,
+    72,
+  );
   c.globalAlpha = 0.61;
-  for (let row = 0; row < 35; row++) {
+  for (let row = 0; row < 35; row += 2) {
     const shift = Math.round(Math.sin(t * 1.9 + row * 2.34) * (1 + row * 0.1));
     c.drawImage(
-      c.canvas,
+      strip,
       0,
-      Math.round(y + f) - 2 - row * 2,
-      c.canvas.width,
-      1,
+      70 - row * 2,
+      strip.width,
+      2,
       shift - e,
       y + row,
-      c.canvas.width,
-      1,
+      strip.width,
+      Math.min(2, 35 - row),
     );
   }
   c.globalAlpha = 1;
@@ -386,6 +424,14 @@ function forecourt(
   }
   c.restore();
 }
+// Tỷ lệ dãy nhà lân cận so với địa danh và người đi bộ.
+const wallHeight: Record<string, number> = {
+  dinh: 0.28, ducba: 0.29, buudien: 0.31, duongsach: 0.33,
+  nhahat: 0.57, nguyenhue: 0.37, caphe42: 0.48, benthanh: 0.43, buivien: 0.88,
+  bitexco: 0.29, bason: 0.25, landmark81: 0.27, bachdang: 0.29,
+  binhtay: 0.38, thienhau: 0.37, haosiphuong: 0.61,
+  nharong: 0.37, caumong: 0.31, tandinh: 0.37, hoconrua: 0.37,
+};
 export function drawScene(
   c: Context,
   w: number,
@@ -399,21 +445,19 @@ export function drawScene(
 ) {
   cam = Math.round(cam);
   ground = Math.round(ground);
-  // The last route leaves the river after Cầu Mống and turns inland toward
-  // Tân Định. Its church and adjoining shops share the inland street plane.
-  const bend = Math.min(1, Math.max(0, (1850 - playerX) / 470));
-  const waterDepth =
-    ch === 4 ? 35 * bend * bend * (3 - 2 * bend) : ch === 2 ? 35 : 0;
+  const locationId = spots.length === 1 ? spots[0].id : "";
+  const waterDepth = ch === 2 || locationId === "nharong" || locationId === "caumong" ? 35 : 0;
   const quay = waterDepth >= 1,
     base = ground - 32,
     bank = base - Math.round(waterDepth);
-  const available = Math.min(
-    bank - 10,
-    spots.length === 1 ? bank * 0.9 : Math.min(222, w * 1.25),
-  );
+  const available = Math.min(bank - 10, Math.min(bank * 0.93, 222, w * 1.25));
   const sites = spots.map((s) => {
-    const size = dimensions(s.id, available);
-    const center = Math.round(s.x * 0.86) - Math.round(cam * 0.86 - w * 0.07);
+    const size = isVenue(s.id)
+      ? venueSize(s.id, available)
+      : dimensions(s.id, available);
+    const center = isVenue(s.id)
+      ? Math.round(s.x - cam)
+      : Math.round(s.x * 0.86) - Math.round(cam * 0.86 - w * 0.07);
     return {
       ...size,
       id: s.id,
@@ -422,8 +466,30 @@ export function drawScene(
     };
   });
   c.save();
-  sky(c, w, bank, cam, ch, t);
-  if (!quay) {
+  const nightlife = spots.find((s) => s.id === "buivien");
+  const twilight = nightlife ? 1 : 0;
+  sky(c, w, bank, cam, ch, t, locationId);
+  if (twilight) {
+    c.save();
+    c.globalAlpha = twilight;
+    // Night comes in along the route. Rooftops retain a violet rim against the cool sky.
+    const night = c.createLinearGradient(0, 0, 0, bank);
+    night.addColorStop(0, "#102041f9");
+    night.addColorStop(0.6, "#27294ddf");
+    night.addColorStop(1, "#4d3966b8");
+    c.fillStyle = night;
+    c.fillRect(0, 0, w, bank);
+    c.fillStyle = "#e9caadb0";
+    for (let i = 0; i < 17; i++)
+      c.fillRect(
+        (((i * 103 - Math.round(cam * 0.04)) % w) + w) % w,
+        8 + ((i * 27) % Math.max(24, bank * 0.45)),
+        1,
+        1,
+      );
+    c.restore();
+  }
+  if (!quay && !twilight) {
     c.save();
     c.beginPath();
     c.rect(0, 0, w, base);
@@ -445,25 +511,105 @@ export function drawScene(
     }
     c.restore();
   }
-  const offset = Math.round(cam * 0.86 - w * 0.07);
-  for (let i = Math.floor(offset / 88) - 1; i < (offset + w) / 88; i++) {
-    const x = i * 88 - offset;
-    if (sites.some((s) => x < s.left + s.width + 8 && x + 88 > s.left - 8))
-      continue;
-    if (quay && ch === 2) continue;
-    const house = lookup("house-" + (Math.abs(i * 5 + ch) % 6));
-    if (!house) continue;
-    const height = Math.round(
-      (111 + (Math.abs(i * 37) % 38)) * Math.min(1, available / 175),
-    );
-    c.drawImage(house, x, bank - height, 98, height);
+  if (locationId) {
+    const main = sites[0];
+    const wall = lookup("streetwall-" + locationId);
+    if (wall) {
+      const quietSpace =
+        locationId === "dinh" ||
+        locationId === "hoconrua" ||
+        locationId === "nguyenhue";
+      const height = Math.max(28, Math.round(available * (wallHeight[locationId] ?? 0.43)));
+      const width = Math.max(
+        115,
+        Math.round((height * wall.width) / wall.height),
+      );
+      const apron =
+        locationId === "buivien"
+          ? -Math.round(main.width * 0.065)
+          : quietSpace
+            ? 12
+            : 0;
+      // Butt each side up against the landmark's parcel. The first and last
+      // pixels meet the neighbouring wall on the same elevation.
+      const left = Math.round(main.left - apron + 2);
+      const right = Math.round(main.left + main.width + apron - 2);
+      for (const [origin, dir] of [
+        [left, -1],
+        [right, 1],
+      ]) {
+        const start =
+          dir < 0
+            ? Math.max(0, Math.floor((origin - w) / width))
+            : Math.max(0, Math.floor(-origin / width));
+        for (let i = start; ; i++) {
+          const x = dir < 0 ? origin - (i + 1) * width : origin + i * width;
+          if (dir < 0 ? x + width < 0 : x > w) break;
+          if (x + width >= 0 && x <= w) {
+            c.drawImage(wall, x, bank - height, width, height);
+            if (locationId === "buivien") {
+              for (const [u, colour] of [
+                [0.206, "#ea66bc"],
+                [0.746, "#6e91ff"],
+              ] as const) {
+                const centre = Math.round(x + width * u),
+                  foot = Math.round(bank - height * 0.59),
+                  roof = Math.round(bank - height * 0.83);
+                if (centre < -18 || centre > w + 18) continue;
+                const swing = Math.cos(t * Math.PI * 2 + u * 4);
+                c.save();
+                c.globalAlpha = 0.17 + 0.08 * swing;
+                c.fillStyle = colour;
+                c.beginPath();
+                c.moveTo(centre - 8, roof);
+                c.lineTo(centre + 7 + swing * 8, foot);
+                c.lineTo(centre - 6 + swing * 8, foot);
+                c.fill();
+                c.restore();
+              }
+            }
+          }
+        }
+      }
+    }
+  } else {
+    const offset = Math.round(cam * 0.86 - w * 0.07);
+    for (let i = Math.floor(offset / 88) - 1; i < (offset + w) / 88; i++) {
+      const x = i * 88 - offset;
+      if (sites.some((s) => x < s.left + s.width + 8 && x + 88 > s.left - 8))
+        continue;
+      if (quay && ch === 2) continue;
+      const house = lookup("house-" + (Math.abs(i * 5 + ch) % 6));
+      if (!house) continue;
+      const height = Math.round(
+        (111 + (Math.abs(i * 37) % 38)) * Math.min(1, available / 175),
+      );
+      c.drawImage(house, x, bank - height, 98, height);
+    }
   }
   for (const s of sites) {
+    if (s.left > w + 100 || s.left + s.width < -100) continue;
     if (s.id === "bason" || s.id === "caumong") {
       channelUnderSpan(c, s.left, s.width, s.height, bank, s.id, t);
       bridgeBanks(c, s.id, s.left, s.width, s.height, bank, w);
     }
     if (s.left > w || s.left + s.width < 0) continue;
+    if (isVenue(s.id)) {
+      venueFront(
+        c,
+        s.id,
+        s.left,
+        bank,
+        s.width,
+        s.height,
+        t,
+        cam,
+        playerX,
+        ch,
+        lightAt(s.center + cam, ch, t),
+      );
+      continue;
+    }
     if (s.id === "nhahat") theatrePlinth(c, s.left, s.width, s.height, bank);
     const exposure = lightAt(s.center + cam, ch, t);
     drawFacade(
@@ -524,7 +670,7 @@ export function drawScene(
     for (let x = -(cam % 22); x < w; x += 22) c.fillRect(x, base - 16, 2, 16);
     c.restore();
   }
-  if (!quay) {
+  if (!quay && !twilight) {
     for (let i = Math.floor((cam - 125) / 151); i * 151 < cam + w; i++) {
       const x = i * 151 + 32 - cam;
       if (
@@ -539,9 +685,29 @@ export function drawScene(
       if (bed) c.drawImage(bed, x, base - 11, 105, 13);
     }
   }
-  street(c, w, h, cam, ground, ch, t);
+  street(c, w, h, cam, ground, ch, t, locationId);
+  if (twilight) {
+    c.save();
+    c.globalAlpha = twilight * 0.67;
+    c.fillStyle = "#252342";
+    c.fillRect(0, base, w, h - base);
+    const sign = sites.find((s) => s.id === "buivien")!;
+    for (let n = 0; n < 3; n++) {
+      const px = sign.left + sign.width * (0.17 + 0.3 * n),
+        g = c.createRadialGradient(px, base, 2, px, base, sign.width * 0.23);
+      g.addColorStop(0, ["#eb5096a1", "#8590ff80", "#ff906d80"][n]);
+      g.addColorStop(1, "#aa498800");
+      c.fillStyle = g;
+      c.fillRect(px - sign.width * 0.23, base, sign.width * 0.46, h - base);
+    }
+    c.restore();
+  }
   for (const s of sites) {
     if (s.left > w + 16 || s.left + s.width < -16) continue;
+    if (isVenue(s.id)) {
+      venuePeople(c, s.id, s.left, s.width, ground, t);
+      continue;
+    }
     if (!quay) forecourt(c, s.id, s.left, s.width, base, ch);
     const reach =
       7 + Math.round(Math.sin(t * 0.37 + s.center * 0.008 + cam * 0.00688) * 2);
@@ -550,8 +716,10 @@ export function drawScene(
       for (let k = 0; k < reach / 2; k++)
         c.fillRect(s.left + k * 2, base + k, s.width, 1);
   }
-  castTreeShadows(c, lookup, w, cam, ground, ch);
-  streetLight(c, w, h, cam, ground, ch, t);
+  if (!twilight) {
+    castTreeShadows(c, lookup, w, cam, ground, ch);
+    streetLight(c, w, h, cam, ground, ch, t);
+  }
   c.restore();
 }
 export function drawAir(

@@ -28,7 +28,7 @@ html = html.replace(
 const art = Object.fromEntries(
   readdirSync("dist/art")
     .filter((f) =>
-      /^(lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
+      /^(streetwall-|venue-|lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
         f,
       ),
     )
@@ -47,6 +47,15 @@ const dining = Object.fromEntries(
         readFileSync(join("dist/art/dining", f)).toString("base64"),
     ]),
 );
+const sounds = Object.fromEntries(
+  readdirSync("dist/sfx")
+    .filter((f) => f.endsWith(".mp3"))
+    .map((f) => [
+      f.slice(0, -4),
+      "data:audio/mpeg;base64," +
+        readFileSync(join("dist/sfx", f)).toString("base64"),
+    ]),
+);
 const music =
   "data:audio/mpeg;base64," +
   readFileSync("dist/music/saigon-saturdays.mp3").toString("base64");
@@ -54,6 +63,8 @@ html = html.replace(
   "<head>",
   "<head><script>window.saigonArt=" +
     JSON.stringify(art) +
+    ";window.saigonSounds=" +
+    JSON.stringify(sounds) +
     ";window.saigonJazz=" +
     JSON.stringify(music) +
     ";window.saigonDining=" +

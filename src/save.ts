@@ -5,6 +5,11 @@ export const lakeSteps = [
   "hammock",
   "sleep",
   "night",
+  "question",
+  "reply",
+  "goodnight",
+  "walk",
+  "tent",
   "certificate",
   "credits",
   "complete",
@@ -15,7 +20,11 @@ export interface Save {
   hearts: number;
   controls: "buttons" | "stick";
   atLake: boolean;
+  visited?: string[];
+  viewpoints: string[];
+  mapId?: string;
   lakeStep: LakeStep;
+  lakeReply?: "Quá oke!" | "Cũng được đấy chứ...";
   outfit: boolean;
   chapter: number;
   unlocked: number;
@@ -48,6 +57,7 @@ export function load(): Save {
     unlocked: 0,
     x: 116,
     hero: "Dũng",
+    viewpoints: [],
     stamps: [],
     foods: [],
     secrets: [],
@@ -66,6 +76,7 @@ export function load(): Save {
     const v = JSON.parse(localStorage.getItem(key) ?? "null");
     if (v?.version !== 1) return defaults;
     for (const k of [
+      "viewpoints",
       "stamps",
       "foods",
       "secrets",
@@ -96,6 +107,13 @@ export function load(): Save {
     defaults.hearts = Number.isInteger(v.hearts)
       ? Math.max(0, Math.min(3, v.hearts))
       : 3;
+    if (Array.isArray(v.visited))
+      defaults.visited = v.visited.filter(
+        (id: unknown) => typeof id === "string",
+      );
+    if (typeof v.mapId === "string") defaults.mapId = v.mapId;
+    if (v.lakeReply === "Quá oke!" || v.lakeReply === "Cũng được đấy chứ...")
+      defaults.lakeReply = v.lakeReply;
     defaults.atLake = v.atLake === true;
     if (lakeSteps.includes(v.lakeStep)) defaults.lakeStep = v.lakeStep;
     defaults.hero = v.hero === "Trang" ? "Trang" : "Dũng";

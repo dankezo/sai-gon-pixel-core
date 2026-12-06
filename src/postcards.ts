@@ -2,6 +2,15 @@ import { drawScene, loadScene } from "./art";
 import { World, type Spot } from "./world";
 export const sources: Record<string, string> = {
   "secret-3-0": "https://maparchive.vn/catalog/do-thanh-sai-gon",
+  duongsach:
+    "https://svhtt.hochiminhcity.gov.vn/tin-chi-tiet/-/chi-tiet/%C4%91uong-sach-tphcm-them-mot-%C4%91ia-chi-cho-cac-hoat-%C4%91ong-van-hoa-17936-2010.html",
+  buivien: "https://hello.hochiminhcity.gov.vn/vi/discover/pho-tay-bui-vien",
+  bachdang: "https://hello.hochiminhcity.gov.vn/vi/discover/ben-bach-dang",
+  haosiphuong:
+    "https://vnexpress.net/con-hem-tram-tuoi-dam-chat-hong-kong-giua-trung-tam-sai-gon-3670291.html",
+  hoconrua:
+    "https://tuoitre.vn/pho-di-bo-ho-con-rua-se-nhu-the-nao-20201129213041534.htm",
+  caphe42: "https://vietnam.travel/things-to-do/11-cool-cafes-try-hcmc/",
   dinh: "https://dinhdoclap.gov.vn/kien-truc-dinh-doc-lap/",
   ducba:
     "https://tgpsaigon.net/bai-viet/vuong-cung-thanh-duong-duc-ba-sai-gon-37259",

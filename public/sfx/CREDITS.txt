@@ -1,0 +1,14 @@
+Hiệu ứng và âm thanh môi trường — Sài Gòn Pixel
+Bước chân 1–4: GboxMikeFozzy, Footsteps, CC0 1.0. Cắt khoảng lặng, chuyển MP3.
+https://opengameart.org/content/footsteps-0
+Tiếng bấm, nhặt và va chạm: Kenney, Interface Sounds (click_001), RPG Audio (handleCoins, bookFlip2), Impact Sounds (impactPunch_heavy_000), CC0 1.0. Chuyển MP3.
+https://kenney.nl/assets/interface-sounds
+https://kenney.nl/assets/rpg-audio
+https://kenney.nl/assets/impact-sounds
+Bản phân phối và bảng đối chiếu tên tệp: https://github.com/tapiwamakandigona/emberdelve/blob/main/PROVENANCE.md
+Tiếng trò chuyện: bvsowle, Coffee Shop Chatter, CC0 1.0. Trích 16 giây, lọc và làm nhỏ hai đầu vòng lặp.
+https://freesound.org/people/bvsowle/sounds/457895/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Bùi Viện — Piano Drum Loop Disco Organic Melodic #001 at 120 bpm, bassimat, CC0 1.0. Bản MP3 dùng riêng trong màn phố đêm.
+https://freesound.org/people/bassimat/sounds/832692/

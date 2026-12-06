@@ -38,4 +38,31 @@ Có thể nhờ bậc cao tránh chó, nhảy né cú lao của kẻ trộm, nh�
 
 ## Pha 7 · Kiểm thử qua thao tác chơi
 
-`npm test` kiểm quy tắc vật lý, nhặt máy, đối đầu, món ăn và các mốc xăng. Sau `npm run build`, phục vụ thư mục `dist` bằng HTTP. Các kịch bản trong `tests` nhận URL bản đóng gói có tham số `?qa`. `journey.py` dùng phím để đi trọn năm phố. `street_acceptance.py` kiểm quay lại, hai nhân vật chụp ảnh, hồi xăng sau khi đóng tab, đi hết cảnh kết, đọc sổ cũ và mở bản HTML ngoại tuyến. `browser.py`, `storage.py` và `performance.py` lần lượt kiểm trình duyệt, lỗi bộ nhớ và chi phí dựng khung. `story.py` kiểm vòng tập, cần gạt, cảnh ăn, cứu thương và mở lại buổi chiều đã lưu. Số liệu cảm ứng mô phỏng được báo riêng với trải nghiệm trên điện thoại thật.
+`npm test` kiểm quy tắc vật lý, nhặt máy, đối đầu, món ăn và các mốc xăng. Sau `npm run build`, phục vụ thư mục `dist` bằng HTTP. Các kịch bản trong `tests` nhận URL bản đóng gói có tham số `?qa`. `journey.py` dùng phím để đi qua 20 địa điểm của năm chương. `street_acceptance.py` kiểm quay lại, hai nhân vật chụp ảnh, hồi xăng sau khi đóng tab, đi hết cảnh kết, đọc sổ cũ và mở bản HTML ngoại tuyến. `browser.py`, `storage.py` và `performance.py` lần lượt kiểm trình duyệt, lỗi bộ nhớ và chi phí dựng khung. `story.py` kiểm vòng tập, cần gạt, cảnh ăn, cứu thương và mở lại buổi chiều đã lưu. Số liệu cảm ứng mô phỏng được báo riêng với trải nghiệm trên điện thoại thật.
+
+
+Để kiểm tra một thay đổi, chạy `python -X utf8 tools/kiem-thu.py giao-dien --url http://127.0.0.1:4173/?qa` trên bản đóng gói đang phục vụ. Các nhóm còn lại là `choi`, `toc-do` và `tat-ca`. Mỗi bài ghi một dòng kết quả, giữ toàn bộ nhật ký tại `evidence/kiem-thu/`. Đo tốc độ sau khi các lượt chơi khác kết thúc.
+
+- **Đi phố** · Vào vòng tập, đổi điều khiển, đi hai chiều và mở lại từng màn đã ghé. Mỗi màn có một góc ảnh. Chạm vật tự nhặt, bưu thiếp lần đầu mở ra đọc, máy ảnh mở khóa selfie và album theo địa điểm.
+- **Thử thách** · Đi bộ gặp chó và kẻ trộm, tông khi lái xe, hết ba tim được xe cứu thương đưa về điểm hồi sức. Xe chạy 20 giây và hồi trong 60 giây theo đồng hồ thực, kể cả lúc xem album hoặc đóng game.
+- **Kết thúc** · Mười hai dấu chính mở bờ hồ. Sau ảnh nhóm, chiếc võng và hai lựa chọn hội thoại, kiểm cảnh hai người về lều, ánh đèn trên vải, tiếng bạn bè, chứng nhận và ảnh sau danh đề. `shore.py` so trực tiếp các điểm ảnh trong cảnh bờ hồ, thử cả chuyển động đầy đủ và chế độ giảm chuyển động.
+
+## Bộ thiết kế các màn địa điểm
+
+Mỗi màn có một địa danh, hai ranh giới, vị trí hồi sức, góc chụp và biển tên. Năm chương nhóm 20 màn trong sổ. Đi khỏi mép phải hoặc trái sẽ thay toàn bộ cảnh và khởi tạo lại nhân vật đường phố. Mỗi địa điểm có hình khắc 11 × 7 pixel riêng, dùng cùng nét trên biển phố và trong sổ. Sáu điểm hẹn mới tặng dấu kỷ niệm khi mở thẻ địa danh. Sổ ghi riêng những màn đã ghé. Bờ hồ là màn thứ 21, mở khi có đủ 12 dấu chính.
+
+### Nhịp nhìn từ đầu phố tới cuối phố
+
+- Trục Lê Duẩn bắt đầu bằng mảng xanh rộng và bóng cây chuyển qua vai người đi bộ. Ghế đá chứa máy ảnh nằm trong màn Dinh. Màn Đức Bà lấy sắc đỏ gạch và khoảng sân phía trước làm tâm. Màn Bưu điện giữ lối đến đồng hồ thông thoáng. Sang Nguyễn Văn Bình, kệ sách hạ thấp đường chân trời và ông chú cầm sách chiếm một góc vỉa hè.
+- Nhà hát dùng đèn đứng để dẫn mắt vào bậc thềm. Nguyễn Huệ mở khoảng đi bộ với dải vòi nước thấp. Màn 42 Nguyễn Huệ thu hẹp khung vào từng ô ban công. Bến Thành dùng hàng và giỏ gia vị ở hai đầu. Các cảnh này có lối vào và điểm chụp riêng.
+- Bùi Viện mở bằng ánh hồng tím trên cầu thang quán, xen quán bia tông hổ phách. Sân khấu ở giao lộ Đề Thám lấy Crazy Buffalo làm mốc minh họa. Hai vũ công có trang phục và bộ động tác riêng. Mặt tiền, quầng đèn, khách bên bàn và người chụp ảnh nằm trên các lớp riêng. Khi nhân vật đổi vị trí, ánh tím và hồng chuyển qua người. Vòng disco 120 BPM phát trên cả phố, rõ nhất ở sân khấu, có lớp tiếng trò chuyện bên dưới.
+- Màn Bitexco lấy nhịp đứng của tháp, Ba Son và Cầu Mống có nhịp cầu cùng đường dẫn hai bên. Landmark 81 giữ tầm nhìn cao, bến Bạch Đằng hạ nét ngang xuống mặt nước. Chợ Bình Tây có gánh hàng thấp. Tuệ Thành và Hào Sĩ Phường dùng đèn treo và mái ngói ở hai bên lối đi. Nhà Rồng giữ khoảng trống cho góc chụp mái. Màn Tân Định lấy tháp hồng làm tâm. Hồ Con Rùa có xe bánh tráng và người ngồi hóng mát quanh tháp.
+- Nhân vật chính đi trên cùng một đường tiếp đất. Người đọc sách, người bán hàng, khách chụp ảnh, người mặc áo dài và nhóm ngồi bàn khác nhau về dáng đứng, chiều cao, vị trí tay và vật cầm. Điểm tương tác nổi lên khi tới gần. Biển tên xuất hiện ngắn ở đầu màn, nhường lại khung cảnh cho người chơi.
+
+Nguồn tham chiếu cho phố đêm và chung cư cà phê gồm [cổng du lịch TP.HCM](https://hello.hochiminhcity.gov.vn/vi/discover/pho-tay-bui-vien), [Travelfish](https://www.travelfish.org/eatandmeet/vietnam/saigon_and_surrounds/ho_chi_minh_city/ho_chi_minh_city/eat) và [Vietnam Tourism](https://vietnam.travel/things-to-do/11-cool-cafes-try-hcmc/). Âm thanh có tác giả và giấy phép trong public/sfx/CREDITS.txt.
+
+### Nối dãy mặt phố và hoạt cảnh cuối
+
+Mỗi địa điểm sử dụng một dải kiến trúc ngang riêng, tách nền trong suốt. Hai cánh phố gặp nhau tại khuôn viên của địa danh, cùng một chân đế với cửa hàng và vỉa hè. Bùi Viện dùng một dãy quán liên vách, sân khấu ở giữa. Nguyễn Huệ hướng về trụ sở UBND qua quảng trường, còn chung cư 42 giữ riêng ô ban công và các quán cà phê.
+
+Máy quay theo hai người dọc bờ cát tới cửa lều và giữ nguyên tỷ lệ khi họ bước vào. Bốn bóng người chuyền bài và nâng cốc hiện qua vải ngay trên chiếc lều của cảnh hồ. Đường may và đèn dầu vẫn hiện phía trước bóng người. Tiếng bạn bè xa dần cùng lúc bờ hồ tối đi, rồi giấy chứng nhận xuất hiện. Chạm màn hình, nhấn Space hoặc Enter để chuyển sớm. Chế độ giảm chuyển động dùng một tư thế tĩnh.

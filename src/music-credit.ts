@@ -12,5 +12,11 @@ export function musicCredit() {
     a.rel = "noopener noreferrer";
   }
   p.append("Nhạc phố · ", artist, " · ", license);
+  const beat = document.createElement("a");
+  beat.href = "https://freesound.org/people/bassimat/sounds/832692/";
+  beat.textContent = "Disco Organic #001 — bassimat (CC0)";
+  beat.target = "_blank";
+  beat.rel = "noopener noreferrer";
+  p.append(document.createElement("br"), "Nhạc Bùi Viện · ", beat);
   return p;
 }

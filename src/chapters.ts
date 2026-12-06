@@ -11,7 +11,7 @@ export const chapters = [
     short: "Phố lên đèn",
     weather: "Chạng vạng",
     time: "17:45",
-    desc: "Từ bậc Nhà hát ra Nguyễn Huệ, tìm tháp đồng hồ cửa Nam giữa lúc các quầy hàng lên đèn.",
+    desc: "Từ bậc Nhà hát ra Nguyễn Huệ, tìm tháp đồng hồ cửa Nam rồi ngang chung cư cà phê 42. Cuối phố là đêm nhạc Bùi Viện.",
   },
   {
     name: "Qua sông Sài Gòn",

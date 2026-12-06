@@ -200,7 +200,7 @@ test("Xe Cúp vượt xe máy, ô tô làm mất một tim và dừng xe tại c
     assert.ok(w.takeEvents().includes(event));
     assert.equal(w.resets, 0);
     assert.equal(w.hearts, event === "hurt" ? 2 : 3);
-    assert.equal(w.x, 582);
+    assert.ok(w.x >= 582 && w.x < 583);
   }
 });
 test("Ba lần chó cắn mới gọi xe cứu thương, sau đó chỉ phát một lần chuyển phố", () => {
@@ -215,7 +215,7 @@ test("Ba lần chó cắn mới gọi xe cứu thương, sau đó chỉ phát m�
   const atZero = w.takeEvents();
   assert.equal(atZero.filter((e) => e === "hurt").length, 3);
   assert.ok(!atZero.includes("rescue"));
-  for (let i = 0; i < 150; i++) w.step(dt, { ...idle, dir: 1 });
+  for (let i = 0; i < 240; i++) w.step(dt, { ...idle, dir: 1 });
   assert.deepEqual(w.takeEvents(), ["rescue"]);
   assert.equal(w.x, 1114);
   assert.equal(w.resets, 1);
@@ -305,4 +305,20 @@ test("Bưu thiếp vào túi ngay khi chạm và không cấp lại", () => {
   w.step(dt, idle);
   assert.deepEqual(w.takePickups(), []);
   assert.equal(w.near(), undefined);
+});
+
+test("Mũi xe tự lăn bánh và mỗi địa điểm có mép, điểm chụp và xe riêng", () => {
+  const w = new World(1, "Trang", 2680);
+  w.useMap("buivien", 2210, w.length, 2700);
+  assert.deepEqual(
+    w.spots.filter((s) => s.kind === "place").map((s) => s.id),
+    ["buivien"],
+  );
+  assert.equal(w.spots.filter((s) => s.kind === "selfie").length, 1);
+  const bike = w.spots.find((s) => s.kind === "ride")!;
+  w.x = bike.x;
+  assert.ok(w.ride());
+  for (let i = 0; i < 12; i++) w.step(dt, idle);
+  assert.ok(w.x > bike.x + 10);
+  assert.ok(w.checkpoint > 2210 && w.photoX < w.length);
 });

@@ -78,7 +78,7 @@ def rescue(page):
     page.wait_for_timeout(500)
     assert page.evaluate("window.__sg.world.x")==x
     page.wait_for_function("window.__sg.world.hearts===0",timeout=9000)
-    page.wait_for_function("window.__sg.world.chapter===2",timeout=4000)
+    page.wait_for_function("window.__sg.world.mapId==='binhtay'",timeout=4000)
     assert page.evaluate("window.__sg.world.hearts===3 && window.__sg.save.stamps.includes('dinh')")
 
 def lake_resume(page):
