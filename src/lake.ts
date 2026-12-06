@@ -525,7 +525,7 @@ export function openLake(
         ctx.scale(facing, 1);
         ctx.fillStyle = "#4e364962";
         ctx.beginPath();
-        ctx.ellipse(-2, -1, 17, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(-2, -1, 20, 4, 0, 0, Math.PI * 2);
         ctx.fill();
         const cell = walking ? 1 + (Math.floor(t * 9) % 4) : 0,
           b = save.motion && !walking ? Math.sin(t * 1.4) * 0.7 : 0;
@@ -535,28 +535,50 @@ export function openLake(
           save.outfit ? 96 : 0,
           96,
           95,
-          -35,
-          -70 + b,
-          70,
-          70 - b,
+          -48,
+          -96 + b,
+          96,
+          96 - b,
         );
         ctx.restore();
       }
       if (step === "camera") {
         const y = 338 + Math.round(Math.sin(anim * 2) * 2);
-        ctx.shadowColor = "#ffe69c";
-        ctx.shadowBlur = 8;
-        ctx.fillStyle = "#67452e";
-        ctx.fillRect(cameraX - 9, y - 1, 18, 12);
-        ctx.fillStyle = "#ffd877";
-        ctx.fillRect(cameraX - 8, y, 16, 8);
-        ctx.fillRect(cameraX - 4, y - 4, 7, 4);
-        ctx.fillStyle = "#593c3e";
-        ctx.fillRect(cameraX - 2, y + 1, 6, 5);
+        const x = cameraX;
+        ctx.shadowColor = "#ffcb4a";
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = "#482f32";
+        ctx.fillRect(x - 12, y - 3, 24, 14);
         ctx.shadowBlur = 0;
-        ctx.fillStyle = "#a9f393";
-        ctx.font = "bold 17px monospace";
-        ctx.fillText("!", cameraX - 4, y - 9);
+        ctx.fillStyle = "#ffd47a";
+        ctx.fillRect(x - 11, y - 2, 22, 3);
+        ctx.fillRect(x - 7, y - 5, 7, 3);
+        ctx.fillStyle = "#c89146";
+        ctx.fillRect(x - 11, y + 1, 22, 8);
+        ctx.fillStyle = "#473938";
+        ctx.fillRect(x - 2, y, 8, 8);
+        ctx.fillStyle = "#fbe9a6";
+        ctx.fillRect(x - 1, y + 1, 6, 6);
+        ctx.fillStyle = "#28464e";
+        ctx.fillRect(x, y + 2, 4, 4);
+        ctx.fillStyle = "#fff3c1";
+        ctx.fillRect(x, y + 2, 2, 2);
+        ctx.fillRect(x + 7, y, 3, 2);
+        for (let i = 0; i < 3; i++) {
+          const phase = (anim * 0.65 + i / 3) % 1,
+            xx = x + Math.cos(i * 2.3) * (13 + phase * 5),
+            yy = y - 2 + Math.sin(i * 2.3) * (9 + phase * 4) - phase * 4;
+          ctx.globalAlpha = Math.sin(phase * Math.PI);
+          ctx.fillStyle = "#ffdf80";
+          ctx.fillRect(xx - 2, yy, 5, 1);
+          ctx.fillRect(xx, yy - 2, 1, 5);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#1c493d";
+        ctx.fillRect(x - 5, y - 23, 11, 15);
+        ctx.fillStyle = "#b4f29b";
+        ctx.fillRect(x - 1, y - 21, 3, 7);
+        ctx.fillRect(x - 1, y - 12, 3, 2);
       }
       if (step === "hammock") {
         ctx.fillStyle = "#ffe4a2";
