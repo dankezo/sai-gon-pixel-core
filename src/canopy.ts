@@ -10,44 +10,7 @@ type Plane = {
   planes: Record<string, number[]>;
 };
 const silhouettes: Record<string, Plane> = outlines;
-type Tree = { x: number; metres: number };
-// Roots are in world space. Place trees between discovery points so the
-// foreground briefly covers a moving figure but leaves each landmark legible.
-const trees: Tree[][] = [
-  [
-    [25, 32],
-    [527, 26],
-    [916, 34],
-    [1330, 30],
-    [1830, 33],
-    [2070, 27],
-  ],
-  [
-    [76, 34],
-    [656, 34],
-    [1237, 37],
-    [1872, 31],
-  ],
-  [
-    [71, 31],
-    [643, 29],
-    [1430, 30],
-    [2250, 29],
-  ],
-  [
-    [77, 35],
-    [641, 30],
-    [1608, 30],
-    [1910, 36],
-  ],
-  [
-    [74, 33],
-    [634, 28],
-    [1320, 31],
-    [1928, 26],
-    [2234, 34],
-  ],
-].map((street) => street.map(([x, metres]) => ({ x, metres })));
+import { streetTrees as trees, type Tree } from "./world";
 const paint = [
   { shade: [31, 62, 77], sun: [255, 211, 136] },
   { shade: [56, 44, 81], sun: [255, 173, 114] },
@@ -303,6 +266,35 @@ function drawBird(
   ctx.restore();
 }
 
+const groveGrades = new WeakMap<
+  HTMLImageElement,
+  Map<number, HTMLCanvasElement>
+>();
+function gradedGrove(image: HTMLImageElement, chapter: number) {
+  let grades = groveGrades.get(image);
+  if (!grades) {
+    grades = new Map();
+    groveGrades.set(image, grades);
+  }
+  let grade = grades.get(chapter);
+  if (grade) return grade;
+  grade = document.createElement("canvas");
+  grade.width = image.width;
+  grade.height = image.height;
+  const g = grade.getContext("2d")!;
+  g.drawImage(image, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = [
+    "#ffd37818",
+    "#70405d4d",
+    "#263b6b8c",
+    "#f5b87920",
+    "#98617d4a",
+  ][chapter];
+  g.fillRect(0, 0, grade.width, grade.height);
+  grades.set(chapter, grade);
+  return grade;
+}
 export function streetCanopy(
   ctx: Context,
   picture: Pictures,
@@ -319,11 +311,11 @@ export function streetCanopy(
     flock.set(ctx, birds);
   }
   for (const [index, tree] of trees[ch].entries()) {
-    const narrow = (index + ch) % 2 === 1;
+    const narrow = (index + ch) % 3 !== 0;
     const id = (narrow ? "tamarind" : "tree") + ch;
     const asset = silhouettes[id];
     const anchor = narrow ? 61 : 79;
-    const scale = tree.metres / 56;
+    const scale = tree.metres / (index % 3 === 1 ? 68 : 56);
     // The roots stay locked to the kerb when the camera lifts during a jump.
     const root = tree.x - cam,
       top = Math.round(ground + 4 - asset.height * scale);
@@ -350,15 +342,39 @@ export function streetCanopy(
         Math.ceil(height * scale),
       );
     };
-    ctx.globalAlpha = Math.min(
-      1,
-      0.16 + Math.max(0, Math.abs(playerX - tree.x) - 10) / 32,
-    );
-    draw("wood", 0);
-    ctx.globalAlpha = 1;
-    draw("west", 1.45);
-    draw("top", 0.7);
-    draw("east", 1.1);
+    const species = [
+      [0, -1, 2, 3, -1, 0],
+      [0, -1, 2, 0],
+      [1, 2, 1, -1],
+      [-1, 2, 3, -1],
+      [1, 0, -1, 3, 2],
+    ][ch][index];
+    const grove = picture("tree-grove");
+    if (grove && species >= 0) {
+      const size = Math.round((ground + 4 - top) * (species === 1 ? 1 : 0.92));
+      const atlas = gradedGrove(grove, ch);
+      ctx.drawImage(
+        atlas,
+        (species % 2) * 320,
+        Math.floor(species / 2) * 320,
+        320,
+        320,
+        -Math.round(size / 2),
+        ground + 1 - size,
+        size,
+        size,
+      );
+    } else {
+      ctx.globalAlpha = Math.min(
+        1,
+        0.16 + Math.max(0, Math.abs(playerX - tree.x) - 10) / 32,
+      );
+      draw("wood", 0);
+      ctx.globalAlpha = 1;
+      draw("west", 1.45);
+      draw("top", 0.7);
+      draw("east", 1.1);
+    }
     const facing = tree.x % 2 === 0 ? -1 : 1;
     let bird = birds.get(tree);
     if (!bird) {

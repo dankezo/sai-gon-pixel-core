@@ -28,7 +28,7 @@ html = html.replace(
 const art = Object.fromEntries(
   readdirSync("dist/art")
     .filter((f) =>
-      /^(streetwall-|venue-|lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
+      f !== "lake-gestures.webp" && /^(streetwall-|venue-|lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
         f,
       ),
     )
@@ -53,6 +53,12 @@ const dining = Object.fromEntries(
       "data:video/mp4;base64," +
         readFileSync(join("dist/art/dining", f)).toString("base64"),
     ]),
+);
+const posters = Object.fromEntries(
+  readdirSync("dist/art/dining").filter(name => name.endsWith(".webp")).map(name => [
+    name.slice(0, -5),
+    "data:image/webp;base64," + readFileSync(join("dist/art/dining", name)).toString("base64"),
+  ]),
 );
 const sounds = Object.fromEntries(
   readdirSync("dist/sfx")
@@ -83,6 +89,7 @@ html = html.replace(
     JSON.stringify(music) +
     ";window.saigonDining=" +
     JSON.stringify(dining) +
+    ";window.saigonDishPosters=" + JSON.stringify(posters) +
     "</script>",
 );
 writeFileSync("dist/choi-ngay.html", html);

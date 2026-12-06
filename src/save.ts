@@ -48,7 +48,19 @@ export interface Save {
   fuelReadyAt: number;
   challenges: string[];
 }
-const key = "sgpix.postcards.v1";
+const release =
+  typeof document === "undefined"
+    ? "local"
+    : document.querySelector<HTMLMetaElement>('meta[name="sg-build"]')
+        ?.content || "local";
+const key = "sgpix.postcards.v1/" + release;
+export function restartSave() {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* A reload also resets an in-memory run. */
+  }
+}
 export function load(): Save {
   const defaults: Save = {
     version: 1,
@@ -77,6 +89,7 @@ export function load(): Save {
     challenges: [],
   };
   try {
+    localStorage.setItem("sgpix.active-slot", key);
     const v = JSON.parse(localStorage.getItem(key) ?? "null");
     if (v?.version !== 1) return defaults;
     for (const k of [
@@ -123,7 +136,7 @@ export function load(): Save {
     defaults.hero = v.hero === "Trang" ? "Trang" : "Dũng";
     defaults.x = Number.isFinite(v.x) ? Math.max(0, v.x) : 116;
     defaults.rideLeft = Number.isFinite(v.rideLeft)
-      ? Math.max(0, Math.min(20, v.rideLeft))
+      ? Math.max(0, Math.min(10, v.rideLeft))
       : 0;
     defaults.fuelReadyAt = Number.isFinite(v.fuelReadyAt)
       ? Math.max(0, v.fuelReadyAt)

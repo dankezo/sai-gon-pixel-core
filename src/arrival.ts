@@ -329,7 +329,8 @@ export function signposts(g: C, cam: number, ground: number, w: number) {
     [295, "→ PHỐ"],
     [371, "↑ NHẢY"],
     [538, "E · XE"],
-    [650, "ĐÍCH"],
+    [650, "DỪNG"],
+    [710, "THƯ"],
   ];
   g.font = "bold 8px monospace";
   g.textAlign = "center";

@@ -1,3 +1,4 @@
+import { restartSave } from "./save";
 import { passport, documentaryPhoto } from "./passport";
 import { create as makeStick } from "nipplejs";
 import { openIntro } from "./intro";
@@ -26,7 +27,13 @@ import {
   streetChallenges,
   type Spot,
 } from "./world";
-import { portraitId, shutterFlash, viewfinder } from "./selfie";
+import {
+  framingArrows,
+  showPrint,
+  portraitId,
+  shutterFlash,
+  viewfinder,
+} from "./selfie";
 import { sealIcon } from "./seals";
 import { chapters } from "./chapters";
 import { decorate, icon } from "./graphics";
@@ -256,10 +263,13 @@ function sync() {
   fit();
   lastNear = "?";
 }
+let stageWidth = 0, stageHeight = 0;
 function fit() {
   const width = stage.clientWidth,
     height = stage.clientHeight;
   if (!width || !height) return;
+  stageWidth = width;
+  stageHeight = height;
   const portrait = height > width;
   const h = portrait ? 420 : 304;
   const w = Math.max(1, Math.round((width * h) / height));
@@ -341,6 +351,7 @@ function enter(
     loadScene(m.site.id),
     loadStreetCast(m.theme),
     ...treeArt,
+    loadPainting("tree-grove"),
   ]).then((results) => {
     if (generation !== entryGeneration) return;
     waitingForScene = false;
@@ -360,36 +371,24 @@ function enter(
   sync();
   saveNow();
 }
-function selectHero() {
+function confirmRestart() {
   modal(
-    "VÉ HÀNH TRÌNH",
-    "Chọn bạn đồng hành",
-    "Ai sẽ mang túi bưu thiếp đi một vòng thành phố?",
+    "HÀNH TRÌNH MỚI",
+    "Chơi lại từ đầu?",
+    "Dấu phố và album của lượt này sẽ được làm mới.",
   );
-  const d = document.createElement("div");
-  d.className = "choices";
-  for (const name of ["Dũng", "Trang"] as const) {
-    const b = button(
-      name,
+  actions(
+    button("Quay lại", close),
+    button(
+      "Bắt đầu lại",
       () => {
-        save.hero = name;
-        world.hero = name;
-        saveNow();
-        close();
+        streetStarted = false;
+        restartSave();
+        window.location.reload();
       },
-      "secondary",
-    );
-    void loadPainting(portraitId(name))
-      .then((image) => {
-        const portrait = image.cloneNode() as HTMLImageElement;
-        portrait.alt = "";
-        portrait.className = "hero-portrait";
-        b.prepend(portrait);
-      })
-      .catch(() => {});
-    d.append(b);
-  }
-  panel.append(d);
+      "primary",
+    ),
+  );
 }
 function pause() {
   modal(
@@ -402,7 +401,7 @@ function pause() {
     button("Mở sổ dấu", album),
     button("Bản đồ", map),
     button("Cài đặt", options),
-    button("Đổi nhân vật", selectHero),
+    button("Chơi lại từ đầu", confirmRestart),
     ...(document.fullscreenEnabled
       ? [
           button(
@@ -684,21 +683,6 @@ function options() {
     row.append(input);
     panel.append(row);
   }
-  const clothes = button(
-    save.secrets.length
-      ? save.outfit
-        ? "Đổi về áo ban đầu"
-        : "Mặc áo xanh ngọc"
-      : "Áo xanh ngọc · Tìm một bưu thiếp bí mật để mở",
-    () => {
-      save.outfit = !save.outfit;
-      world.outfit = Number(save.outfit);
-      saveNow();
-      options();
-    },
-  );
-  clothes.disabled = !save.secrets.length;
-  panel.append(clothes);
   panel.append(
     button(
       save.controls === "stick"
@@ -1012,6 +996,7 @@ async function photo(chosen?: Spot) {
       save.motion,
     );
     if (!preview.isConnected || !dialog.open) return;
+    framingArrows(preview, lens.shift);
     const scale = document.createElement("input");
     scale.type = "range";
     scale.min = ".72";
@@ -1047,7 +1032,11 @@ async function photo(chosen?: Spot) {
             }
             updateQuest();
             saveNow();
-            if (preview.isConnected && dialog.open) { close(); shutterFlash(stage, save.motion); }
+            if (preview.isConnected && dialog.open) {
+              showPrint(stage, preview);
+              close();
+              shutterFlash(stage, save.motion);
+            }
             if (
               site.id === "nharong" &&
               lens.framed() &&
@@ -1113,7 +1102,8 @@ const codes: Record<string, string> = {
   Space: "jump",
   ArrowUp: "jump",
   KeyE: "interact",
-  KeyP: "photo",
+  KeyC: "photo",
+  KeyP: "pause",
   Escape: "pause",
   KeyB: "album",
   KeyR: "ride",
@@ -1124,6 +1114,17 @@ const codes: Record<string, string> = {
   ShiftRight: "sprint",
 };
 addEventListener("keydown", (e) => {
+  if (
+    dialog.open &&
+    panel.dataset.page === "Tạm dừng" &&
+    e.code === "KeyP" &&
+    !e.ctrlKey &&
+    !e.metaKey
+  ) {
+    e.preventDefault();
+    if (!e.repeat) close();
+    return;
+  }
   if (
     dialog.open ||
     !special.hidden ||
@@ -1205,6 +1206,16 @@ function render() {
     world.x,
     locationMap.site.x,
   );
+  drawForeground(
+    ctx,
+    canvas.width,
+    canvas.height,
+    cam,
+    ground,
+    world.chapter,
+    save.motion ? t : 0,
+    world.x,
+  );
   streetDetails(ctx, locationMap, cam, ground, canvas.width, sceneTime);
   photoVisitors(
     ctx,
@@ -1265,16 +1276,6 @@ function render() {
     figureCtx.restore();
   }
   ctx.drawImage(figures, 0, top);
-  drawForeground(
-    ctx,
-    canvas.width,
-    canvas.height,
-    cam,
-    ground,
-    world.chapter,
-    save.motion ? t : 0,
-    world.x,
-  );
   if (save.motion)
     drawAir(ctx, canvas.width, canvas.height, ground, cam, world.chapter, t);
 
@@ -1381,12 +1382,12 @@ function hint(near: Spot | undefined) {
     contextButton.setAttribute("aria-disabled", String(!near));
     contextButton.tabIndex = near ? 0 : -1;
   }
-  const scale = stage.clientWidth / canvas.width,
-    sy = stage.clientHeight / canvas.height;
+  const scale = stageWidth / canvas.width,
+    sy = stageHeight / canvas.height;
   const x = Math.round((focus.x - cam) * scale),
-    half = Math.min(stage.clientWidth * 0.43, hintWidth * 0.5 + 5);
+    half = Math.min(stageWidth * 0.43, hintWidth * 0.5 + 5);
   contextButton.style.left =
-    Math.round(Math.max(half, Math.min(stage.clientWidth - half, x))) + "px";
+    Math.round(Math.max(half, Math.min(stageWidth - half, x))) + "px";
   const ground = Math.round(
     canvas.height * (canvas.height > canvas.width ? 0.8 : 0.81),
   );
@@ -1526,6 +1527,22 @@ function frame(ts: number) {
           ? target - cam
           : (target - cam) * (1 - Math.exp(-delta * 11));
       hint(near);
+      const playerLeft = ((world.x - cam) * stageWidth) / canvas.width;
+      const playerTop =
+        ((canvas.height * (canvas.height > canvas.width ? 0.8 : 0.81) +
+          world.y) *
+          stageHeight) /
+        canvas.height;
+      if (!fullStamina) {
+        staminaBar.style.left = playerLeft + "px";
+        staminaBar.style.top =
+          playerTop - (50 * stageHeight) / canvas.height + "px";
+      }
+      stage.classList.toggle("riding", world.rideLeft > 0);
+      if (world.rideLeft > 0) {
+        rideControl.style.setProperty("--rider-x", playerLeft + "px");
+        rideControl.style.setProperty("--rider-y", playerTop + 7 + "px");
+      }
       audio.tick(t, world.chapter, save.sound);
     }
     render();
@@ -1561,6 +1578,7 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("qa"))
     },
   });
 function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
+  const firstArrival = !save.started;
   leaveSpecial();
   save.hero = hero;
   save.controls = controls;
@@ -1571,6 +1589,7 @@ function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
       ];
     enter(prev.chapter, prev.start + 116, 3);
   } else enter(save.chapter, save.x, save.hearts);
+  if (firstArrival && save.motion) world.enterFromLeft(world.x - cam + 24);
   if (save.atLake && canVisitLake()) visitLake();
 }
 fit();
@@ -1583,6 +1602,7 @@ stopSpecial = openIntro(special, {
   sound: save.sound,
   onStart: startStreet,
   onResume: startStreet,
+  onRestart: confirmRestart,
 });
 
 requestAnimationFrame(frame);

@@ -55,7 +55,7 @@ def check(browser,url):
     pg.keyboard.press("m");pg.get_by_role('button',name='Bờ hồ lúc xế chiều').click()
     pg.get_by_role('button',name='Xem buổi tối').click()
     assert pg.locator('.lake-stage').get_attribute('data-step')=='roam'
-    pg.get_by_role('button',name='Xem xế chiều').click()
+    pg.get_by_role('button',name='Xem xế chiều').click(timeout=15000)
     pg.get_by_role('button',name='Bản đồ',exact=True).last.click()
     pg.get_by_role('button',name='Bờ hồ lúc xế chiều').click()
     assert pg.get_by_role('button',name='Xem buổi tối').is_visible()

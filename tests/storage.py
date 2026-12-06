@@ -17,7 +17,7 @@ def start(page):
 
 
 def take(page):
-    page.keyboard.press("p")
+    page.keyboard.press("c")
     page.locator("#selfie-preview").wait_for(state="visible")
     page.get_by_role("button",name="Chụp ảnh",exact=True).click()
 

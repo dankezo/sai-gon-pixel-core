@@ -52,11 +52,11 @@ export function locationMaps(
       .sort((a, b) => a.x - b.x);
     // Place entrances on level ground, clear of bridge ramps and collectible rooftops.
     const borders = [
-      [0, 625, 1510, 2140],
-      [0, 625, 1240, 1640, 2210],
+      [0, 625, 1616, 2140],
+      [0, 625, 1240, 1748, 2210],
       [0, 625, 1815, 2305],
-      [0, 890, 2020],
-      [0, 625, 1698, 2240],
+      [0, 936, 2020],
+      [0, 625, 1752, 2240],
     ][ch];
     return sites.map((site, i) => {
       const [theme, street, time] = profiles[site.id];

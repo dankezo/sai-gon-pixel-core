@@ -9,24 +9,32 @@ import {
   loadScene,
 } from "./art";
 import { icon } from "./graphics";
-import { portraitId, shutterFlash, viewfinder } from "./selfie";
+import {
+  framingArrows,
+  showPrint,
+  portraitId,
+  shutterFlash,
+  viewfinder,
+} from "./selfie";
 import { World, type Hero } from "./world";
 
 type Controls = "buttons" | "stick";
 export interface IntroOptions {
   returning: boolean;
+  onRestart: () => void;
   sound: boolean;
   hero: Hero;
   controls: Controls;
   onStart: (hero: Hero, controls: Controls) => void;
   onResume: (hero: Hero, controls: Controls) => void;
 }
-type Lesson = "walk" | "camera" | "photo" | "bike" | "ride" | "done";
+type Lesson =
+  "walk" | "camera" | "photo" | "bike" | "ride" | "letter" | "read" | "done";
 
 const practiceText: Record<Lesson, [string, string, string]> = {
   walk: [
     "Đi bộ trên vỉa hè",
-    "Đi sang phải, đến dãy ghế bên Dinh.",
+    "Đi sang phải đến biển mũi tên cạnh ghế.",
     "← → hoặc A D",
   ],
   camera: [
@@ -36,8 +44,8 @@ const practiceText: Record<Lesson, [string, string, string]> = {
   ],
   photo: [
     "Chụp tấm đầu tiên",
-    "Mở khung ngắm, kéo để căn mặt cùng hàng rèm đá của Dinh rồi bấm chụp.",
-    "P mở máy ảnh",
+    "Mở khung ngắm, kéo để căn mặt với khung cảnh rồi bấm chụp.",
+    "C mở máy ảnh",
   ],
   bike: [
     "Tìm xe Cúp",
@@ -45,9 +53,19 @@ const practiceText: Record<Lesson, [string, string, string]> = {
     "E để lên xe",
   ],
   ride: [
-    "Lái xe tới cuối sân",
-    "Giữ hướng phải để lái qua cờ tập. Mỗi lượt chạy 20 giây, xăng hồi sau 60 giây thực.",
-    "→ để lái",
+    "Dừng tại cờ vàng",
+    "Xe tự chạy. Tới cờ vàng, bấm Q hoặc chạm Xuống xe.",
+    "Q · Xuống xe",
+  ],
+  letter: [
+    "Nhặt thư của Trích",
+    "Đi bộ sang phải tới phong thư màu vàng.",
+    "Chạm thư để nhặt",
+  ],
+  read: [
+    "Thư của Trích",
+    "Tới Sài Gòn rồi hả? Đi chơi một vòng rồi chiều ra bờ hồ với tụi tui nghen!",
+    "",
   ],
   done: [
     "Sẵn sàng lên phố",
@@ -160,6 +178,7 @@ export function openIntro(
     flightTime=0;cabin.hidden=false;skipFlight.focus({preventScroll:true});
   }
   const held = new Set<string>();
+  const touch = matchMedia("(pointer: coarse)").matches;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const observer = new ResizeObserver(size);
   const spots = world.spots.filter((s) => s.id === "dinh");
@@ -171,8 +190,10 @@ export function openIntro(
     KeyD: "right",
     Space: "jump",
     ArrowUp: "jump",
-    KeyP: "photo",
+    KeyC: "photo",
     KeyE: "interact",
+    KeyR: "interact",
+    KeyQ: "dismount",
   };
 
   function clear() {
@@ -252,19 +273,45 @@ export function openIntro(
 
   function setLesson(next: Lesson) {
     lesson = next;
+    if (next === "letter" && !world.spots.some((s) => s.id === "thu-tap"))
+      world.spots.push({
+        kind: "secret",
+        x: 707,
+        y: 0,
+        id: "thu-tap",
+        name: "Thư của Trích",
+        note: "",
+      });
     root.dataset.lesson = next;
     const order = Object.keys(practiceText).indexOf(next);
     lessonCount.textContent =
       next === "done"
         ? "VÒNG 0 · ĐÃ HOÀN THÀNH"
-        : "VÒNG 0 · " + (order + 1) + " / 5";
+        : "VÒNG 0 · " + (order + 1) + " / 7";
     [title.textContent, detail.textContent, keys.textContent] =
       practiceText[next];
-    keys.hidden = next === "done";
+    if (touch) {
+      const hints: Partial<Record<Lesson, string>> = {
+        walk:
+          controls === "stick" ? "Đẩy cần sang phải →" : "Giữ mũi tên phải →",
+        camera: "Chạm nút nhảy cạnh ghế",
+        photo: "Chạm Mở máy ảnh",
+        bike: "Chạm Lên xe khi đứng cạnh xe",
+        ride: "Tới cờ vàng, chạm Xuống xe",
+      };
+      if (hints[next]) keys.textContent = hints[next]!;
+    }
+    if (next === "photo" || next === "read" || next === "done") world.vx = 0;
+    pad.hidden = next === "photo" || next === "read" || next === "done";
+    keys.hidden = next === "done" || next === "read";
     trialAction.replaceChildren();
     if (next === "photo")
       trialAction.append(
         action("Mở máy ảnh", "sg-intro-cta", () => void takePhoto(), "camera"),
+      );
+    if (next === "read")
+      trialAction.append(
+        action("Đã đọc thư", "sg-intro-cta", () => setLesson("done"), "mail"),
       );
     if (next === "done") {
       clear();
@@ -284,10 +331,17 @@ export function openIntro(
     letterbox.hidden = true;
     practice.hidden = false;
     world = new World(0, hero, 267);
+    world.useMap("vong-tap", 245, 745, 315);
+    world.spots = world.spots.filter(
+      (s) => s.kind === "camera" || s.kind === "ride",
+    );
+    world.platforms = world.platforms.filter((p) => p.style === "bench");
+
     camera = Math.max(0, world.x - scene.width * 0.32);
     captured = false;
     setLesson("walk");
-    skip.focus({ preventScroll: true });
+    scene.tabIndex = -1;
+    scene.focus({ preventScroll: true });
   }
   async function takePhoto() {
     if (!training || lesson !== "photo" || view.open || closed) return;
@@ -307,6 +361,7 @@ export function openIntro(
       () => {
         if (!ready) return;
         captured = true;
+        showPrint(root, preview);
         view.close();
         shutterFlash(root, !reduced);
         setLesson("bike");
@@ -327,6 +382,7 @@ export function openIntro(
         !reduced,
       );
       if (closed || !view.open || !preview.isConnected) return;
+      framingArrows(preview, controller.shift);
       row.prepend(action("Đổi bên", "sg-intro-secondary", controller.flip));
       ready = true;
       snap.disabled = false;
@@ -344,7 +400,16 @@ export function openIntro(
     held.add(control);
     if (control === "jump") jumpPressed = true;
     if (control === "photo") void takePhoto();
-    if (control === "interact" && captured && world.ride()) setLesson("ride");
+    if (control === "interact" && lesson === "bike" && captured && world.ride())
+      setLesson("ride");
+    if (
+      (control === "dismount" || control === "interact") &&
+      lesson === "ride" &&
+      world.x >= 640
+    ) {
+      world.dismount();
+      setLesson("letter");
+    }
   }
   function holdButton(label: string, control: string, mark: string) {
     const b = element("button", "sg-intro-control");
@@ -398,11 +463,13 @@ export function openIntro(
     holdButton("Đi phải", "right", "right"),
   );
   const interact = holdButton("Lên xe", "interact", "stamp");
+  interact.classList.add("sg-ride-control");
+  const rideLabel = element("span", "", "Lên xe");
+  interact.append(rideLabel);
   tools.append(interact, holdButton("Nhảy", "jump", "jump"));
   pad.append(dpad, stick, tools);
-  const skip = action("Vào phố ngay", "sg-intro-skip", start);
   caption.append(lessonCount, title, detail, keys, trialAction);
-  practice.append(caption, skip, pad);
+  practice.append(caption, pad);
   practice.hidden = true;
   const landStart = action(
     options.returning ? "Tiếp tục hành trình" : "Vào vòng tập",
@@ -418,6 +485,10 @@ export function openIntro(
       options.returning ? arrive : start,
     ),
   );
+  if (options.returning)
+    primary.append(
+      action("Chơi lại từ đầu", "sg-intro-secondary", options.onRestart),
+    );
   landing.append(eyebrow, heading, lede, setup, primary);
   desk.append(landing);
   root.append(scene, desk, practice, letterbox, view);
@@ -447,7 +518,7 @@ export function openIntro(
     }
     if (
       event.code === "Space" &&
-      (!training || lesson === "done") &&
+      (!training || lesson === "done" || lesson === "read") &&
       event.target instanceof HTMLButtonElement
     )
       return;
@@ -492,6 +563,14 @@ export function openIntro(
       if (training && lesson !== "done") {
         carry += delta;
         while (carry >= 1 / 60) {
+          if (
+            lesson === "photo" ||
+            lesson === "read" ||
+            (lesson === "ride" && world.x >= 655)
+          ) {
+            carry = 0;
+            break;
+          }
           world.step(1 / 60, {
             dir: Number(held.has("right")) - Number(held.has("left")),
             jump: held.has("jump"),
@@ -510,19 +589,37 @@ export function openIntro(
           const tip = near
             ? lesson === "camera"
               ? "Nhảy tại đây ↑"
-              : "Lên xe ngay · E"
+              : touch
+                ? "Lên xe ngay · chạm nút"
+                : "Lên xe ngay · E"
             : dx < 0
               ? "← Quay sang trái"
               : "Đi tiếp sang phải →";
           if (keys.textContent !== tip) keys.textContent = tip;
         }
         if (lesson === "camera" && world.hasCamera) setLesson("photo");
-        if (lesson === "ride" && world.x >= 646) setLesson("done");
+        if (
+          lesson === "ride" &&
+          world.x >= 640 &&
+          !keys.textContent?.includes("tại cờ")
+        )
+          keys.textContent = touch
+            ? "Chạm Xuống xe tại cờ"
+            : "Q · Xuống xe tại cờ";
+        if (lesson === "letter" && world.collectedSecrets.has("thu-tap")) {
+          clear();
+          setLesson("read");
+        }
         if (lesson === "ride" && !world.rideLeft) {
           world.fuelReadyAt = 0;
           setLesson("bike");
         }
-        interact.hidden = lesson !== "bike";
+        interact.hidden = lesson !== "bike" && lesson !== "ride";
+        const rideHint = lesson === "ride" ? "Xuống xe" : "Lên xe";
+        if (rideLabel.textContent !== rideHint) {
+          rideLabel.textContent = rideHint;
+          interact.setAttribute("aria-label", rideHint);
+        }
         camera +=
           (Math.max(0, world.x - scene.width * 0.37) - camera) *
           Math.min(1, delta * 9);

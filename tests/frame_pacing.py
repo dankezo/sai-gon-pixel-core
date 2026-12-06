@@ -37,6 +37,8 @@ if __name__=="__main__":
             pg.wait_for_selector(".lake-action:enabled",state="attached")
             result[mode]["lakeside"]=walking_frames(pg)
             pg.get_by_role("button",name="Xem buổi tối").click()
+            pg.get_by_role("button",name="Xem xế chiều").wait_for(timeout=12000)
+            pg.wait_for_timeout(1650)
             result[mode]["camp"]=walking_frames(pg)
             pg.close()
         b.close()

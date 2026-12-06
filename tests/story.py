@@ -36,7 +36,13 @@ def trial(page):
         page.keyboard.press("e")
         if intro.get_attribute("data-lesson")=="ride":break
         page.wait_for_timeout(80)
-    page.wait_for_selector('[data-lesson="done"]',timeout=4000)
+    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại cờ')",timeout=4000)
+    assert intro.get_attribute("data-lesson")=="ride"
+    page.keyboard.press("q")
+    page.wait_for_selector('[data-lesson="read"]',timeout=4000)
+    assert not page.get_by_role("button",name="Bắt đầu hành trình").count()
+    page.get_by_role("button",name="Đã đọc thư").click()
+    page.wait_for_selector('[data-lesson="done"]',timeout=2000)
     page.keyboard.up("ArrowRight")
     page.get_by_role("button",name="Bắt đầu hành trình").click()
     assert page.locator("#quest").is_visible() and page.locator("#ride-button").is_visible()
@@ -81,7 +87,7 @@ def meals(page):
     assert not page.locator("dialog[open]").count()
     continue_save(page,URL,x=568)
     page.locator("#ride-button").click()
-    assert page.evaluate("window.__sg.world.rideLeft>19")
+    assert page.evaluate("window.__sg.world.rideLeft>9")
 
 def rescue(page):
     continue_save(page,URL,chapter=3,unlocked=3,x=1114,stamps=["dinh"])

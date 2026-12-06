@@ -1,6 +1,41 @@
 import { drawScene, loadScene, lightAt, loadPainting } from "./art";
 import type { Hero, Spot } from "./world";
 
+export function framingArrows(
+  canvas: HTMLCanvasElement,
+  shift: (amount: number) => void,
+) {
+  const frame = document.createElement("div");
+  frame.className = "camera-frame";
+  canvas.before(frame);
+  frame.append(canvas);
+  for (const sign of [-1, 1]) {
+    const arrow = document.createElement("button");
+    arrow.type = "button";
+    arrow.className = "camera-arrow";
+    arrow.textContent = sign < 0 ? "‹" : "›";
+    arrow.setAttribute(
+      "aria-label",
+      sign < 0 ? "Căn sang trái" : "Căn sang phải",
+    );
+    arrow.onclick = () => shift(sign * 0.25);
+    frame.append(arrow);
+  }
+}
+export function showPrint(host: HTMLElement, source: HTMLCanvasElement) {
+  host.querySelector(".fresh-print")?.remove();
+  const photo = document.createElement("figure");
+  photo.className = "fresh-print";
+  const copy = document.createElement("canvas");
+  copy.width = source.width;
+  copy.height = source.height;
+  copy.getContext("2d")?.drawImage(source, 0, 0);
+  const caption = document.createElement("figcaption");
+  caption.textContent = "Ảnh vừa chụp";
+  photo.append(copy, caption);
+  host.append(photo);
+  setTimeout(() => photo.remove(), 2600);
+}
 export function shutterFlash(parent: HTMLElement, motion: boolean) {
   const flash = document.createElement("div");
   flash.className = "shutter-flash";
@@ -181,6 +216,7 @@ export async function viewfinder(
   }
   requestAnimationFrame(animate);
   return {
+    shift: (amount: number) => move(amount, 0),
     flip() {
       side *= -1;
       draw(performance.now());

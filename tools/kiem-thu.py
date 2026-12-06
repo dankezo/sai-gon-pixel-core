@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = {
-    "giao-dien": ("screen_layout", "diem-hen"),
+    "giao-dien": ("screen_layout", "diem-hen", "replay"),
     "choi": ("locations", "shore", "story", "street_acceptance", "journey"),
     "toc-do": ("frame_pacing", "performance"),
 }

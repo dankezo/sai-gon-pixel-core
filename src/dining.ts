@@ -9,6 +9,17 @@ export function openDining(
     throw new Error("Mã món ăn không hợp lệ");
   const root = document.createElement("section");
   root.className = "dining-scene";
+  const picture = document.createElement("div");
+  picture.className = "dining-picture";
+  const poster = document.createElement("img");
+  poster.alt = "";
+  const packed = window as Window & {
+    saigonDining?: Record<string, string>;
+    saigonDishPosters?: Record<string, string>;
+  };
+  poster.src =
+    packed.saigonDishPosters?.[foodId] ??
+    new URL("art/dining/" + foodId + ".webp", document.baseURI).href;
   const video = document.createElement("video");
   video.playsInline = true;
   video.muted = options.muted ?? false;
@@ -24,14 +35,17 @@ export function openDining(
     maxHeight: "min(54dvh, 440px)",
     aspectRatio: "16 / 9",
     objectFit: "contain",
-    background: "#141727",
+    opacity: "0",
+    transition: "opacity 420ms ease-out",
+    background: "transparent",
     imageRendering: "pixelated",
-    border: "2px solid #191c25",
+    position: "absolute",
+    inset: "0",
+    height: "100%",
   });
-  const media = (window as Window & { saigonDining?: Record<string, string> })
-    .saigonDining;
+  video.poster = poster.src;
   video.src =
-    media?.[foodId] ??
+    packed.saigonDining?.[foodId] ??
     new URL("art/dining/" + foodId + ".mp4", document.baseURI).href;
   const controls = document.createElement("div");
   controls.className = "actions";
@@ -71,6 +85,18 @@ export function openDining(
         if (!closed && !video.error) play.hidden = false;
       });
   }
+  const reveal = () => {
+    if (!closed) video.style.opacity = "1";
+  };
+  video.addEventListener(
+    "playing",
+    () => {
+      if ("requestVideoFrameCallback" in video)
+        video.requestVideoFrameCallback(reveal);
+      else reveal();
+    },
+    { once: true },
+  );
   video.onended = finish;
   video.onerror = () => {
     if (closed) return;
@@ -87,7 +113,8 @@ export function openDining(
   };
   skip.onclick = finish;
   controls.append(play, skip);
-  root.append(video, error, controls);
+  picture.append(poster, video);
+  root.append(picture, error, controls);
   container.append(root);
   start();
   return teardown;

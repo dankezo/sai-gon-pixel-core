@@ -34,7 +34,7 @@ Màn đầu cho chọn Dũng hoặc Trang, cách điều khiển cảm ứng và
 
 ## Pha 6 · Thử thách và tư liệu
 
-Có thể nhờ bậc cao tránh chó, nhảy né cú lao của kẻ trộm, nhận ra món ăn qua cách người bán chuẩn bị, lái Cúp qua ba đèn ven sông hoặc căn ảnh mái Bến Nhà Rồng. Va chạm làm mất một trong ba tim. Khi hết tim, xe cứu thương đưa người chơi về đầu phố trước. Món ăn có đoạn phim góc nhìn thứ nhất và nhận dấu khi xem xong hoặc chọn bỏ qua. Xe chạy được 20 giây. Mốc hồi xăng sau 60 giây được lưu theo đồng hồ thực và tiếp tục có hiệu lực sau khi đóng trang. Mỗi địa danh có một đoạn đọc về lịch sử, đặc điểm nhận diện, cùng nguồn tư liệu trong sổ.
+Có thể nhờ bậc cao tránh chó, nhảy né cú lao của kẻ trộm, nhận ra món ăn qua cách người bán chuẩn bị, lái Cúp qua ba đèn ven sông hoặc căn ảnh mái Bến Nhà Rồng. Va chạm làm mất một trong ba tim. Khi hết tim, xe cứu thương đưa người chơi về đầu phố trước. Món ăn có đoạn phim góc nhìn thứ nhất và nhận dấu khi xem xong hoặc chọn bỏ qua. Xe chạy được 10 giây. Mốc hồi xăng sau 60 giây được lưu theo đồng hồ thực và tiếp tục có hiệu lực sau khi đóng trang. Mỗi địa danh có một đoạn đọc về lịch sử, đặc điểm nhận diện, cùng nguồn tư liệu trong sổ.
 
 ## Pha 7 · Kiểm thử qua thao tác chơi
 
@@ -44,7 +44,7 @@ Có thể nhờ bậc cao tránh chó, nhảy né cú lao của kẻ trộm, nh�
 Để kiểm tra một thay đổi, chạy `python -X utf8 tools/kiem-thu.py giao-dien --url http://127.0.0.1:4173/?qa` trên bản đóng gói đang phục vụ. Các nhóm còn lại là `choi`, `toc-do` và `tat-ca`. Mỗi bài ghi một dòng kết quả, giữ toàn bộ nhật ký tại `evidence/kiem-thu/`. Đo tốc độ sau khi các lượt chơi khác kết thúc.
 
 - **Đi phố** · Vào vòng tập, đổi điều khiển, đi hai chiều và mở lại từng màn đã ghé. Mỗi màn có một góc ảnh. Chạm vật tự nhặt, bưu thiếp lần đầu mở ra đọc, máy ảnh mở khóa selfie và album theo địa điểm.
-- **Thử thách** · Đi bộ gặp chó và kẻ trộm, tông khi lái xe, hết ba tim được xe cứu thương đưa về điểm hồi sức. Xe chạy 20 giây và hồi trong 60 giây theo đồng hồ thực, kể cả lúc xem album hoặc đóng game.
+- **Thử thách** · Đi bộ gặp chó và kẻ trộm, tông khi lái xe, hết ba tim được xe cứu thương đưa về điểm hồi sức. Xe chạy 10 giây và hồi trong 60 giây theo đồng hồ thực, kể cả lúc xem album hoặc đóng game.
 - **Kết thúc** · Hai mươi dấu phố mở bờ hồ. Sau ảnh nhóm, chiếc võng và hai lựa chọn hội thoại, kiểm cảnh hai người về lều, ánh đèn trên vải, tiếng bạn bè, chứng nhận và ảnh sau danh đề. `shore.py` so trực tiếp các điểm ảnh trong cảnh bờ hồ, thử cả chuyển động đầy đủ và chế độ giảm chuyển động.
 
 ## Bộ thiết kế các màn địa điểm
@@ -73,4 +73,12 @@ Vòng 0 bắt đầu bằng lời tiếp viên, máy bay hạ thấp, nhân vậ
 
 Phong thư nổi đánh dấu nơi lấy dấu. Ánh vàng chỉ phủ lên phần có hình của công trình. Góc selfie được chọn trên mặt đường riêng, cách xa quầy, mép đường và chướng ngại. Sổ đóng dấu có năm trang, mở từng con dấu để xem ảnh chụp thật, tác giả, giấy phép và tư liệu. Thể lực giảm khi giữ Shift và di chuyển. Q hoặc nút trên HUD đưa người chơi xuống xe.
 
-Cuộc hẹn bắt đầu khi người chơi chạy tới chỗ Trích. Đèn ở hai chân dung theo lượt người nói. Đoạn trao đổi sau khi ngủ võng có câu đáp của nhân vật chính, câu hỏi của Trích và hai lựa chọn. Cảnh ngoài lều dành thời gian cho tiếng bạn bè trước khi tối dần. Sau khi hoàn thành, trở lại hồ sẽ có cảnh chiều và nút đổi giờ. Nhạc gốc cho đoạn hồ là “Gió ngang bờ cát”. Nguồn mẫu đàn ghi trong danh đề.
+Cuộc hẹn bắt đầu khi người chơi chạy tới chỗ Trích. Đèn ở hai chân dung theo lượt người nói. Đoạn trao đổi sau khi ngủ võng có câu đáp của nhân vật chính, câu hỏi của Trích và hai lựa chọn. Cảnh ngoài lều dành thời gian cho tiếng bạn bè trước khi tối dần. Sau khi hoàn thành, trở lại hồ sẽ có cảnh chiều. Người chơi đến võng, chạm mũi tên vàng để ngủ đến tối. Nhạc gốc cho đoạn hồ là “Gió ngang bờ cát”. Nguồn mẫu đàn ghi trong danh đề.
+
+## Chuyển động và khả năng đọc màn hình
+
+Sáu người bạn dùng 24 tư thế vẽ riêng, bốn khung cho mỗi người. Bản chỉ dẫn mỹ thuật cho `public/art/lake-company.webp` yêu cầu một nữ ngồi xích đu gảy đàn, ba nữ và một nam chia bài trên chiếu, Trích thả câu rồi kéo cần. Mỗi hàng giữ cùng trang phục, nguồn sáng xế chiều, tỷ lệ cơ thể và điểm tựa. Nhịp chia bài, gảy đàn và giật cần chạy độc lập. Sóng chỉ lấy mẫu phần nước, mây dịch sau hàng dừa. Album giữ bức ảnh nhóm ở độ phân giải riêng.
+
+Bản chỉ dẫn cho `public/art/tree-grove.webp` gồm bằng lăng tím, dừa, bàng tán ngang và phượng đỏ, bốn gốc độc lập trên nền trong suốt. Thân cây được tính vào khoảng trống khi đặt máy ảnh. Khách chụp hình và người chơi nằm ở lớp phía trước. Checkpoint là một cờ nhỏ, chỉ hiện tên lúc xe cứu thương trả khách.
+
+Vòng tập cho người chơi tự thử từng hành động và chỉ xác nhận hoàn tất sau khi đọc thư. Cách dạy bằng hành động tham khảo [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/include-interactive-tutorials/). Mỗi phiên bản phát hành có ô lưu riêng. Tạm dừng bằng P để chơi lại từ đầu hoặc trở về đúng lượt hiện tại.

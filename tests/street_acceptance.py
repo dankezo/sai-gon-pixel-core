@@ -65,7 +65,7 @@ def record_scene(page, label):
 def baseline(page):
     # Bản gốc phải chứng minh các thiếu sót mà nghiệm thu sau sửa sẽ kiểm lại.
     walk(page, 220, -1)
-    page.keyboard.press("p")
+    page.keyboard.press("c")
     page.wait_for_function("window.__sg.save.photos.includes('dinh')")
     photo_without_pickup = state(page)["save"]["photos"]
     page.evaluate("window.__sg.setChapter(2)")
@@ -96,7 +96,7 @@ def inspect_old_save(browser, url):
             tx.oncomplete=res; tx.onerror=()=>rej(tx.error);
         });
         db.close();
-        localStorage.setItem('sgpix.postcards.v1', JSON.stringify(old));
+        localStorage.setItem(localStorage.getItem('sgpix.active-slot') || 'sgpix.postcards.v1', JSON.stringify(old));
     }""", old)
     seed_on_next_load(page,old)
     page.reload(wait_until="networkidle")
@@ -129,7 +129,7 @@ def seed_on_next_load(page, save):
     # Install after pagehide has saved the leaving session, before the next app loads.
     token="qa-save-"+uuid4().hex
     page.add_init_script(f"""if (!sessionStorage.getItem('{token}')) {{
-        localStorage.setItem('sgpix.postcards.v1', JSON.stringify({json.dumps(save)}));
+        localStorage.setItem(localStorage.getItem('sgpix.active-slot') || 'sgpix.postcards.v1', JSON.stringify({json.dumps(save)}));
         sessionStorage.setItem('{token}','used');
     }}""")
 
@@ -184,7 +184,7 @@ def pick_up_camera(page):
     assert not before["save"].get("camera")
     if before["x"] < 206:
         walk(page,206)
-    page.keyboard.press("p")
+    page.keyboard.press("c")
     page.wait_for_timeout(140)
     assert not page.locator("#selfie-preview").is_visible()
     assert not state(page)["save"]["photos"]
@@ -257,9 +257,9 @@ def selfie(browser,url):
     visit(page,url)
     pick_up_camera(page)
     dung=photo_session(page,"Dung-doc")
-    page.locator("#pause").click()
-    page.get_by_role("button",name="Đổi nhân vật").click()
-    page.get_by_role("button",name="Trang",exact=False).click()
+    page.reload(wait_until="networkidle")
+    page.locator(".sg-intro-heroes").get_by_role("button",name="Trang").click()
+    enter_street(page)
     page.set_viewport_size({"width":844,"height":390})
     trang=photo_session(page,"Trang-ngang")
     page.reload(wait_until="networkidle")
@@ -281,7 +281,7 @@ def refuel(browser,url):
     continue_save(page,url,x=568)
     page.keyboard.press("e")
     active=state(page)["ride"]
-    assert 19.7 < active <= 20, active
+    assert 9.7 < active <= 10, active
     page.wait_for_function("window.__sg.world.rideLeft <= 0 && window.__sg.save.fuelReadyAt>0",
                            timeout=26000)
     ready=state(page)["save"]["fuelReadyAt"]
@@ -306,7 +306,7 @@ def refuel(browser,url):
     assert state(resumed)["ride"]==0
     resumed.clock.set_fixed_time(wall_time(ready))
     resumed.keyboard.press("e")
-    assert state(resumed)["ride"]>19
+    assert state(resumed)["ride"]>9
     context.close()
     return {"rideStartedSeconds":active,"cooldownMs":ready-now_ms,
             "remainingAfterReopenSeconds":15,"blockedOneMsBefore":True,"availableAtDeadline":True}
@@ -387,7 +387,7 @@ def street_tasks(browser,url):
     page=browser.new_page()
     continue_save(page,url,chapter=2,unlocked=2,x=568)
     page.keyboard.press("e")
-    assert state(page)["ride"]>19
+    assert state(page)["ride"]>9
     page.wait_for_function("__sg.world.mapId==='bason'",timeout=5000)
     page.wait_for_function("__sg.world.x>1490",timeout=11000)
     assert "river-lamps" in state(page)["save"]["challenges"]

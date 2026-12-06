@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { World, foodOrder } from "../src/world.ts";
+import { World, foodOrder, streetTrees } from "../src/world.ts";
+import { locationMaps } from "../src/locations.ts";
 import type { Input } from "../src/world.ts";
 
 const dt = 1 / 60;
@@ -110,23 +111,23 @@ test("Xe cúp được kích hoạt từ chỗ để xe và nhanh hơn chạy b�
   assert.ok(w.rideLeft > 0);
   assert.ok(w.vx > 120);
 });
-test("Xe chạy đúng 20 giây và dùng cùng mốc hồi xăng sau khi đổi phố, tải lại", () => {
+test("Xe chạy đúng 10 giây và dùng cùng mốc hồi xăng sau khi đổi phố, tải lại", () => {
   const w = new World(0, "Dũng", 568),
     start = 1_800_000_000_000;
   assert.equal(w.ride(start), true);
   assert.equal(w.ride(start + 80), false);
-  for (let i = 1; i <= 1199; i++) w.step(dt, idle, start + (i * 1000) / 60);
+  for (let i = 1; i <= 599; i++) w.step(dt, idle, start + (i * 1000) / 60);
   assert.ok(w.rideLeft > 0 && w.rideLeft < 0.017);
-  w.step(dt, idle, start + 20_000);
+  w.step(dt, idle, start + 10_000);
   assert.equal(w.rideLeft, 0);
-  assert.equal(w.fuelReadyAt, start + 80_000);
+  assert.equal(w.fuelReadyAt, start + 70_000);
   const restored = new World(2, "Trang", 568);
   restored.fuelReadyAt = w.fuelReadyAt;
-  assert.equal(restored.fuelWait(start + 65_000), 15);
-  assert.equal(restored.ride(start + 79_999), false);
-  assert.equal(restored.ride(start + 80_000), true);
+  assert.equal(restored.fuelWait(start + 55_000), 15);
+  assert.equal(restored.ride(start + 69_999), false);
+  assert.equal(restored.ride(start + 70_000), true);
   for (let i = 0; i < 20; i++)
-    restored.step(dt, { dir: 1, pressed: i === 0, jump: true }, start + 80_000);
+    restored.step(dt, { dir: 1, pressed: i === 0, jump: true }, start + 70_000);
   assert.equal(restored.vx, 156);
   assert.ok(restored.y < -20);
 });
@@ -321,4 +322,20 @@ test("Mũi xe tự lăn bánh và mỗi địa điểm có mép, điểm chụp 
   for (let i = 0; i < 12; i++) w.step(dt, idle);
   assert.ok(w.x > bike.x + 10);
   assert.ok(w.checkpoint > 2210 && w.photoX < w.length);
+});
+
+test("Hai bên góc chụp thông thoáng và lối ra của cả 20 phố nằm ngoài vật cản", () => {
+  const chapters = Array.from({ length: 5 }, (_, i) => new World(i, "Trang"));
+  const maps = locationMaps(chapters.map(w => w.spots), chapters.map(w => w.length)).flat();
+  assert.equal(maps.length, 20);
+  for (const map of maps) {
+    const w = new World(map.chapter, "Trang");
+    w.useMap(map.site.id, map.start, map.end, map.site.x);
+    assert.ok(Math.abs(w.photoX - map.site.x) >= 100, map.site.id);
+    const exit = w.spots.find(s => s.kind === "exit")!;
+    for (const tree of streetTrees[map.chapter])
+      assert.ok(Math.abs(tree.x - w.photoX) >= 38, map.site.id + ": thân cây che khách chụp");
+    for (const p of w.platforms)
+      assert.ok(Math.max(p.left - exit.x, exit.x - p.right) >= 14, map.site.id + ": lối ra nằm sát " + p.style);
+  }
 });
