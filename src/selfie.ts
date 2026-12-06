@@ -184,7 +184,10 @@ export async function viewfinder(
     start = performance.now();
   let nextBlink = 1.8 + Math.random() * 1.8,
     blinkStart = -2;
+  const scenery = document.createElement("canvas");
+  let lastComposition = "", lastPaint = -100;
   function draw(now: number) {
+    lastPaint = now;
     const tall = window.innerHeight > window.innerWidth;
     const w = tall ? 336 : 600,
       h = tall ? 432 : 352;
@@ -201,21 +204,20 @@ export async function viewfinder(
     const frame = age < 0.045 ? 1 : age < 0.115 ? 2 : age < 0.175 ? 1 : 0;
     const breath = Math.sin(t * 1.65) + 0.22 * Math.sin(t * 3.3 - 0.8);
     g.imageSmoothingEnabled = false;
-    // Move the camera and subject in opposite proportions to keep the framing responsive.
-    g.save();
-    const border = 24;
-    g.translate(-border + pan * 12, -border + tilt * 14);
-    drawScene(
-      g,
-      w + border * 2,
-      h + border * 2,
-      site.x - (w + border * 2) * (side < 0 ? 0.63 : 0.37) - pan * 100,
-      h * 0.9,
-      chapter,
-      t,
-      stops,
-    );
-    g.restore();
+    const composition = [w,h,pan,tilt,side].join("/");
+    if (composition !== lastComposition) {
+      scenery.width = w;
+      scenery.height = h;
+      const bg = scenery.getContext("2d")!;
+      bg.imageSmoothingEnabled = false;
+      const border = 24;
+      bg.translate(-border, -border + tilt * 14);
+      drawScene(bg, w + border * 2, h + border * 2,
+        site.x - (w + border * 2) * (side < 0 ? .63 : .37) + pan * 12,
+        h * .9, chapter, 0, stops);
+      lastComposition = composition;
+    }
+    g.drawImage(scenery, 0, 0);
     const height = Math.round(
       Math.min(h * (tall ? 0.49 : 0.72), w * (tall ? 0.69 : 0.44)) * size,
     );
@@ -259,22 +261,28 @@ export async function viewfinder(
   output.onpointerup = output.onpointercancel = () => {
     pointer = undefined;
   };
-  output.onkeydown = (e) => {
+  const host = output.closest("dialog");
+  const onDirection = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement) return;
     const offsets: Record<string, [number, number]> = {
-      ArrowLeft: [-0.15, 0],
-      ArrowRight: [0.15, 0],
+      ArrowLeft: [-0.25, 0],
+      ArrowRight: [0.25, 0],
       ArrowUp: [0, -0.15],
       ArrowDown: [0, 0.15],
     };
     if (offsets[e.key]) {
       e.preventDefault();
+      e.stopPropagation();
       move(...offsets[e.key]);
     }
   };
+  host?.addEventListener("keydown", onDirection, true);
+  const detach = () => host?.removeEventListener("keydown", onDirection, true);
+  host?.addEventListener("close", detach, { once: true });
   draw(performance.now());
   function animate(now: number) {
-    if (!output.isConnected || !output.closest("dialog")?.open) return;
-    draw(now);
+    if (!output.isConnected || !host?.open) { detach(); return; }
+    if (motion && !document.hidden && now-lastPaint >= 32) draw(now);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

@@ -21,6 +21,7 @@ def run(browser):
     assert len(route)==len(set(r["id"] for r in route))==20
     seal_images=set()
     for index,m in enumerate(route):
+        page.locator("#scene-load").wait_for(state="hidden")
         assert location(page)==m["id"],(location(page),m)
         seal=page.locator("#chapter-seal canvas")
         assert seal.get_attribute("data-site")==m["id"]

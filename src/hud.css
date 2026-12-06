@@ -372,7 +372,7 @@
 @keyframes print-in{from{opacity:0;scale:.92}to{opacity:1;scale:1}}
 @media(prefers-reduced-motion:reduce){.fresh-print{animation:none}}
 
-#context.food-sign::after {display:none}
+
 #modal-inner .row-btn:has(.map-outstanding),#modal-inner .map-stop:has(.map-outstanding){position:relative;padding-right:36px}
 .map-outstanding{position:absolute;right:9px;top:50%;translate:0 -50%;display:grid;place-items:center;width:15px;height:18px;color:#553b32;background:#ffcf66;border:1px solid #7f562e;font:bold 16px/1 monospace}
 #modal-inner .row-btn + .secondary {margin-top:14px}
@@ -405,3 +405,27 @@
   #hud .trip-heading #hearts { flex: none; }
   #hud #quest { max-width: 100%; }
 }
+
+#scene-load {display:grid;place-items:center;isolation:isolate;font:20px var(--pixel);background:linear-gradient(155deg,#19363c,#36594e)!important}
+#scene-load[hidden],#scene-load [hidden]{display:none}
+#scene-load canvas {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}
+#scene-load .load-note{display:flex;align-items:center;gap:12px;padding:9px 15px;background:#20383aed;border-block:2px solid #cbac72;box-shadow:0 3px #1b292f}
+#scene-load .load-note i{position:relative;display:block;width:22px;height:14px;flex:none;background:#f5d397;border:2px solid #432f36;box-shadow:0 2px #9e6c4e}
+#scene-load .load-note i::before{content:"";position:absolute;inset:0;background:#905f46;clip-path:polygon(0 0,12% 0,50% 42%,88% 0,100% 0,100% 9%,50% 62%,0 9%)}
+#scene-load .load-note i::after{content:"";position:absolute;left:9px;top:6px;width:4px;height:4px;background:#bd5846}
+@media(prefers-reduced-motion:no-preference){#scene-load .load-note i{animation:letter-wait 1.4s steps(3,end) infinite}@keyframes letter-wait{50%{translate:0 -2px}}}
+#scene-load.held-frame .load-note{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));animation:notice-load .45s both}
+#scene-load.revealing{opacity:0;pointer-events:none;transition:opacity .24s ease-out}
+#scene-load button{color:#293139;background:#ffd790;border:2px solid #665440;font:inherit}
+#stage,#special,#modal,.activity,.activity-chat,#scene-load,.fresh-print{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage img,#special img,#modal img{pointer-events:none;-webkit-user-drag:none}
+button,canvas{touch-action:manipulation}
+.camera-frame canvas,.sg-intro-view,.lake-shot canvas{touch-action:none}
+@keyframes notice-load{0%,60%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#scene-load.revealing,#scene-load .load-note{transition:none;animation:none}}
+
+#stage #context.lens-hit{background:transparent;border:0;box-shadow:none;padding:0;width:48px;height:54px;transform:translate(-50%,-50%);min-width:0}
+#stage #context.lens-hit::before,#stage #context.lens-hit::after{display:none}
+#stage #context.lens-hit:focus-visible{outline:2px dashed #ffda83}
+#modal-inner .camera-frame button.camera-arrow,.sg-intro-finder .camera-frame button.camera-arrow{background:transparent;border:0;box-shadow:none;padding:0;min-width:44px;width:44px;height:44px;outline-offset:-7px}
+#modal-inner .camera-frame button.camera-arrow::before{position:static;margin:0;inset:auto;width:22px;height:24px;background:#213940d9;border:1px solid #edd39e;box-shadow:none}

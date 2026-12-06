@@ -71,6 +71,7 @@ def run(browser,url):
     pg=browser.new_page(viewport={"width":1200,"height":720})
     errors=[];pg.on("pageerror",lambda e:errors.append(str(e)))
     pg.goto(url,wait_until="networkidle")
+    pg.locator("#scene-load").wait_for(state="hidden")
     assert not pg.get_by_role("button",name="Cần gạt",exact=True).count()
     pg.screenshot(path=OUT/"mo-dau-sai-gon.png")
     pg.get_by_role("button",name="Khám phá",exact=True).focus()

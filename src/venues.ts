@@ -183,10 +183,12 @@ export function photoVisitors(
   ground: number,
   t: number,
   guests: readonly number[],
+  distance: number,
 ) {
   if (x < -75 || x > c.canvas.width + 75) return;
   const pick = Array.from(id).reduce((seed, ch) => seed + ch.charCodeAt(0), 0);
   c.save();
+  c.globalAlpha = .25 + .75 * Math.max(0, 1 - Math.max(0,distance - 30) / 95);
   for (const side of [-1,1]) for (const top of [0,1]) {
     const left = Math.round(x + side*16), y = ground-(top ? 53 : 4);
     c.fillStyle = "#34444bd9";

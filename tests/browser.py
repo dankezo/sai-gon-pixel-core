@@ -15,12 +15,17 @@ OUT = Path(__file__).resolve().parents[1] / "evidence"
 OUT.mkdir(exist_ok=True)
 
 
+def wait_for_scene(page):
+    page.locator("#scene-load").wait_for(state="hidden",timeout=20000)
+
 def enter_street(page):
+    wait_for_scene(page)
     panel = page.locator(".sg-intro-landing")
     if panel.is_visible():
         resume = panel.get_by_role("button", name="Tiếp tục hành trình", exact=True)
         if resume.is_visible():
             resume.click()
+            wait_for_scene(page)
             return
         panel.get_by_role("button", name="Chơi ngay", exact=True).click()
     intro = page.locator(".sg-intro")
@@ -38,10 +43,8 @@ def enter_street(page):
     page.get_by_role("button",name="Mở máy ảnh",exact=True).click()
     page.get_by_role("button",name="Chụp thử",exact=True).click()
     page.keyboard.down("ArrowRight")
-    for i in range(27):
-        page.keyboard.press("e")
-        if intro.get_attribute("data-lesson")=="ride":break
-        page.wait_for_timeout(80)
+    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Lên xe ngay')",timeout=7000)
+    page.keyboard.press("e")
     page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại biển thư')",timeout=4000)
     assert intro.get_attribute("data-lesson")=="ride"
     page.keyboard.press("q")
@@ -51,6 +54,7 @@ def enter_street(page):
     page.wait_for_selector('[data-lesson="done"]',timeout=2000)
     page.keyboard.up("ArrowRight")
     page.get_by_role("button",name="Bắt đầu hành trình").click()
+    wait_for_scene(page)
 
 
 def dimensions(page):

@@ -1,3 +1,4 @@
+import { prepareFrontage, frontage } from "./streetwall";
 import {
   isVenue,
   loadVenue,
@@ -27,7 +28,7 @@ export function loadScene(id: string) {
     : ["garden-0", "garden-1", "garden-2"];
   return Promise.all([
     isVenue(id) ? loadVenue(id) : loadFacade(id),
-    loadPainting("streetwall-" + id),
+    prepareFrontage(id),
     ...layers.map(loadPainting),
     ...background.map(loadPainting),
   ]);
@@ -122,32 +123,35 @@ function sky(
     }
   }
   for (let layer = 0; layer < 2; layer++) {
-    const offset = Math.round(cam * (0.29 + 0.16 * layer)),
-      step = layer ? 23 : 16;
-    for (
-      let i = Math.floor(offset / step) - 1;
-      i < (offset + w) / step + 1;
-      i++
-    ) {
-      const x = i * step - offset,
-        seed = Math.abs(Math.round(Math.sin(i * 73 + layer * 12) * 773));
-      const height = (layer ? 23 : 44) + (seed % (ch === 2 ? 78 : 48));
-      const y = base - height;
-      c.fillStyle = colors[layer + 3];
-      c.fillRect(x, y, step + 1, height);
-      c.fillRect(x + 3, y - 4, step - 9, 5);
-      if (seed % 3 === 0) c.fillRect(x + 5, y - 12, 1, 9);
-      c.fillStyle = ch === 2 ? "#f3ae74" : "#ffe5c5";
-      c.globalAlpha = ch === 2 ? 0.67 : 0.31;
-      c.fillRect(x, y, 3, height);
-      for (let row = 0; row < height - 6; row += 5) {
-        if ((row + seed) % 4 === 0) continue;
-        c.fillRect(x + 5, y + row + 3, seed % 2 ? step - 7 : 4, 1);
-        if (seed % 2 === 0) c.fillRect(x + 11, y + row + 3, 3, 1);
-      }
-      c.globalAlpha = 1;
-    }
+    const strip = skylineStrip(ch,layer);
+    const offset = Math.round(cam*(.29+.16*layer));
+    for (let x = -((offset % strip.width + strip.width) % strip.width); x < w; x += strip.width)
+      c.drawImage(strip,x,base-strip.height);
   }
+}
+const skylineStrips = new Map<number, HTMLCanvasElement>();
+function skylineStrip(ch: number, layer: number) {
+  const key=ch*2+layer;
+  const existing=skylineStrips.get(key);
+  if(existing) return existing;
+  const strip=document.createElement("canvas"), step=layer ? 23 : 16;
+  strip.width=step*32;
+  strip.height=140;
+  const g=strip.getContext("2d")!;
+  for(let i=0;i<32;i++){
+    const x=i*step, seed=Math.abs(Math.round(Math.sin(i*73+layer*12)*773));
+    const height=(layer?23:44)+seed%48, y=strip.height-height;
+    g.fillStyle=palettes[ch][3+layer];
+    g.fillRect(x,y,step,height);
+    g.fillRect(x+3,y-4,step-9,4);
+    if(seed%3===0) g.fillRect(x+5,y-11,1,8);
+    g.fillStyle="#ffe5c52e";
+    g.fillRect(x,y,2,height);
+    for(let row=3;row<height;row+=6) if((row+seed)%4!==0)
+      g.fillRect(x+5,y+row,seed%2?step-8:4,1);
+  }
+  skylineStrips.set(key,strip);
+  return strip;
 }
 const reflections = new WeakMap<Context, HTMLCanvasElement>();
 function river(
@@ -562,22 +566,9 @@ export function drawScene(
           const x = dir < 0 ? origin - (i + 1) * width : origin + i * width;
           if (dir < 0 ? x + width < 0 : x > w) break;
           if (x + width >= 0 && x <= w) {
-            // Một số mái nhà ở mép trên của tranh gốc bị cắt ngang.
-            // Nối diềm mái, tường hồi và bồn nước vào đúng nhịp nhà trong dãy phố.
-            if (locationId === "caphe42" || locationId === "nguyenhue") {
-              const roof = bank-height;
-              for (const [u,v] of [[.16,.235],[.24,.352],[.44,.555],[.63,.697],[.846,.978]]) {
-                const l=Math.round(x+width*u), r=Math.round(x+width*v);
-                if (r<0 || l>w) continue;
-                c.fillStyle="#926953"; c.fillRect(l,roof-2,r-l,4);
-                c.fillStyle="#dbaf86"; c.fillRect(l-1,roof-3,r-l+2,2);
-                const tank = Math.round(l+(r-l)*.64);
-                c.fillStyle="#776970"; c.fillRect(tank,roof-10,7,7);
-                c.fillStyle="#b1a197"; c.fillRect(tank-1,roof-10,9,2);
-                c.fillRect(tank+1,roof-7,1,3);
-              }
-            }
-            c.drawImage(wall, x, bank - height, width, height);
+            const roof = frontage(locationId);
+            const extension = roof ? Math.round(roof.added * height / wall.height) : 0;
+            c.drawImage(roof?.image ?? wall, x, bank-height-extension, width, height+extension);
             if (locationId === "buivien") {
               for (const [u, colour] of [
                 [0.206, "#ea66bc"],

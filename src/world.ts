@@ -1634,6 +1634,7 @@ export class World {
       this.dogLeft = home-radius;
       this.dogRight = home+radius;
     } else this.dogAway = true;
+    if (id === "vong-tap") { this.dogX = this.dogHome = Infinity; this.thiefHome = Infinity; }
     if (this.thiefHome < start || this.thiefHome >= end) this.thiefSpent = true;
   }
   spots: Spot[] = [];
@@ -1855,14 +1856,15 @@ export class World {
       min = Infinity;
     for (const s of this.spots) {
       const dx = Math.abs(this.x - s.x),
-        dy = Math.abs(this.y - s.y);
+        dy = s.kind === "food" && this.y <= s.y + 2 && this.y >= s.y - 38
+          ? 0 : Math.abs(this.y - s.y);
       if (
         s.kind === "camera" ||
         s.kind === "secret" ||
         (s.kind === "ride" && this.rideLeft > 0)
       )
         continue;
-      if (s.y < 0 && (!this.grounded || dy > 3)) continue;
+      if (s.y < 0 && (dy > 3 || (!this.grounded && s.kind !== "food"))) continue;
       if (dx <= 33 && dy <= 24 && dx + dy < min) {
         best = s;
         min = dx + dy;
@@ -2198,6 +2200,22 @@ export class World {
     }
     this.streetEncounters(delta, now);
   }
+  drawPickupArrows(ctx: Ctx, width: number, camera: number, ground: number, time: number) {
+    const bob = Math.round(Math.sin(time * 2.7));
+    for (const spot of this.spots) {
+      const offset = spot.kind === "camera" && !this.hasCamera ? 36
+        : spot.kind === "secret" && !this.collectedSecrets.has(spot.id) ? 32
+        : spot.id === this.mapId && !this.stamped.includes(spot.id) ? 51 : 0;
+      const x = Math.round(spot.x - camera);
+      if (!offset || x < -7 || x > width + 7) continue;
+      const y = ground + spot.y - offset + bob;
+      for (let row = 0; row < 6; row++) {
+        const span = 5 - row;
+        rect(ctx, x - span, y + row, span * 2 + 1, 1, "#203e3e");
+        if (span && row) rect(ctx, x-span+1, y+row, span*2-1, 1, row < 3 ? "#c6ffe0" : "#6ee4ae");
+      }
+    }
+  }
   drawWarnings(
     ctx: Ctx,
     width: number,
@@ -2373,10 +2391,6 @@ export class World {
       );
       const variant = (this.chapter + i) % 5,
         left = Math.cos(phase) < 0 ? -1 : 1;
-      if (variant === 0) {
-        rect(ctx, -6, -32, 10, 3, "#a98960");
-        rect(ctx, -8, -30, 15, 2, "#c7a772");
-      }
       if (variant === 1) {
         rect(ctx, -5 * left, -20, 6, 10, "#315b60");
         rect(ctx, -4 * left, -19, 4, 2, "#69978e");
@@ -2633,7 +2647,6 @@ export class World {
       if (!visible(s.x) || ["selfie", "job", "pet"].includes(s.kind)) continue;
       if (s.kind === "camera") {
         if (!this.hasCamera) {
-          interactionLight(ctx, s.x, s.y - 18, time);
           groundShadow(ctx, s.x, s.y, 15, 2, this.chapter);
           const y = s.y - 18 + Math.round(Math.sin(time * 2.4) * 2);
           rect(ctx, s.x - 9, s.y - 2, 17, 2, "#665348");
@@ -2705,9 +2718,10 @@ export class World {
         }
         continue;
       }
-      groundShadow(ctx, s.x, -12, 14, 3, this.chapter);
+      const signOffset = s.id === this.mapId ? -25 : 0;
+      groundShadow(ctx, s.x + signOffset, -12, 14, 3, this.chapter);
       ctx.save();
-      ctx.translate(0, -12);
+      ctx.translate(signOffset, -12);
       if (s.kind === "exit") {
         // Paint the direction on the curb; keep the route through the doorway open.
         rect(ctx, s.x - 9, 8, 14, 2, "#ffdb93");

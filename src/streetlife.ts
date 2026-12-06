@@ -358,6 +358,7 @@ const frames = new Map<string, HTMLCanvasElement>();
 type Traffic = "flowers" | "scooter";
 const paintedTraffic = new Map<Traffic, HTMLImageElement>();
 export function installTraffic(type: Traffic, image: HTMLImageElement) {
+  if (paintedTraffic.get(type) === image) return;
   paintedTraffic.set(type, image);
   frames.clear();
 }

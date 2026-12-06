@@ -19,6 +19,7 @@ import { World, type Hero } from "./world";
 type Controls = "buttons" | "stick";
 export interface IntroOptions {
   returning: boolean;
+  onFirstFrame: () => void;
   newJourney?: boolean;
   mode: "explore" | "challenge";
   onMode: (mode: "explore" | "challenge") => void;
@@ -37,12 +38,12 @@ type Lesson =
 const practiceText: Record<Lesson, [string, string, string]> = {
   walk: [
     "Đi bộ trên vỉa hè",
-    "Đi sang phải đến chiếc ghế đầu tiên.",
+    "Đi sang phải. Dừng cạnh tấm biển có mũi tên để đọc chỉ dẫn.",
     "← → hoặc A D",
   ],
   camera: [
     "Nhảy lấy máy ảnh",
-    "Máy ảnh bọc da nằm trên chiếc ghế thứ hai. Chạm máy khi nhảy để nhặt.",
+    "Máy ảnh bọc da nằm trên ghế gỗ phía trước. Chạm máy khi nhảy để nhặt.",
     "Space hoặc ↑",
   ],
   photo: [
@@ -171,6 +172,31 @@ export function openIntro(
     tools = element("div", "sg-intro-tools");
   const letterbox = element("div", "sg-intro-location", "Lê Duẩn · 07:15");
   const view = element("dialog", "sg-intro-finder");
+  const guide = element("dialog", "sg-sign-reader");
+  guide.setAttribute("aria-label", "Biển hướng dẫn");
+  const signPrompt = action(touchLabel(), "sg-read-sign", openSign);
+  signPrompt.hidden = true;
+  function touchLabel() { return matchMedia("(pointer:coarse)").matches ? "Đọc biển" : "[E] Đọc biển"; }
+  const route = { first:309, jump:433, camera:502, bikeSign:628, bike:715, brake:935, letter:1020, end:1140 };
+  const signs: { x:number; lesson:Lesson; icon:string }[] = [
+    {x:route.first,lesson:"walk",icon:"→"}, {x:route.jump,lesson:"camera",icon:"↑"},
+    {x:route.bikeSign,lesson:"bike",icon:"R"}, {x:route.brake-12,lesson:"letter",icon:"✉"}
+  ];
+  function readable() {
+    if (!training || ["photo","read","done","ride"].includes(lesson)) return;
+    return signs.find(s => Math.abs(s.x-world.x) <= 30);
+  }
+  function openSign() {
+    const sign = readable();
+    if (!sign || guide.open) return;
+    clear();
+    const [name,body,key] = practiceText[sign.lesson];
+    const closeSign = action("Đi tiếp", "sg-intro-cta", () => guide.close());
+    guide.replaceChildren(element("small","", "BIỂN CHỈ DẪN"), element("h2","",name),
+      element("p","",body),element("strong","",touch ? ({walk:"Giữ nút phải",camera:"Chạm Nhảy",bike:"Chạm Lên xe",letter:"Đi bộ chạm thư"} as Partial<Record<Lesson,string>>)[sign.lesson] ?? "" : key),closeSign);
+    guide.showModal();
+    closeSign.focus({preventScroll:true});
+  }
   const focusBefore = document.activeElement;
   const lifetime = new AbortController();
   let hero = options.hero,
@@ -190,6 +216,12 @@ export function openIntro(
   function stopCabinVoice() {
     cabinVoice?.pause();
     cabinVoice = undefined;
+  }
+  let firstFrame = true;
+  function presented() {
+    if (!firstFrame) return;
+    firstFrame = false;
+    options.onFirstFrame();
   }
   let flightTime = -1;
   let jumpPressed = false;
@@ -247,12 +279,12 @@ export function openIntro(
       focusBefore.focus({ preventScroll: true });
   }
   function start() {
-    cleanup();
     options.onStart(hero, controls);
+    cleanup();
   }
   function resume() {
-    cleanup();
     options.onResume(hero, controls);
+    cleanup();
   }
   function choices() {
     for (const btn of heroes.querySelectorAll("button"))
@@ -308,7 +340,7 @@ export function openIntro(
     if (next === "letter" && !world.spots.some((s) => s.id === "thu-tap"))
       world.spots.push({
         kind: "secret",
-        x: 707,
+        x: route.letter,
         y: 0,
         id: "thu-tap",
         name: "Thư của Trích",
@@ -363,11 +395,12 @@ export function openIntro(
     letterbox.hidden = true;
     practice.hidden = false;
     world = new World(0, hero, 267);
-    world.useMap("vong-tap", 245, 745, 315);
+    world.useMap("vong-tap", 245, route.end, route.first);
     world.spots = world.spots.filter(
       (s) => s.kind === "camera" || s.kind === "ride",
     );
-    world.platforms = world.platforms.filter((p) => p.style === "bench");
+    for (const stop of world.spots) stop.x = stop.kind === "camera" ? route.camera : route.bike;
+    world.platforms = [{left:route.camera-21, right:route.camera+21, y:-13, style:"bench"}];
 
     camera = Math.max(0, world.x - scene.width * 0.32);
     captured = false;
@@ -429,6 +462,7 @@ export function openIntro(
   function press(control: string) {
     if (!training || lesson === "done" || view.open || held.has(control))
       return;
+    if (control === "interact" && readable()) { openSign(); return; }
     held.add(control);
     if (control === "jump") jumpPressed = true;
     if (control === "photo") void takePhoto();
@@ -437,7 +471,7 @@ export function openIntro(
     if (
       (control === "dismount" || control === "interact") &&
       lesson === "ride" &&
-      world.x >= 640
+      world.x >= route.brake
     ) {
       world.dismount();
       setLesson("letter");
@@ -501,7 +535,7 @@ export function openIntro(
   tools.append(interact, holdButton("Nhảy", "jump", "jump"));
   pad.append(dpad, stick, tools);
   caption.append(lessonCount, title, detail, keys, trialAction);
-  practice.append(caption, pad);
+  practice.append(caption, pad, signPrompt, guide);
   practice.hidden = true;
   const landStart = action(
     options.returning ? "Tiếp tục hành trình" : "Chơi ngay",
@@ -537,13 +571,13 @@ export function openIntro(
   observer.observe(root);
   function keyboard(event: KeyboardEvent) {
     if (closed) return;
+    if (guide.open) {
+      if (event.code === "KeyE") { event.preventDefault(); event.stopImmediatePropagation(); if (event.type === "keydown" && !event.repeat) guide.close(); }
+      return;
+    }
     const control = keysToAction[event.code];
     if (!control) return;
-    if (view.open) {
-      // Keep the main world still; the viewfinder handles its own arrows.
-      if (event.target === view.querySelector("canvas")) return;
-      if (event.target instanceof HTMLButtonElement) return;
-    }
+    if (view.open) return;
     if (
       event.code === "Space" &&
       (!training || lesson === "done" || lesson === "read") &&
@@ -575,7 +609,7 @@ export function openIntro(
     if (closed) return;
     const delta = Math.min(0.08, Math.max(0, (now - (previous || now)) / 1000));
     previous = now;
-    if (!document.hidden && !view.open) {
+    if (!document.hidden && !view.open && !guide.open) {
       clock += delta;
       if (flightTime >= 0) {
         flightTime += delta;
@@ -584,6 +618,7 @@ export function openIntro(
         const text = ["Thưa quý khách, máy bay sẽ đáp xuống Sài Gòn trong năm phút nữa. Mời anh chị thắt dây an toàn.", "Ủa, sao cái ba lô có dây kéo màu đỏ vậy ta…", "Đáp đúng giờ. Mà hình như… xuống hơi sớm!"][beat];
         if (cabinLine.textContent !== text) { cabinName.textContent = beat === 0 ? "Tiếp viên" : hero; cabinLine.textContent=text; }
         flight(g,scene.width,scene.height,reduced ? [1.5,5.4,7.7][beat] : sceneTime,hero,reduced);
+        presented();
         if(sceneTime>=9.4){flightTime=-1;cabin.hidden=true;begin();}
         frame=requestAnimationFrame(animate);
         return;
@@ -594,7 +629,7 @@ export function openIntro(
           if (
             lesson === "photo" ||
             lesson === "read" ||
-            (lesson === "ride" && world.x >= 655)
+            (lesson === "ride" && world.x >= route.brake+12)
           ) {
             carry = 0;
             break;
@@ -607,7 +642,7 @@ export function openIntro(
           jumpPressed = false;
           carry -= 1 / 60;
         }
-        if (lesson === "walk" && world.x >= 306) setLesson("camera");
+        if (lesson === "walk" && world.x >= route.first+25) setLesson("camera");
         if (lesson === "camera" || lesson === "bike") {
           const target = world.spots.find(
             (s) => s.kind === (lesson === "camera" ? "camera" : "ride"),
@@ -628,7 +663,7 @@ export function openIntro(
         if (lesson === "camera" && world.hasCamera) setLesson("photo");
         if (
           lesson === "ride" &&
-          world.x >= 640 &&
+          world.x >= route.brake &&
           !keys.textContent?.includes("tại biển thư")
         )
           keys.textContent = touch
@@ -665,6 +700,8 @@ export function openIntro(
         if (training) {
           const terminal = lookup("scene-terminal");
           if (terminal) {
+            g.fillStyle="#a6c9d5";
+            g.fillRect(0,0,w,h);
             const scale = Math.max(
               (w + 90) / terminal.width,
               h / terminal.height,
@@ -674,12 +711,14 @@ export function openIntro(
             g.drawImage(
               terminal,
               Math.round(
-                -(dw - w) * Math.max(0, Math.min(1, (world.x - 245) / 500)),
+                -(dw - w) * Math.max(0, Math.min(1, (world.x - 245) / (route.end-245))),
               ),
               Math.round(ground - dh * 0.76),
               dw,
               dh,
             );
+            g.fillStyle = "rgba(236,225,198,.22)";
+            g.fillRect(0,0,w,ground);
             terminalPaving(g, x, ground, w, h);
           } else trainingPark(g, w, h, ground, x, t);
         } else {
@@ -725,6 +764,21 @@ export function openIntro(
           fg.clearRect(0, 0, w, h);
           fg.imageSmoothingEnabled = false;
 
+          const currentSign = readable();
+          signPrompt.hidden = !currentSign;
+          if (currentSign) {
+            signPrompt.style.left = (currentSign.x-x)/w*100+"%";
+            signPrompt.style.top = (ground-55)/h*100+"%";
+          }
+          for (const sign of signs) {
+            const sx = Math.round(sign.x-x), foot = ground-10;
+            if (sx < -14 || sx > w+14) continue;
+            fg.fillStyle="#755740"; fg.fillRect(sx-2,foot-23,3,23);
+            fg.fillStyle="#354548"; fg.fillRect(sx-10,foot-30,20,13);
+            fg.fillStyle="#e5ce9e"; fg.fillRect(sx-9,foot-29,18,11);
+            fg.fillStyle="#4b514a"; fg.textAlign="center"; fg.font="bold 10px monospace";
+            fg.fillText(sign.icon,sx,foot-20);
+          }
           world.draw(fg, w, h, x, ground, t);
           fg.save();
           fg.globalCompositeOperation = "source-atop";
@@ -733,10 +787,12 @@ export function openIntro(
           fg.fillRect(0, 0, w, h);
           fg.restore();
           g.drawImage(figures, 0, 0);
+          world.drawPickupArrows(g,w,x,ground,t);
 
         }
 
         if (!reduced) drawAir(g, w, h, ground, x, 0, t);
+        presented();
       }
     }
     frame = requestAnimationFrame(animate);

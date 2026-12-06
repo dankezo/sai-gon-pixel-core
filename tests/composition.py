@@ -55,11 +55,12 @@ def run(browser, url):
         pg.wait_for_function("id=>document.querySelector('#stage').dataset.ready===id",arg=place)
         pg.evaluate("""()=>{const w=__sg.world;w.x=w.photoX;w.y=0;w.vx=0;w.grace=8}""")
         pg.wait_for_timeout(440)
-        check=pg.evaluate("""()=>{const w=__sg.world,tag=document.querySelector('#context').getBoundingClientRect();
-            const h=document.querySelector('#game').height;
-            return {shops:w.shopfronts.every(x=>w.clearFootprint(x,48)),tip:tag.bottom,
-                face:(Math.round(.81*h)-48)*innerHeight/h}}""")
-        assert check["shops"] and check["tip"]<=check["face"],(place,check)
+        check=pg.evaluate("""()=>{const w=__sg.world,tag=document.querySelector('#context'),r=tag.getBoundingClientRect();
+            return {shops:w.shopfronts.every(x=>w.clearFootprint(x,48)),type:tag.classList.contains('lens-hit'),
+                label:tag.getAttribute('aria-label'),visibleText:tag.textContent,hitWidth:r.width,
+                target:getComputedStyle(tag).backgroundColor}}""")
+        assert check["shops"] and check["type"] and not check["visibleText"], (place,check)
+        assert check["label"]=="Chụp selfie" and check["hitWidth"]>=44 and check["target"]=="rgba(0, 0, 0, 0)", (place,check)
         img=snap(pg).crop((80,256,820,533)).resize((248,101))
         x=(i%4)*250;y=(i//4)*140
         sheet.paste(img,(x,y+16));drawer.text((x+3,y+2),place,fill="#ffe3ac")

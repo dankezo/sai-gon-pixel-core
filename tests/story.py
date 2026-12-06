@@ -23,6 +23,14 @@ def trial(page):
     page.wait_for_selector('[data-mode="practice"]',timeout=18000)
     assert page.evaluate("qaCabin.ended && qaCabin.duration > 4")
     page.keyboard.down("ArrowRight")
+    page.locator(".sg-read-sign:visible").wait_for()
+    page.keyboard.up("ArrowRight")
+    page.keyboard.press("e")
+    reader=page.get_by_role("dialog",name="Biển hướng dẫn")
+    reader.wait_for()
+    assert reader.get_by_role("heading",name="Đi bộ trên vỉa hè").is_visible()
+    reader.get_by_role("button",name="Đi tiếp").click()
+    page.keyboard.down("ArrowRight")
     page.wait_for_selector('[data-lesson="camera"]')
     page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Nhảy tại đây')",polling="raf")
     page.keyboard.up("ArrowRight")
@@ -32,10 +40,8 @@ def trial(page):
     page.get_by_role("button",name="Mở máy ảnh",exact=True).click()
     page.get_by_role("button",name="Chụp thử",exact=True).click()
     page.keyboard.down("ArrowRight")
-    for i in range(27):
-        page.keyboard.press("e")
-        if intro.get_attribute("data-lesson")=="ride":break
-        page.wait_for_timeout(80)
+    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Lên xe ngay')",timeout=7000)
+    page.keyboard.press("e")
     page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại biển thư')",timeout=4000)
     assert intro.get_attribute("data-lesson")=="ride"
     page.keyboard.press("q")

@@ -5,6 +5,7 @@ import {
   type Activity,
 } from "./activities";
 import { objectives, addStreetStops } from "./objectives";
+import { holdScene } from "./scene-load";
 import { lookup } from "./assets";
 import { restartSave } from "./save";
 import { passport, documentaryPhoto } from "./passport";
@@ -55,10 +56,12 @@ const canvas = by<HTMLCanvasElement>("game"),
   ctx = canvas.getContext("2d", { alpha: false })!;
 const figures = document.createElement("canvas");
 const figureCtx = figures.getContext("2d")!;
-for (const type of ["flowers", "scooter"] as const) {
-  void loadPainting("traffic-" + type)
-    .then((image) => installTraffic(type, image))
-    .catch(() => {});
+function sharedStreetArt() {
+  const traffic = (["flowers","scooter"] as const).map(type =>
+    loadPainting("traffic-" + type).then(image => installTraffic(type, image)));
+  const actors = (["Dũng","Trang"] as const).map(hero =>
+    loadPainting(hero === "Dũng" ? "actors-dung" : "actors-trang").then(sheet => setStreetPortrait(hero,sheet)));
+  return Promise.all([...traffic,...actors]);
 }
 const dialog = by<HTMLDialogElement>("modal"),
   panel = by("modal-inner"),
@@ -69,11 +72,6 @@ const rideControl = by("ride-button"),
   staminaBar = by<HTMLProgressElement>("stamina");
 const save = load(),
   audio = new CityAudio();
-for (const hero of ["Dũng", "Trang"] as const) {
-  void loadPainting(hero === "Dũng" ? "actors-dung" : "actors-trang")
-    .then((sheet) => setStreetPortrait(hero, sheet))
-    .catch(() => {});
-}
 const catalogue = chapters.map((_, i) => new World(i, "Dũng").spots);
 const maps = locationMaps(
   catalogue,
@@ -201,12 +199,18 @@ function button(label: string, cb: () => void, style = "secondary") {
   };
   return b;
 }
+document.addEventListener("contextmenu", event => {
+  const target = event.target;
+  if (target instanceof Element && matchMedia("(any-pointer:coarse)").matches &&
+      target.closest("#stage,#special,#modal,.activity") && !target.closest("a,input,textarea"))
+    event.preventDefault();
+});
 document.addEventListener("keydown", (e) => {
   if (!["ArrowLeft","ArrowRight"].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
   const current = e.target;
   if (!(current instanceof HTMLButtonElement)) return;
   const group = current.closest(".sg-intro-heroes,.sg-intro-controls-choice,.restart-modes,.chat-choices,.lake-extra,#modal-inner .actions");
-  if (!group) return;
+  if (!group || current.closest("dialog")?.querySelector(".camera-frame")) return;
   const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")).filter(b=>b.offsetWidth);
   if (buttons.length < 2) return;
   e.preventDefault(); e.stopPropagation();
@@ -396,6 +400,7 @@ function enter(
     ? world.hearts
     : 3,
 ) {
+  const transition = holdScene(mapAt(n,x).site.name);
   const fromLake = save.atLake && !special.hidden;
   if (fromLake) {
     leaveSpecial();
@@ -445,29 +450,32 @@ function enter(
       loadPainting(tree + n + "-" + part),
     ),
   );
-  const ready = Promise.allSettled([
+  const ready = Promise.all([
+    sharedStreetArt(),
     loadScene(m.site.id),
     loadStreetCast(m.theme),
     ...treeArt,
     loadPainting("tree-grove"),
     loadPainting("scene-helpers"),
     loadPainting("scene-props"),
-  ]).then((results) => {
+  ]).then(() => {
     if (generation !== entryGeneration) return;
     waitingForScene = false;
     render();
     stage.dataset.ready = m.site.id;
-    if (results[0].status === "rejected")
-      say("Chưa tải đủ cảnh " + m.site.name);
+    transition.reveal();
+    const index = itinerary.indexOf(m);
+    const ahead = () => {
+      if (entryGeneration !== generation) return;
+      for (const next of itinerary.slice(index + 1, index + 3))
+        void Promise.all([loadScene(next.site.id),loadStreetCast(next.theme)]).catch(() => {});
+      if (index === itinerary.length-1) preloadLake();
+    };
+    if ("requestIdleCallback" in window) window.requestIdleCallback(ahead, {timeout:1400});
+    else setTimeout(ahead,450);
+  }).catch(() => {
+    if (generation === entryGeneration) transition.failed(() => { void enter(n,x,hearts); });
   });
-  const index = itinerary.indexOf(m);
-  const ahead = () => {
-    for (const next of itinerary.slice(index + 1, index + 3))
-      void loadScene(next.site.id).catch(() => {});
-  };
-  if ("requestIdleCallback" in window)
-    window.requestIdleCallback(ahead, { timeout: 1400 });
-  else setTimeout(ahead, 450);
   clearInput();
   close();
   sync();
@@ -916,6 +924,7 @@ function leaveSpecial() {
 }
 function visitLake() {
   if (!canVisitLake()) return;
+  const transition = holdScene("Bờ hồ lúc xế chiều");
   close();
   leaveSpecial();
   if (
@@ -933,6 +942,9 @@ function visitLake() {
   if (save.sound) audio.effect("paper", 0.26);
   audio.atLake(true, save.music);
   stopSpecial = openLake(special, save, {
+    firstFrame: transition.reveal,
+    loadFailed: transition.failed,
+    nightMix: dark => audio.lakeNight(dark),
     persist: saveNow,
     book: album,
     map,
@@ -1198,12 +1210,12 @@ function interact() {
       saveNow();
       sync();
     }
-    if (s.kind === "selfie" && world.hasCamera) {
+    if (s.kind === "selfie") {
       void photo(locationMap.site);
       return;
     }
     modal(
-      s.kind === "selfie" ? "GÓC SELFIE" : "DẤU ĐÃ ĐÓNG",
+      "DẤU ĐÃ ĐÓNG",
       locationMap.site.name,
       history[locationMap.site.id] ?? locationMap.site.note,
     );
@@ -1675,6 +1687,7 @@ function render() {
     ground,
     save.motion ? t : 0,
     world.photoGuests,
+    Math.abs(world.x - world.photoX),
   );
   const top = Math.max(0, ground - 174);
   if (
@@ -1743,7 +1756,7 @@ function render() {
   for (const spot of world.spots) {
     const distance = Math.abs(spot.x - world.x);
     if (
-      !["food", "selfie", "job"].includes(spot.kind) ||
+      !["food", "job"].includes(spot.kind) ||
       distance > 94 ||
       world.rideLeft
     )
@@ -1789,6 +1802,7 @@ function render() {
     ctx.globalAlpha = 1;
   }
   if (disco) disco.draw(ctx, canvas.width, canvas.height, ground, cam, lookup("scene-oiia"));
+  world.drawPickupArrows(ctx, canvas.width, cam, ground, save.motion ? t : 0);
   world.drawWarnings(
     ctx,
     canvas.width,
@@ -1811,101 +1825,36 @@ new ResizeObserver(() => {
   stage.style.setProperty("--map-title-y", hudBottom + 8 + "px");
 }).observe(by("hud"));
 function hint(near: Spot | undefined) {
-  let focus = near,
-    distance = 78;
-  if (!focus && world.hearts > 0 && !world.rideLeft) {
-    for (const item of world.spots) {
-      const d = Math.abs(item.x - world.x);
-      if (
-        d >= distance ||
-        (item.kind === "camera" && world.hasCamera) ||
-        (item.kind === "secret" && world.collectedSecrets.has(item.id))
-      )
-        continue;
-      distance = d;
-      focus = item;
-    }
-  }
+  const focus = near;
   if (!focus || (disco && focus.kind === "pet") || world.hearts <= 0 || world.rideLeft) {
     contextButton.hidden = true;
     lastNear = "";
     return;
   }
-  const pickup = focus.kind === "camera" || focus.kind === "secret";
-  const key = focus.id + ":" + !!near;
-  contextButton.classList.toggle("food-sign", focus.kind==="food");
+  const lens = focus.kind === "selfie";
+  contextButton.classList.toggle("lens-hit", lens);
+  const key = focus.id + ":" + world.hasCamera + ":" + world.stamped.includes(focus.id);
+  const touch = matchMedia("(pointer:coarse)").matches;
   if (lastNear !== key) {
     lastNear = key;
+    const name = focus.kind === "food" ? "Ăn thử"
+      : ["stamp","bonus","place"].includes(focus.kind) ? (save.stamps.includes(focus.id) ? "Đọc thẻ" : "Đóng dấu")
+      : focus.kind === "job" ? (({cat:"Hỏi thăm bà Sáu",bin:"Hỏi chuyện cô Tư",dance:"Trò chuyện với Vy"} as Record<string,string>)[focus.id] ?? focus.name)
+      : focus.kind === "ride" ? "Lên xe Cúp" : focus.kind === "exit" ? "Sang phố" : focus.name;
+    contextButton.textContent = lens ? "" : (touch ? "" : "[E] ") + name;
+    contextButton.setAttribute("aria-label", lens ? (world.hasCamera ? "Chụp selfie" : "Tìm máy ảnh") : contextButton.textContent);
+    contextButton.dataset.action = "yes";
+    contextButton.removeAttribute("aria-disabled");
+    contextButton.tabIndex = 0;
     contextButton.hidden = false;
-    const touch = matchMedia("(pointer:coarse)").matches;
-    const target =
-      focus.kind === "stamp" || focus.kind === "bonus" || focus.kind === "place"
-        ? save.stamps.includes(focus.id)
-          ? "Đọc lại thẻ"
-          : "Đóng dấu"
-        : focus.kind === "selfie"
-          ? world.hasCamera
-            ? "Chụp selfie"
-            : "Tìm máy ảnh"
-          : focus.kind === "job"
-            ? ((
-                {
-                  cat: "Hỏi thăm bà Sáu",
-                  bin: "Hỏi chuyện cô Tư",
-                  dance: "Trò chuyện với Vy",
-                } as Record<string, string>
-              )[focus.id] ?? focus.name)
-            : focus.kind === "ride"
-              ? world.fuelWait()
-                ? "Xe đang hồi xăng"
-                : "Lên xe Cúp"
-              : focus.kind === "exit"
-                ? "Sang phố"
-                : focus.name;
-    const object = focus.kind === "camera" ? "máy ảnh" : "bưu thiếp";
-    contextButton.textContent = pickup
-      ? (focus.y < world.y - 4 ? "Nhảy lấy " : "Chạm để nhặt ") + object
-      : near
-        ? touch
-          ? target
-          : "E · " + target
-        : focus.kind === "selfie"
-          ? "Góc chụp ảnh"
-          : focus.name;
-    contextButton.dataset.action = near ? "yes" : "no";
-    contextButton.setAttribute("aria-label", contextButton.textContent);
-    contextButton.setAttribute("aria-disabled", String(!near));
-    contextButton.tabIndex = near ? 0 : -1;
   }
-  const scale = stageWidth / canvas.width,
-    sy = stageHeight / canvas.height;
-  const x = Math.round((focus.x - cam) * scale),
-    half = Math.min(stageWidth * 0.43, hintWidth * 0.5 + 5);
-  if (focus.kind === "food") {
-    contextButton.style.left = Math.round(stageWidth/2)+"px";
-    contextButton.style.top = Math.round(stageHeight - (stageWidth<620 ? 116 : 65))+"px";
-    return;
-  }
-  contextButton.style.left =
-    Math.round(Math.max(half, Math.min(stageWidth - half, x))) + "px";
-  const ground = Math.round(
-    canvas.height * (canvas.height > canvas.width ? 0.8 : 0.81),
-  );
-  const propHeight =
-    focus.kind === "job"
-        ? 72
-        : focus.kind === "selfie"
-          ? 68
-          : pickup
-            ? 44
-            : 64;
-  // The bottom of the callout clears both the subject and the player's head, including mid-jump.
-  const actorTop = (ground + world.y - 63) * sy;
-  const tipY = Math.max(
-    hudBottom + hintHeight + 6,
-    Math.min((ground + focus.y - propHeight) * sy, actorTop - 8),
-  );
-  contextButton.style.top = Math.round(tipY) + "px";
+  const scale = stageWidth / canvas.width, sy = stageHeight / canvas.height;
+  const half = Math.min(stageWidth * .43, hintWidth / 2 + 5);
+  const anchor = Math.round((focus.x - cam) * scale);
+  contextButton.style.left = Math.round(Math.max(half, Math.min(stageWidth-half, anchor)))+"px";
+  const ground = Math.round(canvas.height * (canvas.height > canvas.width ? .8 : .81));
+  const clearance = lens ? 26 : focus.kind === "food" ? (focus.y ? 60 : 77) : focus.kind === "job" ? 72 : 64;
+  contextButton.style.top = Math.round(Math.max(hudBottom + hintHeight + 5,(ground + focus.y - clearance)*sy))+"px";
 }
 let stride = 0,
   stepNumber = 0;
@@ -2089,7 +2038,7 @@ function frame(ts: number) {
       }
       audio.tick(t, world.chapter, save.sound);
     }
-    render();
+    if (!waitingForScene && special.hidden) render();
   }
   if (toastUntil && performance.now() > toastUntil) {
     by("toast").textContent = "";
@@ -2123,6 +2072,7 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("qa"))
   });
 function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
   const firstArrival = !save.started;
+  holdScene("Đang sang phố…");
   leaveSpecial();
   save.hero = hero;
   save.controls = controls;
@@ -2138,24 +2088,38 @@ function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
 }
 fit();
 function openLanding(newJourney = false) {
+  const transition = holdScene("Đang mở sổ Sài Gòn…");
   stage.inert = true;
   special.hidden = false;
-  stopSpecial = openIntro(special, {
-    newJourney,
-    returning: save.started,
-    hero: save.hero,
-    controls: save.controls,
-    sound: save.sound,
-    motion: save.motion,
-    onStart: startStreet,
-    onResume: startStreet,
-    onRestart: confirmRestart,
-    onAlbum: openPhotos,
-    mode: save.mode,
-    onMode: (mode) => {
-      save.mode = mode;
-    },
-  });
+  const prepare = () => Promise.all([
+    document.fonts.load("18px VT323"),
+    sharedStreetArt(),
+    ...["scene-sky","scene-props","scene-terminal","cloud-0","cloud-1",portraitId("Dũng"),portraitId("Trang")].map(loadPainting),
+  ]).then(() => {
+    if (!transition.current()) return;
+    mount();
+    void loadScene("dinh").catch(() => {});
+  }).catch(() => transition.failed(prepare));
+  function mount() {
+    stopSpecial = openIntro(special, {
+      onFirstFrame: transition.reveal,
+      newJourney,
+      returning: save.started,
+      hero: save.hero,
+      controls: save.controls,
+      sound: save.sound,
+      motion: save.motion,
+      onStart: startStreet,
+      onResume: startStreet,
+      onRestart: confirmRestart,
+      onAlbum: openPhotos,
+      mode: save.mode,
+      onMode: (mode) => {
+        save.mode = mode;
+      },
+    });
+  }
+  void prepare();
 }
 openLanding();
 requestAnimationFrame(frame);

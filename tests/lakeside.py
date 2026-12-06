@@ -47,6 +47,7 @@ def play_lake(page, out=None):
     page.keyboard.press("Escape")
 
 def reach_hammock(page):
+    page.locator("#scene-load").wait_for(state="hidden")
     page.keyboard.down("ArrowRight")
     try:
         page.get_by_role("button",name="Xem buổi tối").wait_for(timeout=15000)

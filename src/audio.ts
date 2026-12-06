@@ -132,7 +132,14 @@ export class CityAudio {
     this.effect("paper", volume * 0.28, 1.7);
     this.tone(680, 0.023, volume * 0.04, "triangle", 0.045, 215);
   }
+  private nightAtLake = false;
+  lakeNight(dark: boolean) {
+    if (dark === this.nightAtLake) return;
+    this.nightAtLake = dark;
+    if (this.piano) this.piano.volume = dark ? .04 : .16;
+  }
   atLake(active: boolean, music: boolean) {
+    if (!active) this.lakeNight(false);
     this.lakeside = active;
     if (!active) this.piano?.pause();
     this.setMusic(music);
@@ -188,7 +195,7 @@ export class CityAudio {
           embedded ??
             new URL("music/gio-ngang-bo-cat.mp3", document.baseURI).href,
         );
-        this.piano.volume = 0.18;
+        this.piano.volume = this.nightAtLake ? .04 : .16;
         this.piano.loop = true;
       }
       if (this.piano.paused) void this.piano.play().catch(() => {});

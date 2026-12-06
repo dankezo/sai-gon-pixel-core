@@ -11,6 +11,10 @@
     <link rel="icon" href="data:," />
   </head>
   <body>
+    <div id="scene-load" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:1000;background:#233d43;color:#ffe5af;text-align:center">
+      <canvas aria-hidden="true" hidden></canvas>
+      <div class="load-note"><i aria-hidden="true"></i><span>Đang mở sổ Sài Gòn…</span><button type="button" hidden>Thử lại</button></div>
+    </div>
     <main id="stage" aria-label="Một vòng Sài Gòn">
       <canvas
         id="game"

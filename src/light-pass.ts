@@ -59,6 +59,7 @@ function initialize(): Pass | null {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
     antialias: false,
+    failIfMajorPerformanceCaveat: true,
     premultipliedAlpha: false,
     depth: false,
     stencil: false,

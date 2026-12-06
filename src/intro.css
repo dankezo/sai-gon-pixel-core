@@ -413,3 +413,17 @@
 .sg-intro.motion-off :is(.sg-intro-title,.sg-intro-choice-row,.sg-intro-actions,.sg-intro-setup button){animation:none;transition:none}
 
 #stage[inert]{visibility:hidden}
+
+.sg-intro[data-mode=practice]:not([data-lesson=done],[data-lesson=read],[data-lesson=photo]) .sg-intro-detail{display:none}
+.sg-read-sign{position:absolute;transform:translate(-50%,-100%);padding:4px 9px;background:#244244;color:#ffe7b5;border:2px solid #efd19c;font:17px/1 var(--pixel);pointer-events:auto}
+.sg-read-sign[hidden]{display:none}
+.sg-sign-reader{box-sizing:border-box;width:min(330px,90vw);padding:16px 19px;color:#493842;background:#ffedcc;border:3px solid #474247;box-shadow:3px 5px #202e36}
+.sg-sign-reader::backdrop{background:#18292d60}
+.sg-sign-reader h2{margin:5px 0;font:30px/1 var(--pixel)}
+.sg-sign-reader p{margin:10px 0;font:15px/1.4 system-ui}
+.sg-sign-reader small,.sg-sign-reader strong{display:block;color:#6c5446;font:18px var(--pixel)}
+.sg-sign-reader button{margin-top:13px}
+
+.sg-sign-reader{pointer-events:auto}
+
+@media(pointer:fine) and (hover:hover){.sg-intro-pad{display:none}}

@@ -7,12 +7,8 @@ export function loadPainting(id: string) {
   if (!pending) {
     const picture = new Image();
     pending = new Promise<HTMLImageElement>((resolve, reject) => {
-      picture.onload = () => {
-        images.set(id, picture);
-        resolve(picture);
-      };
       let failures = 0;
-      picture.onerror = () => {
+      const failed = () => {
         if (!embedded && failures < 3) {
           failures++;
           setTimeout(() => {
@@ -25,6 +21,13 @@ export function loadPainting(id: string) {
         }
         loaded.delete(id);
         reject(new Error("Không tải được tranh " + id));
+      };
+      picture.onerror = failed;
+      picture.onload = () => {
+        void picture.decode().then(() => {
+          images.set(id, picture);
+          resolve(picture);
+        }, failed);
       };
       picture.src =
         embedded?.[id] ?? new URL("art/" + id + ".webp", document.baseURI).href;

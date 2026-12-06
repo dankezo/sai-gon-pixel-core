@@ -140,6 +140,9 @@ export function openLake(
   host: HTMLElement,
   save: Save,
   callbacks: {
+    firstFrame: () => void;
+    loadFailed: (retry: () => void) => void;
+    nightMix: (dark: boolean) => void;
     persist: () => void;
     leave: () => void;
     home: () => void;
@@ -199,6 +202,7 @@ export function openLake(
     viewW = W,
     active = true,
     ready = false,
+    presented = false,
     busy = false,
     since = 0;
   let faceShift = 0,
@@ -286,6 +290,11 @@ export function openLake(
   );
   tool("Cài đặt", "I", "gear", callbacks.settings);
   tool("Tạm dừng", "P", "pause", callbacks.pause);
+  const streets = document.createElement("button");
+  streets.className="lake-street-exit";
+  streets.textContent="‹ Về phố";
+  streets.onclick=callbacks.map;
+  root.append(streets);
   const shot = document.createElement("div");
   shot.className = "lake-shot";
   shot.hidden = true;
@@ -316,14 +325,25 @@ export function openLake(
   const timeToggle = document.createElement("button");
   timeToggle.className = "lake-time";
   root.append(timeToggle);
+  let hammockReplyUntil=0, hammockReply="";
   function useHammock() {
     if (
-      requiredAtLake() ||
+      !navigable() ||
       returnEntry ||
       Math.abs(pos - hammockX) > 40 ||
       t < napUntil
     )
       return;
+    if (requiredAtLake()) {
+      const remaining = [
+        !save.photos.includes(albumKey) && !save.exportedLakePhoto && "chụp ảnh nhóm",
+        !save.jobs.includes("guitar") && "chơi đàn",
+        !save.jobs.includes("fish") && "câu cá"
+      ].filter(Boolean);
+      hammockReply = "Còn " + remaining.join(", ") + ".";
+      hammockReplyUntil = t+3.2;
+      return;
+    }
     if (step === "hammock") {
       change("sleep");
       return;
@@ -435,6 +455,7 @@ export function openLake(
   }
   function textUI() {
     root.dataset.step = step;
+    streets.hidden = !navigable();
     albumPage.hidden = step !== "framing" && step !== "complete";
     if (!albumPage.hidden && shot.parentElement !== albumPage)
       albumPage.append(shot, box);
@@ -474,7 +495,9 @@ export function openLake(
     waypoint.hidden = !navigable() || ((step === "hammock" || step === "roam") && requiredAtLake());
     const destination = step === "camera" ? "Đi tới máy ảnh" : step === "group" ? "Đến chiếu bài" : "Đi tới võng";
     waypoint.setAttribute("aria-label",destination);
-    waypoint.textContent = destination;
+    waypoint.classList.toggle("group-lens",step==="group");
+    if (step==="group") waypoint.replaceChildren(icon("camera"));
+    else waypoint.textContent=destination;
     timeToggle.hidden = true;
     shot.hidden = step !== "framing" && step !== "complete";
     shot.classList.toggle("kept", step === "complete");
@@ -508,6 +531,8 @@ export function openLake(
     action.textContent = label;
     action.hidden = step === "question";
     action.disabled = !ready;
+    box.append(action);
+    box.querySelector(".lake-end-actions")?.remove();
     extra.replaceChildren();
     if (step === "question") {
       for (const answer of ["Quá oke!", "Cũng được đấy chứ..."] as const) {
@@ -534,7 +559,11 @@ export function openLake(
       const home = document.createElement("button");
       home.textContent = "Về trang chủ";
       home.onclick = callbacks.home;
-      extra.append(link, repo, home);
+      extra.append(link, repo);
+      const exits=document.createElement("div");
+      exits.className="lake-end-actions";
+      exits.append(action,home);
+      box.append(exits);
     }
     if (step === "certificate") {
       const strip = document.createElement("div");
@@ -748,7 +777,7 @@ export function openLake(
       if (
         e.code === "KeyE" &&
         !e.repeat &&
-        ["hammock", "roam"].includes(step) &&
+        navigable() &&
         Math.abs(pos - hammockX) <= 40
       ) {
         e.preventDefault();
@@ -778,7 +807,7 @@ export function openLake(
         if (
           step === "question" ||
           (e.target as HTMLElement)?.closest(
-            ".lake-toolbar,.lake-shot,.lake-extra a",
+            ".lake-toolbar,.lake-shot,.lake-extra a,.lake-street-exit,.lake-end-actions",
           ) ||
           e.target === timeToggle ||
           (e.target as HTMLElement)?.closest(".lake-station") ||
@@ -844,9 +873,17 @@ export function openLake(
     ctx.fillText(line, cx, y);
     ctx.restore();
   }
+  const streetModal = document.querySelector<HTMLDialogElement>("#modal");
+  const coarse = matchMedia("(pointer:coarse)").matches;
+  let screenW = Math.max(1,root.clientWidth), screenH = Math.max(1,root.clientHeight);
+  const viewport = new ResizeObserver(([entry]) => {
+    screenW = Math.max(1,entry.contentRect.width);
+    screenH = Math.max(1,entry.contentRect.height);
+  });
+  viewport.observe(root);
   function draw(now: number) {
     if (!active) return;
-    if (activityOpen() || document.querySelector("#modal[open]")) {
+    if (document.hidden || activityOpen() || streetModal?.open) {
       last = 0;
       frame = requestAnimationFrame(draw);
       return;
@@ -856,7 +893,7 @@ export function openLake(
     last = now;
     if (!document.hidden) t += elapsed;
     const anim = save.motion ? t : 0;
-    const aspect = root.clientWidth / Math.max(1, root.clientHeight);
+    const aspect = screenW / Math.max(1, screenH);
     viewW = Math.min(W, Math.max(170, Math.round(H * aspect)));
     const visibleH = Math.min(H, Math.round(viewW / aspect));
     if (canvas.width !== viewW || canvas.height !== visibleH) {
@@ -953,6 +990,7 @@ export function openLake(
           "complete",
         ].includes(step) ||
         (step === "roam" && roamNight);
+      callbacks.nightMix(afterSleep);
       night += ((afterSleep ? 1 : 0) - night) * Math.min(1, dt * 1.6);
       ctx.drawImage(pictures.camp, 0, 0, W, H);
       if (night > 0.001 && nightCamp) {
@@ -1084,37 +1122,23 @@ export function openLake(
         const pose = save.motion
           ? [0, 0, 1, 2, 3, 0, 0, 0][Math.floor(anim * 1.7) % 8]
           : 0;
-        const toPier = Math.min(1, (t - walkToPierAt) / 6.2);
-        if (here && fishingWalk) {
-          ctx.save();
-          ctx.translate(280,350); ctx.scale(-1,1);
-          ctx.drawImage(fishingWalk,0,0,96,95,-46,-92,92,92);
+        const progress = here ? 0 : Math.max(0,Math.min(1,(t-walkToPierAt)/6.2));
+        const casts = !here && progress === 1 && save.jobs.includes("fish");
+        if (casts) {
+          companion(5,pose,902,270,67);
+        } else if (fishingWalk) {
+          const moving = progress > 0 && progress < 1;
+          const stride = moving && save.motion ? 1 + Math.floor(t*8)%4 : 0;
+          const footX = 280 + (866-280)*progress, footY = 350-23*progress;
+          const size = Math.round(92-7*progress);
+          ctx.fillStyle = "#593e433e";
+          ctx.beginPath(); ctx.ellipse(footX,footY-2,10,2.5,0,0,Math.PI*2); ctx.fill();
+          ctx.save(); ctx.translate(Math.round(footX),Math.round(footY));
+          if (!moving) ctx.scale(-1,1);
+          ctx.drawImage(fishingWalk,stride*96,0,96,95,-size/2,-size+2,size,size);
           ctx.restore();
-        } else if (!here && toPier < 1 && fishingWalk) {
-          const x = 280 + 621 * toPier,
-            y = 350 - 77 * toPier,
-            size = Math.round(92 - 17 * toPier);
-          const stride = save.motion ? 1 + (Math.floor(t * 8) % 4) : 0;
-          ctx.drawImage(
-            fishingWalk,
-            stride * 96,
-            0,
-            96,
-            95,
-            Math.round(x - size / 2),
-            Math.round(y - size),
-            size,
-            size,
-          );
-        } else
-          companion(
-            5,
-            pose,
-            here ? 280 : 901,
-            here ? 350 : 273,
-            here ? 85 : 69,
-          );
-        if (!here && toPier >= 1) {
+        }
+        if (casts) {
           const r = (anim * 0.45) % 1;
           ctx.strokeStyle = "rgba(248,219,157," + (1 - r) * 0.48 + ")";
           ctx.beginPath();
@@ -1179,36 +1203,35 @@ export function openLake(
         waypoint.classList.toggle("at-target",near);
         if (step==="group") {
           const label = near && !returnEntry ? "Căn ảnh cả nhóm" : "Đến chiếu bài";
-          if (waypoint.textContent !== label) {
-            waypoint.textContent=label;
+          if (waypoint.getAttribute("aria-label") !== label) {
             waypoint.setAttribute("aria-label",label);
           }
         }
-        const px = (wx-cam)*root.clientWidth/viewW;
-        waypoint.style.left = Math.max(34,Math.min(root.clientWidth-34,px))+"px";
-        waypoint.style.top = Math.max(96,((step==="camera" ? 307 : step==="group" ? 275 : 225)-(H-visibleH)*.72)*root.clientHeight/visibleH)+"px";
-        waypoint.dataset.edge = px<24 ? "left" : px>root.clientWidth-24 ? "right" : "here";
+        const px = (wx-cam)*screenW/viewW;
+        waypoint.style.left = Math.max(34,Math.min(screenW-34,px))+"px";
+        waypoint.style.top = Math.max(96,((step==="camera" ? 307 : step==="group" ? 260 : 225)-(H-visibleH)*.72)*screenH/visibleH)+"px";
+        waypoint.dataset.edge = px<24 ? "left" : px>screenW-24 ? "right" : "here";
         if ((step==="roam" || step==="hammock") && near) waypoint.style.visibility = "hidden";
         else waypoint.style.visibility = "visible";
       }
       for (const station of stations) {
         if (station.pin.hidden) continue;
         station.pin.classList.toggle("at-target",Math.abs(station.x-pos)<=42);
-        const x = ((station.x - cam) * root.clientWidth) / viewW;
+        const x = ((station.x - cam) * screenW) / viewW;
         const edge =
-          x < 38 ? "left" : x > root.clientWidth - 38 ? "right" : "here";
+          x < 38 ? "left" : x > screenW - 38 ? "right" : "here";
         if (station.pin.dataset.edge !== edge) station.pin.dataset.edge = edge;
         station.pin.style.visibility = "visible";
         station.pin.style.left =
-          Math.round(Math.max(40, Math.min(root.clientWidth - 40, x))) + "px";
+          Math.round(Math.max(40, Math.min(screenW - 40, x))) + "px";
         station.pin.style.top =
           Math.round(
             edge === "here"
-              ? (((station.id === "guitar" ? 199 : 210) -
+              ? (((station.id === "guitar" ? 199 : save.jobs.includes("fish") ? 219 : 260) -
                   (H - visibleH) * 0.72) *
-                  root.clientHeight) /
+                  screenH) /
                   visibleH
-              : root.clientHeight * (station.id === "guitar" ? 0.46 : 0.56),
+              : screenH * (station.id === "guitar" ? 0.46 : 0.56),
           ) + "px";
       }
       if (step === "camera") {
@@ -1244,21 +1267,24 @@ export function openLake(
         }
         ctx.globalAlpha = 1;
       }
-      if (step === "roam" || step === "hammock") {
+      if (navigable()) {
         const atRest = Math.abs(pos - hammockX) <= 40 && !returnEntry,
           unlocked = !requiredAtLake();
-        timeToggle.hidden = !atRest || !unlocked;
-        timeToggle.disabled = !unlocked;
-        const x = ((hammockX - cam) * root.clientWidth) / viewW;
+        timeToggle.hidden = !atRest;
+        timeToggle.disabled = false;
+        const x = ((hammockX - cam) * screenW) / viewW;
         timeToggle.style.left =
-          Math.round(Math.max(48, Math.min(root.clientWidth - 48, x))) + "px";
+          Math.round(Math.max(48, Math.min(screenW - 48, x))) + "px";
         timeToggle.style.top =
           Math.round(
-            ((239 - (H - visibleH) * 0.72) / visibleH) * root.clientHeight,
+            ((239 - (H - visibleH) * 0.72) / visibleH) * screenH,
           ) + "px";
-        timeToggle.textContent =
-          (matchMedia("(pointer:coarse)").matches ? "" : "[E] ") +
-          (roamNight ? "Dậy" : "Ngủ võng");
+        const restLabel = (coarse ? "" : "[E] ") + (roamNight ? "Dậy" : unlocked ? "Ngủ võng" : "Ghé võng");
+        if(timeToggle.textContent !== restLabel){
+          timeToggle.textContent = restLabel;
+          timeToggle.setAttribute("aria-label",!unlocked ? "Ghé võng" : step==="roam" ? (roamNight ? "Xem xế chiều" : "Xem buổi tối") : "Ngủ võng");
+        }
+        if (atRest && t < hammockReplyUntil) lineAt(hammockReply, hammockX, 222);
 
         if (atRest && unlocked) {
           ctx.strokeStyle = "#ffe29a";
@@ -1342,6 +1368,7 @@ export function openLake(
         ctx.fillStyle = "rgba(8,14,24," + (1 - (t - since) / 0.8) + ")";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
+      if (!presented) { presented=true; root.classList.add("lake-ready"); callbacks.firstFrame(); }
       if (step==="framing" && save.motion && t-lastShot>.1) drawShot();
     }
     if (ready && step === "walk" && t - since >= 4.4) change("tent");
@@ -1365,7 +1392,7 @@ export function openLake(
       for (let y = 28; y < Math.min(60, c.height); y++) {
         for (let x = 0; x < c.width; x++) {
           const i = (y * c.width + x) * 4;
-          const [r, green, b] = pixels.subarray(i, i + 3);
+          const r=pixels[i], green=pixels[i+1], b=pixels[i+2];
           if (pixels[i + 3] && r > green * 1.18 && green > b * 1.9) {
             pixels[i] = green * 0.76;
             pixels[i + 1] = green * 0.88;
@@ -1406,7 +1433,7 @@ export function openLake(
           nightWalk = actorPalette(fishingWalk, true);
           nightHero = actorPalette(pictures.hero, true);
           ready = true;
-          root.classList.add("lake-ready");
+
           since = t;
           textUI();
           action.onclick = advance;
@@ -1414,6 +1441,7 @@ export function openLake(
       })
       .catch(() => {
         if (active) {
+          callbacks.loadFailed(fetchArt);
           box.hidden = false;
           box.querySelector("p")!.textContent = "Chưa tải được cảnh bờ hồ.";
           action.disabled = false;
@@ -1429,6 +1457,7 @@ export function openLake(
     active = false;
     cancelAnimationFrame(frame);
     callbacks.voices(0);
+    viewport.disconnect();
     life.abort();
     root.remove();
   };
