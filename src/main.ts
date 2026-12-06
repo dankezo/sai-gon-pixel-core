@@ -9,7 +9,7 @@ import { lookup } from "./assets";
 import { restartSave } from "./save";
 import { passport, documentaryPhoto } from "./passport";
 import { create as makeStick } from "nipplejs";
-import { muopOrbit } from "./muop";
+import { MuopDisco } from "./muop";
 import { openIntro } from "./intro";
 import { openDining } from "./dining";
 import { openLake, preloadLake } from "./lake";
@@ -249,6 +249,10 @@ function close() {
   dialog.setAttribute("aria-hidden","true");
 }
 function modal(kicker: string, title: string, body = "") {
+  if (disco) {
+    stopDisco();
+    render();
+  }
   by("stage").querySelector(".fresh-print")?.remove();
   world.calledBike = false;
   audio.motor(0, 0);
@@ -371,7 +375,15 @@ function fit() {
   }
 }
 new ResizeObserver(fit).observe(stage);
-let strokes = 0, orbitOpen = false;
+let strokes = 0;
+let disco: MuopDisco | undefined;
+function stopDisco() {
+  if (!disco) return;
+  disco.stop();
+  disco = undefined;
+  delete stage.dataset.disco;
+  audio.setMusic(save.music);
+}
 function placeMuop() {
   const granny = world.spots.find(s=>s.id === "cat");
   if (granny && save.jobs.includes("cat") && !world.spots.some(s=>s.kind==="pet"))
@@ -399,8 +411,10 @@ function enter(
   world = new World(n, save.hero, x);
   world.useMap(m.site.id, m.start, m.end, m.site.x);
   addStreetStops(world, m);
+  stopDisco();
   strokes = 0;
   placeMuop();
+  if (m.site.id === "duongsach") void loadPainting("scene-oiia").catch(() => {});
   visibleTrees = new Set(
     streetTrees[n].map((tree) => tree.x).filter((x) => world.showStreetTree(x)),
   );
@@ -1160,25 +1174,17 @@ function interact() {
   const s = world.near();
   if (!s) return;
   if (s.kind === "pet") {
+    if (disco) return;
     strokes++;
-    const line = ["Meo meo", "Ư ư…", "u ii a i uu ii a i"][strokes-1];
+    const line = ["Meo meo", "Ư ư…", "u ii a i uu ii a i"][strokes - 1];
     say(line, 1.8);
-    if (save.sound) audio.tone(460+strokes*30,.13,.022,"triangle",0,360);
-    if (strokes===3) {
-      strokes=0;
-      clearInput();
+    if (save.sound) audio.tone(460 + strokes * 30, .13, .022, "triangle", 0, 360);
+    if (strokes === 3) {
+      strokes = 0;
       audio.setMusic(false);
-      const cat = lookup("scene-props");
-      if (cat) {
-        orbitOpen = true;
-        muopOrbit(cat, save.sound && save.music, save.motion, () => {
-          orbitOpen=false;
-          audio.setMusic(save.music);
-          clearInput();
-          canvas.focus();
-        });
-      }
-      else audio.setMusic(save.music);
+      disco = new MuopDisco(s.x, performance.now(), save.sound && save.music,
+        save.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+      stage.dataset.disco = "muop";
     }
     return;
   }
@@ -1448,7 +1454,7 @@ async function photo(chosen?: Spot) {
   }
 }
 function key(code: string, down: boolean) {
-  if (dialog.open || !special.hidden || activityOpen() || orbitOpen) return;
+  if (dialog.open || !special.hidden || activityOpen()) return;
   if (down && !["ride", "interact"].includes(code)) world.calledBike = false;
   if (down) {
     if (!held.has(code)) {
@@ -1485,7 +1491,7 @@ const codes: Record<string, string> = {
   ShiftRight: "sprint",
 };
 addEventListener("keydown", (e) => {
-  if (activityOpen() || orbitOpen) return;
+  if (activityOpen()) return;
   if (
     dialog.open &&
     panel.dataset.page === "Tạm dừng" &&
@@ -1513,6 +1519,7 @@ addEventListener("keyup", (e) => held.delete(codes[e.code]));
 addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    stopDisco();
     audio.motor(0, 0);
     audio.crowd(0);
     audio.nightlife(0);
@@ -1781,6 +1788,7 @@ function render() {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  if (disco) disco.draw(ctx, canvas.width, canvas.height, ground, cam, lookup("scene-oiia"));
   world.drawWarnings(
     ctx,
     canvas.width,
@@ -1818,7 +1826,7 @@ function hint(near: Spot | undefined) {
       focus = item;
     }
   }
-  if (!focus || world.hearts <= 0 || world.rideLeft) {
+  if (!focus || (disco && focus.kind === "pet") || world.hearts <= 0 || world.rideLeft) {
     contextButton.hidden = true;
     lastNear = "";
     return;
@@ -1903,11 +1911,7 @@ let stride = 0,
   stepNumber = 0;
 function frame(ts: number) {
   if (strokes && (world.near()?.kind !== "pet" || world.rideLeft || !special.hidden || dialog.open || activityOpen())) strokes=0;
-  if (orbitOpen) {
-    last=0;
-    requestAnimationFrame(frame);
-    return;
-  }
+  if (disco && (disco.finished(ts) || !special.hidden || dialog.open || activityOpen() || document.hidden)) stopDisco();
   const delta = last ? Math.max(0, Math.min((ts - last) / 1000, 0.08)) : 0;
   last = ts;
   if (

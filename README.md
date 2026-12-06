@@ -31,3 +31,5 @@ npm run dev
 ## Tác giả và giấy phép
 
 Mã nguồn trò chơi do dự án sở hữu được phát hành theo [MIT](LICENSE). Ảnh tư liệu, nhạc, bản thu, âm thanh và phông chữ có điều kiện sử dụng riêng. Từng ảnh thật trong sổ đều có liên kết đến tác giả và giấy phép. [Nguồn ảnh tư liệu](src/place-photos.json) · [Nhạc](public/music/credits.txt) · [Hiệu ứng âm thanh](public/sfx/CREDITS.txt) · [Phông VT323](public/VT323-OFL.txt).
+
+Mèo xoay ở Đường Sách dùng mô hình **Oiiaioooooiai Cat** của Zhuier theo CC BY 4.0. Trò chơi dùng bản đóng gói của Aurora Viewer và kết xuất lại thành 24 khung hình trong suốt. [Mô hình gốc](https://sketchfab.com/3d-models/oiiaioooooiai-cat-30d27bf7fb224849b76e208a6eccdb36) · [Bản đóng gói](https://github.com/Aurora-Viewer/Aurora-Viewer/blob/abf39102c2ddf48925774d7a4748ccb6aca429ee/assets/models/spinning-cat.glb) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/).
