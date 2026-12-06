@@ -45,6 +45,13 @@ def check(browser,url):
     pg.get_by_role('button',name='Chụp ảnh',exact=True).click();pg.wait_for_function("window.__flash")
     seals=[m['id'] for m in maps if m['kind']=='stamp']
     continue_save(pg,url,stamps=seals,finished=True,lakeStep="complete",atLake=False)
+    pg.evaluate("""() => {
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function() {
+            if (this.src.endsWith('/music/gio-ngang-bo-cat.mp3')) window.qaLakePiano = this;
+            return play.call(this);
+        };
+    }""")
     pg.keyboard.press("m");pg.get_by_role('button',name='Bờ hồ lúc xế chiều').click()
     pg.get_by_role('button',name='Xem buổi tối').click()
     assert pg.locator('.lake-stage').get_attribute('data-step')=='roam'
@@ -52,7 +59,9 @@ def check(browser,url):
     pg.get_by_role('button',name='Bản đồ',exact=True).last.click()
     pg.get_by_role('button',name='Bờ hồ lúc xế chiều').click()
     assert pg.get_by_role('button',name='Xem buổi tối').is_visible()
-    audio_loaded=pg.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('gio-ngang-bo-cat'))")
+    pg.wait_for_function("window.qaLakePiano?.currentTime > .2 && !qaLakePiano.paused",
+                         timeout=20000)
+    audio_loaded=pg.evaluate("qaLakePiano.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA")
     assert audio_loaded
     assert not errors,errors
     pg.close()
