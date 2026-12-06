@@ -56,13 +56,15 @@ test("Thùng đặc chặn từ bên, có thể nhảy lên thùng rồi nhảy 
   for (let t = 0; t < 45; t++)
     w.step(dt, { dir: 1, jump: true, pressed: t === 0 });
   assert.equal(w.y, -54);
-  assert.equal(w.near()?.kind, "secret");
+  assert.ok(
+    w.platforms.some((p) => p.y === w.y && w.x >= p.left && w.x <= p.right),
+  );
 });
 test("Bưu thiếp mái hiên đòi đứng được trên mái", () => {
   const w = new World(0, "Dũng", 779);
   for (let t = 0; t < 50; t++) {
     w.step(dt, { dir: 0, jump: true, pressed: t === 0 });
-    assert.notEqual(w.near()?.kind, "secret");
+    assert.equal(w.takePickups().length, 0);
   }
 });
 test("Lệnh nhảy sau mép bậc và ngay trước khi đáp đều được tiếp nhận", () => {
@@ -129,13 +131,16 @@ test("Xe chạy đúng 20 giây và dùng cùng mốc hồi xăng sau khi đổi
 });
 test("Nhặt máy ảnh trên bậc, chụp lại ở cùng bậc không cấp máy lần hai", () => {
   const w = new World(0, "Trang", 400);
-  assert.equal(w.takeCamera(), false);
+  assert.equal(w.takePickups().length, 0);
   for (let i = 0; i < 60; i++)
     w.step(dt, { ...idle, pressed: i === 0, jump: true });
   assert.equal(w.y, -13);
-  assert.equal(w.takeCamera(), true);
+  assert.deepEqual(
+    w.takePickups().map((s) => s.kind),
+    ["camera"],
+  );
   assert.equal(w.hasCamera, true);
-  assert.equal(w.takeCamera(), false);
+  assert.equal(w.takePickups().length, 0);
 });
 test("Chó cắn dưới đất, bậc cao an toàn, xe Cúp đẩy chó ra khỏi lối", () => {
   const ground = new World(3, "Dũng", 1114);
@@ -252,4 +257,34 @@ test("Đi xuyên năm chương bằng điều khiển thật, chạm được m�
       "Chương " + (c + 1),
     );
   }
+});
+
+test("Đi bộ qua hai đầu cầu, đế giày theo bậc lên xuống", () => {
+  for (const ch of [2, 4]) {
+    const w = new World(ch, "Trang", 867);
+    let onDeck = false;
+    for (let i = 0; i < 160 && w.x < 1096; i++) {
+      w.step(dt, { ...idle, dir: 1 });
+      if (w.x >= 954 && w.x <= 988) {
+        assert.equal(w.y, ch === 2 ? -19 : -18);
+        onDeck = true;
+      }
+    }
+    assert.ok(onDeck);
+    assert.ok(w.x > 1090);
+  }
+});
+test("Bưu thiếp vào túi ngay khi chạm và không cấp lại", () => {
+  const w = new World(1, "Trang");
+  const item = w.spots.find((s) => s.kind === "secret")!;
+  w.x = item.x;
+  w.y = item.y;
+  w.step(dt, idle);
+  assert.deepEqual(
+    w.takePickups().map((s) => s.id),
+    [item.id],
+  );
+  w.step(dt, idle);
+  assert.deepEqual(w.takePickups(), []);
+  assert.equal(w.near(), undefined);
 });

@@ -199,6 +199,7 @@ new ResizeObserver(fit).observe(stage);
 function enter(n: number, x = 116) {
   world = new World(n, save.hero, x);
   world.hasCamera = save.camera;
+  world.collectedSecrets = new Set(save.secrets);
   world.rideLeft = save.rideLeft;
   world.fuelReadyAt = save.fuelReadyAt;
   world.outfit = Number(save.outfit);
@@ -495,15 +496,6 @@ function interact() {
   if (dialog.open) return;
   const s = world.near();
   if (!s) return;
-  if (s.kind === "camera") {
-    if (world.takeCamera()) {
-      awardChallenge(0);
-      saveNow();
-      sync();
-      say("Đã nhặt máy ảnh · Mở máy bằng P hoặc nút máy ảnh.", 4);
-    }
-    return;
-  }
   if (s.kind === "ride") {
     if (world.ride()) {
       saveNow();
@@ -810,6 +802,7 @@ function render() {
     world.chapter,
     save.motion ? t : 0,
   );
+  world.drawWarnings(ctx, canvas.width, cam, ground, save.motion);
 }
 function hint(s: Spot | undefined) {
   const id = s?.id ?? "";
@@ -838,6 +831,18 @@ function frame(ts: number) {
         });
         pressed = false;
         accum -= 1 / 60;
+      }
+      for (const item of world.takePickups()) {
+        if (item.kind === "camera") {
+          awardChallenge(0);
+          say("Đã nhặt máy ảnh · Bấm P hoặc chạm máy ảnh để chụp.", 4);
+        } else {
+          if (!save.secrets.includes(item.id)) save.secrets.push(item.id);
+          say("Đã cất bưu thiếp · " + item.name);
+        }
+        if (save.sound) audio.stamp();
+        saveNow();
+        sync();
       }
       for (const event of world.takeEvents()) {
         if (event === "lostBag") {

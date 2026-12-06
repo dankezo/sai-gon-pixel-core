@@ -39,14 +39,19 @@ def drive(page, target):
                 const forward=w.platforms.some(p=>p.y<w.y-2 && p.left-w.x>=-2 && p.left-w.x<24);
                 const stuck=w.platforms.some(p=>p.style==="crate" && w.y>p.y &&
                     Math.abs(w.x-(dir>0?p.left-3:p.right+3))<4);
+                const crate=w.platforms.filter(p=>p.style==="crate" && p.left<target.x).at(-1);
+                const fromCrate=crate ? w.x-crate.left : 0;
                 const lead=w.rideLeft>0?18:0;
-                const lift=ledge && dir>0 &&
-                    ((w.y===0 && dx>=120+lead && dx<=142+lead) || (w.y===-23 && dx>=59 && dx<=80));
+                const lift=ledge && dir>0 && crate && (
+                    (w.y===0 && fromCrate>=-43-lead && fromCrate<=-21-lead) ||
+                    (w.y===crate.y && fromCrate>=19 && fromCrate<=40) ||
+                    (w.y===target.y+7 && fromCrate>=64 && fromCrate<=85));
+                const picked=target.kind==="camera"?w.hasCamera:ledge?w.collectedSecrets.has(target.id):false;
                 const dog=w.dogActive && Math.abs(w.x-w.dogX)<32 && !w.rideLeft;
                 const gap=(w.chapter===2||w.chapter===4) && dir>0 && w.x>928 && w.x<954;
                 return {chapter:w.chapter,x:w.x,y:w.y,ground:w.grounded,dir,dx,near:near?.id,
                         struggle:w.struggle?.next,done:target.kind==="position" ? Math.abs(dx)<5 :
-                            target.kind!=="edge" && near?.id===target.id && (!high || Math.abs(w.y-target.y)<3),
+                            picked || target.kind!=="edge" && near?.id===target.id && (!high || Math.abs(w.y-target.y)<3),
                         jump:w.grounded && (stuck||lift||dog||gap||(forward && !ledge)),resets:w.resets};
             }""",target)
             if snapshot["chapter"]!=chapter:
@@ -87,7 +92,8 @@ def play(page):
             print(chapter+1,spot["id"],report[spot["id"]],flush=True)
             if spot["kind"] in ("stamp","bonus"):
                 native_frame(page,f"site-{spot['id']}")
-            page.keyboard.press("e")
+            if spot["kind"] not in ("secret","camera"):
+                page.keyboard.press("e")
             if spot["kind"]=="food":
                 index=int(spot["id"].split("-")[-1])
                 page.get_by_role("button",name=DISHES[chapter*2+index],exact=True).click()

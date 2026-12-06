@@ -194,10 +194,8 @@ def pick_up_camera(page):
         page.keyboard.up("Space")
         page.keyboard.up("ArrowRight")
     page.wait_for_function("window.__sg.world.grounded && window.__sg.world.y<0")
-    assert page.evaluate("window.__sg.world.near()?.kind") == "camera", state(page)
-    page.keyboard.press("e")
     page.wait_for_function("window.__sg.save.camera===true")
-    dismiss(page)
+    assert not page.locator("dialog").evaluate("el=>el.open")
 
 
 def dismiss(page):

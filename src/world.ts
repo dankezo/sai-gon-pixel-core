@@ -25,6 +25,7 @@ type Platform = {
     | "deck"
     | "bench"
     | "stage"
+    | "approach"
     | "bridge"
     | "shelf"
     | "dock";
@@ -1304,6 +1305,8 @@ export class World {
   rideLeft = 0;
   fuelReadyAt = 0;
   hasCamera = false;
+  collectedSecrets = new Set<string>();
+  private pickups: Spot[] = [];
   stamped: readonly string[] = [];
   struggle: { progress: number; next: number; elapsed: number } | null = null;
   private events: StreetEvent[] = [];
@@ -1342,7 +1345,7 @@ export class World {
     this.x = this.checkpointX;
     this.visitedCheckpoints.add(this.checkpointX);
     const c = this.chapter;
-    this.dogHome = [1304, 893, 1102, 1114, 1741][c];
+    this.dogHome = [1304, 893, 1123, 1114, 1741][c];
     this.dogX = this.dogHome;
     this.thiefHome = c === 3 ? 1260 : c === 1 ? 1580 : Infinity;
     sites[c].forEach(([id, name, note, kind], i) =>
@@ -1368,19 +1371,32 @@ export class World {
     [680, this.length - 825].forEach((start, i) => {
       const left = start + (i ? 9 : 0),
         top = -54;
-      this.platforms.push(
-        { left, right: left + 32, y: -23, style: "crate" },
-        {
+      const split = i === 1 && c > 0;
+      const gap = [0, 14, 19, 23, 26][c];
+      const prizeX = left + (split ? 126 : 99);
+      this.platforms.push({ left, right: left + 32, y: -23, style: "crate" });
+      if (split) {
+        this.platforms.push(
+          { left: left + 48, right: left + 86, y: top + 7, style: "awning" },
+          { left: left + 86 + gap, right: left + 147, y: top, style: "deck" },
+        );
+      } else {
+        this.platforms.push({
           left: left + 48,
           right: left + 140,
           y: top,
           style: i ? "deck" : "awning",
-        },
-        { left: left + 158, right: left + 186, y: -28, style: "crate" },
-      );
+        });
+      }
+      this.platforms.push({
+        left: left + 158,
+        right: left + 186,
+        y: -28,
+        style: "crate",
+      });
       this.spots.push({
         id: "secret-" + c + "-" + i,
-        x: left + 99,
+        x: prizeX,
         y: top,
         name: hiddenNames[c][i],
         note: hiddenNotes[c][i],
@@ -1435,6 +1451,17 @@ export class World {
       ],
     ];
     this.platforms.push(...sidePaths[c]);
+    for (const span of sidePaths[c].filter((p) => p.style === "bridge")) {
+      for (let step = 1; step <= 3; step++) {
+        const y = Math.round((span.y * step) / 4);
+        const l = span.left - (4 - step) * 9,
+          r = span.right + (3 - step) * 9;
+        this.platforms.push(
+          { left: l, right: l + 9, y, style: "approach" },
+          { left: r, right: r + 9, y, style: "approach" },
+        );
+      }
+    }
     if (c === 2 || c === 4) this.gap = { left: 954, right: 988 };
     this.dogLeft = Math.max(16, this.dogHome - 155);
     this.dogRight = Math.min(this.length - 18, this.dogHome + 155);
@@ -1443,6 +1470,7 @@ export class World {
         p.style === "crate" ||
         p.style === "shelf" ||
         p.style === "bridge" ||
+        p.style === "approach" ||
         p.style === "stage" ||
         p.style === "dock",
     );
@@ -1460,7 +1488,7 @@ export class World {
     for (const s of this.spots) {
       const dx = Math.abs(this.x - s.x),
         dy = Math.abs(this.y - s.y);
-      if (s.kind === "camera" && this.hasCamera) continue;
+      if (s.kind === "camera" || s.kind === "secret") continue;
       if (s.y < 0 && (!this.grounded || dy > 3)) continue;
       if (dx <= 33 && dy <= 24 && dx + dy < min) {
         best = s;
@@ -1469,10 +1497,29 @@ export class World {
     }
     return best;
   }
-  takeCamera() {
-    if (this.near()?.kind !== "camera") return false;
-    this.hasCamera = true;
-    return true;
+  private collectOnContact() {
+    for (const spot of this.spots) {
+      if (spot.kind !== "camera" && spot.kind !== "secret") continue;
+      if (
+        spot.kind === "camera"
+          ? this.hasCamera
+          : this.collectedSecrets.has(spot.id)
+      )
+        continue;
+      // Contact above the shelf counts on the way up or down. Walking underneath does not.
+      if (
+        Math.abs(this.x - spot.x) > 12 ||
+        this.y > spot.y + 1 ||
+        this.y < spot.y - 18
+      )
+        continue;
+      if (spot.kind === "camera") this.hasCamera = true;
+      else this.collectedSecrets.add(spot.id);
+      this.pickups.push(spot);
+    }
+  }
+  takePickups() {
+    return this.pickups.splice(0);
   }
   fuelWait(now = Date.now()) {
     return Math.max(0, Math.ceil((this.fuelReadyAt - now) / 1000));
@@ -1508,7 +1555,7 @@ export class World {
       phase,
       pass,
       car: pass % 3 === 2,
-      position: this.crossing - 52 + (phase - 1.5) * 65,
+      position: this.crossing - 52 + Math.max(0, phase - 1.5) * 65,
     };
   }
   private respawn(now: number) {
@@ -1659,6 +1706,7 @@ export class World {
       this.vy = -78;
     this.jumpHeld = input.jump;
     const prevY = this.y;
+    const walking = this.grounded;
     this.vy = Math.min(480, this.vy + (this.vy < 0 ? 675 : 1080) * delta);
     this.y += this.vy * delta;
     this.grounded = false;
@@ -1668,7 +1716,11 @@ export class World {
         if (
           this.x + 3 >= p.left &&
           this.x - 3 <= p.right &&
-          prevY <= p.y + 0.01 &&
+          prevY <=
+            p.y +
+              (walking && (p.style === "approach" || p.style === "bridge")
+                ? 5
+                : 0.01) &&
           this.y >= p.y
         )
           floor = Math.min(floor, p.y);
@@ -1698,6 +1750,7 @@ export class World {
         this.visitedCheckpoints.add(s.x);
       }
     }
+    this.collectOnContact();
     const vehicle = this.vehicle();
     if (this.y > 78) {
       this.respawn(now);
@@ -1721,6 +1774,40 @@ export class World {
       }
     }
     this.streetEncounters(delta, now);
+  }
+  drawWarnings(
+    ctx: Ctx,
+    width: number,
+    camera: number,
+    ground: number,
+    motion: boolean,
+  ) {
+    const badge = (worldX: number, above: number) => {
+      const x = Math.round(worldX) - Math.round(camera);
+      if (x < -9 || x > width + 9) return;
+      const y =
+        ground - above - (motion ? Math.round(Math.sin(this.elapsed * 5)) : 0);
+      for (let row = 0; row < 11; row++) {
+        const half = Math.floor((row + 1) / 2);
+        rect(ctx, x - half - 1, y + row, half * 2 + 3, 1, "#32243a");
+        if (row > 0 && row < 10)
+          rect(ctx, x - half, y + row, 2 * half + 1, 1, "#ffcf45");
+      }
+      rect(ctx, x, y + 3, 1, 4, "#392236");
+      rect(ctx, x, y + 8, 1, 1, "#392236");
+    };
+    if (!this.dogRest && Math.abs(this.x - this.dogX) < 175)
+      badge(this.dogX, 42);
+    if (!this.thiefSpent && Math.abs(this.x - this.thiefHome) < 150)
+      badge(this.thiefHome, 53);
+    const traffic = this.vehicle();
+    if (
+      this.chapter > 0 &&
+      traffic.pass !== this.rammedPass &&
+      traffic.phase >= 0.78 &&
+      traffic.phase <= 3.1
+    )
+      badge(traffic.position, traffic.car ? 42 : 57);
   }
   draw(
     ctx: Ctx,
@@ -1889,6 +1976,10 @@ export class World {
           }
         for (let j = 8; j < pw - 8; j += 9)
           rect(ctx, p.left + j, p.y + 5 + (j % 3) * 5, 3, 1, "#c5996c");
+      } else if (p.style === "approach") {
+        rect(ctx, p.left, p.y, pw, -p.y, "#75685f");
+        rect(ctx, p.left, p.y, pw, 2, "#e7c28e");
+        rect(ctx, p.left, p.y + 2, 1, -p.y - 2, "#9a8776");
       } else if (
         p.style === "bridge" ||
         p.style === "bench" ||
@@ -1946,7 +2037,7 @@ export class World {
       }
     }
     const vehicle = this.vehicle();
-    if (this.chapter > 0 && visible(this.crossing, 76)) {
+    if (this.chapter > 0 && visible(this.crossing, 110)) {
       for (let i = 0; i < 8; i++)
         rect(ctx, this.crossing - 44 + i * 12, 2, 6, 3, "#c2bca5");
       rect(ctx, this.crossing - 48, -23, 2, 23, "#4f5961");
@@ -1960,7 +2051,7 @@ export class World {
         vehicle.phase < 3.1 ? "#ffc96e" : "#89c49b",
       );
       if (
-        vehicle.phase >= 1.5 &&
+        vehicle.phase >= 0.78 &&
         vehicle.phase <= 3.1 &&
         vehicle.pass !== this.rammedPass
       ) {
@@ -2040,6 +2131,7 @@ export class World {
         continue;
       }
       if (s.kind === "secret") {
+        if (this.collectedSecrets.has(s.id)) continue;
         groundShadow(ctx, s.x, s.y, 12, 2, this.chapter, 8);
         const y = s.y - 16 + Math.round(Math.sin(time * 3) * 2);
         rect(ctx, s.x - 6, y, 12, 8, INK);
@@ -2143,10 +2235,6 @@ export class World {
       ]);
       rect(ctx, -4, -17, 6, 1, "#977a74");
       rect(ctx, -3, -14, 5, 1, "#977a74");
-      if (this.thiefAlert > 0 && !this.struggle) {
-        rect(ctx, 4, -40, 2, 5, "#ffe2a2");
-        rect(ctx, 4, -33, 2, 2, "#ffe2a2");
-      }
       ctx.restore();
       ctx.restore();
     }

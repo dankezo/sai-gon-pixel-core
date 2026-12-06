@@ -174,6 +174,134 @@ function river(
     c.fillRect(x, y + ((i * 13) % 35), 2 + (i % 9), 1);
   }
 }
+// Both approaches share the facade's projection. The deck enters a masonry
+// abutment, then descends into the continuous quay road on each bank.
+function channelUnderSpan(
+  c: Context,
+  x: number,
+  w: number,
+  h: number,
+  water: number,
+  id: string,
+  t: number,
+) {
+  const depth = Math.max(9, Math.round(h * (id === "bason" ? 0.21 : 0.4)));
+  const far = water - depth;
+  c.fillStyle = id === "bason" ? "#4c506e" : "#ab8597";
+  c.fillRect(x, far, w, depth);
+  c.fillStyle = id === "bason" ? "#a9a2a0" : "#ebc5ab";
+  c.fillRect(x, far, w, 1);
+  for (let i = 0; i < Math.ceil(w / 3); i++) {
+    const y = 1 + ((i * 13) % (depth - 1));
+    const offset = Math.round(Math.sin(t * 1.5 + y) * 2);
+    c.fillStyle = i % 3 ? "#e0bfd155" : "#b1cfd75c";
+    c.fillRect(x + ((i * 67 + offset + w) % w), far + y, 2 + (i % 7), 1);
+  }
+}
+function bridgeBanks(
+  c: Context,
+  id: string,
+  left: number,
+  width: number,
+  height: number,
+  water: number,
+  viewport: number,
+) {
+  const steel = id === "caumong";
+  const top = water - height;
+  const stone = steel
+    ? ["#ab8879", "#6d6267", "#574f5a", "#d5ac8b"]
+    : ["#676079", "#45465d", "#36364e", "#a29899"];
+  for (const side of [-1, 1]) {
+    const end = side < 0 ? left : left + width;
+    const deck =
+      top + Math.round(height * (steel ? 0.73 : side < 0 ? 0.807 : 0.858));
+    const rise = water - deck;
+    const run = Math.max(34, rise * 4);
+    const roadEnd = end + side * run;
+    const outer = side < 0 ? 0 : viewport;
+    if ((side < 0 && end < -4) || (side > 0 && end > viewport + 4)) continue;
+    c.fillStyle = stone[1];
+    const first = Math.min(outer, roadEnd),
+      last = Math.max(outer, roadEnd);
+    if ((side < 0 && roadEnd > 0) || (side > 0 && roadEnd < viewport)) {
+      c.fillRect(first, water - 3, last - first, 3);
+      c.fillStyle = stone[3];
+      c.fillRect(first, water - 4, last - first, 1);
+    }
+    // Stepped retaining wall, coping, handrail and small mooring lamps.
+    for (let d = -3; d <= run; d++) {
+      const x = end + side * d;
+      if (x < 0 || x >= viewport) continue;
+      const y = deck + Math.round((Math.max(0, d) / run) * (rise - 4));
+      c.fillStyle = stone[1];
+      c.fillRect(x, y, 1, water - y);
+      for (let row = y + 4; row < water; row += 4) {
+        c.fillStyle = stone[2];
+        c.fillRect(x, row, 1, 1);
+        if ((d + Math.floor(row / 4) * 5) % 11 === 0)
+          c.fillRect(x, row - 3, 1, 3);
+      }
+      c.fillStyle = stone[0];
+      c.fillRect(x, y, 1, 2);
+      c.fillStyle = stone[3];
+      c.fillRect(x, y - 1, 1, 1);
+      c.fillStyle = steel ? "#477378" : "#73758a";
+      c.fillRect(x, y - 4, 1, 1);
+      if (d % 9 === 0) c.fillRect(x, y - 4, 1, 4);
+      if (d > 0 && d % 31 === 0) {
+        c.fillRect(x, y - 10, 1, 10);
+        c.fillStyle = "#ffd68c";
+        c.fillRect(x - 1, y - 11, 3, 2);
+      }
+    }
+    c.fillStyle = stone[2];
+    c.fillRect(end - 3, deck + 1, 7, water - deck);
+    c.fillStyle = stone[0];
+    c.fillRect(end - 4, deck, 9, 3);
+    c.fillStyle = stone[3];
+    c.fillRect(end - 4, deck, 9, 1);
+  }
+}
+function quayFootings(
+  c: Context,
+  id: string,
+  x: number,
+  width: number,
+  h: number,
+  water: number,
+) {
+  const historic = id === "caumong";
+  const top = water - h;
+  for (const side of [-1, 1]) {
+    const end = side < 0 ? x : x + width;
+    const deck =
+      top + Math.round(h * (historic ? 0.73 : side < 0 ? 0.807 : 0.858));
+    c.save();
+    c.translate(end, water);
+    c.scale(side, 1);
+    // The cap carries the end girder. Its footing projects into the channel.
+    c.fillStyle = historic ? "#715f63" : "#47465c";
+    c.beginPath();
+    c.moveTo(-4, deck - water + 3);
+    c.lineTo(11, deck - water + 5);
+    c.lineTo(23, 4);
+    c.lineTo(16, 10);
+    c.lineTo(-6, 7);
+    c.closePath();
+    c.fill();
+    c.fillStyle = historic ? "#ab8b75" : "#706b80";
+    for (let row = deck - water + 5; row <= 4; row += 4)
+      c.fillRect(-4, row, 11, 1);
+    c.fillStyle = historic ? "#d4af86" : "#9391a2";
+    c.fillRect(-6, deck - water + 1, 18, 3);
+    c.fillStyle = historic ? "#aa8a79" : "#696478";
+    c.fillRect(-7, 6, 24, 2);
+    c.fillStyle = historic ? "#f5bd9e" : "#b7b3c7";
+    c.fillRect(-8, 9, 19, 1);
+    c.restore();
+  }
+}
 export function drawScene(
   c: Context,
   w: number,
@@ -241,6 +369,10 @@ export function drawScene(
     c.drawImage(house, x, bank - height, 98, height);
   }
   for (const s of sites) {
+    if (s.id === "bason" || s.id === "caumong") {
+      channelUnderSpan(c, s.left, s.width, s.height, bank, s.id, t);
+      bridgeBanks(c, s.id, s.left, s.width, s.height, bank, w);
+    }
     if (s.left > w || s.left + s.width < 0) continue;
     const exposure =
       lightAt(s.center + cam, ch, t) *
@@ -257,7 +389,13 @@ export function drawScene(
       exposure,
     );
   }
-  if (quay) river(c, w, bank, cam, t, ch);
+  if (quay) {
+    river(c, w, bank, cam, t, ch);
+    for (const s of sites) {
+      if (s.id === "bason" || s.id === "caumong")
+        quayFootings(c, s.id, s.left, s.width, s.height, bank);
+    }
+  }
   const haze = c.createLinearGradient(0, base - 110, 0, base);
   haze.addColorStop(0, ch === 2 ? "#131c4000" : "#fff0bd00");
   haze.addColorStop(
