@@ -1,5 +1,10 @@
+import blueprints from "./scene-planes.json";
+import { castTreeShadows, streetCanopy } from "./canopy";
+export { shadeEntities, lightAt } from "./canopy";
 type Spot = { x: number; id: string };
 type Context = CanvasRenderingContext2D;
+type Plan = { width: number; height: number; planes: Record<string, number[]> };
+const planes: Record<string, Plan> = blueprints;
 const loaded = new Map<string, Promise<HTMLImageElement>>();
 const images = new Map<string, HTMLImageElement>();
 const embedded = (window as Window & { saigonArt?: Record<string, string> })
@@ -39,8 +44,45 @@ function anchors(ch: number, spots: Spot[]) {
 const previousImages = new WeakMap<Context, HTMLImageElement>();
 const retries = new Map<string, number>();
 function requestPainting(id: string) {
+  if (images.has(id)) return;
   if ((retries.get(id) ?? 0) > performance.now()) return;
   void loadPainting(id).catch(() => retries.set(id, performance.now() + 3500));
+}
+function lookup(id: string) {
+  const picture = images.get(id);
+  if (!picture) requestPainting(id);
+  return picture;
+}
+function requestScene(id: string) {
+  const plan = planes[id];
+  if (!plan) {
+    requestPainting(id);
+    return;
+  }
+  requestPainting(id + "-far");
+  for (const name of Object.keys(plan.planes)) requestPainting(id + "-" + name);
+}
+function layer(
+  c: Context,
+  id: string,
+  key: string,
+  x: number,
+  y: number,
+  scale: number,
+  dx = 0,
+  dy = 0,
+) {
+  const bounds = planes[id]?.planes[key];
+  if (!bounds) return;
+  const im = images.get(id + "-" + key);
+  if (!im) return;
+  c.drawImage(
+    im,
+    Math.round(x + bounds[0] * scale + dx),
+    Math.round(y + bounds[1] * scale + dy),
+    Math.ceil(bounds[2] * scale),
+    Math.ceil(bounds[3] * scale),
+  );
 }
 function drawPlate(
   c: Context,
@@ -69,7 +111,44 @@ function drawPlate(
       Math.min(0, (h - height) * 0.62 + (ground - baseline) * 0.32),
     ),
   );
-  c.drawImage(p, x, y, width, height);
+  const plan = planes[id];
+  const ready =
+    plan && Object.keys(plan.planes).every((key) => images.has(id + "-" + key));
+  const far = ready ? images.get(id + "-far") : undefined;
+  c.drawImage(far ?? p, x, y, width, height);
+  const drift =
+    Math.max(-8, Math.min(8, (anchor - cam - w * 0.37) * 0.07)) * scale;
+  if (far) {
+    layer(c, id, "palace", x, y, scale, drift * 0.4);
+    const flag = plan.planes.flag;
+    if (flag) {
+      const cloth = images.get(id + "-flag")!;
+      for (let u = 0; u < flag[2]; u += 2) {
+        const sw = Math.min(2, flag[2] - u);
+        const dy = time
+          ? ((Math.sin(time * 5.6 - u * 0.16) * u) / flag[2]) * 1.9
+          : 0;
+        const a = Math.round(x + (flag[0] + u) * scale + drift * 0.4);
+        const b = Math.round(x + (flag[0] + u + sw) * scale + drift * 0.4);
+        if (b > a)
+          c.drawImage(
+            cloth,
+            u,
+            0,
+            sw,
+            cloth.height,
+            a,
+            Math.round(y + flag[1] * scale + dy),
+            b - a,
+            Math.ceil(flag[3] * scale),
+          );
+      }
+    }
+    layer(c, id, "walk", x, y, scale, drift * 0.9);
+    const wind = time ? Math.sin(time * 0.82 + anchor * 0.018) * 0.8 : 0;
+    layer(c, id, "left", x, y, scale, drift + wind);
+    layer(c, id, "right", x, y, scale, drift - wind * 0.68);
+  }
   if (!time) return;
   if (["bitexco", "bason", "landmark81", "caumong", "nharong"].includes(id)) {
     // Refract only narrow water strips between the far bank and the quay.
@@ -132,6 +211,7 @@ export function drawScene(
   const current = stops[index];
   if (!current) return;
   requestPainting(current.id);
+  requestScene(current.id);
   const base = images.get(current.id);
   if (base) previousImages.set(c, base);
   const lastImage = previousImages.get(c);
@@ -154,7 +234,10 @@ export function drawScene(
   for (const next of [stops[index - 1], stops[index + 1]]) {
     if (!next) continue;
     const boundary = (current.x + next.x) / 2;
-    if (Math.abs(focus - boundary) < 230) requestPainting(next.id);
+    if (Math.abs(focus - boundary) < 230) {
+      requestPainting(next.id);
+      requestScene(next.id);
+    }
     const amount = Math.max(0, 1 - Math.abs(focus - boundary) / 48) * 0.5;
     const other = images.get(next.id);
     if (amount && other && base) {
@@ -164,6 +247,19 @@ export function drawScene(
       c.restore();
     }
   }
+  castTreeShadows(c, lookup, w, cam, ground, ch);
+}
+export function drawForeground(
+  c: Context,
+  w: number,
+  _h: number,
+  cam: number,
+  ground: number,
+  ch: number,
+  time: number,
+  playerX: number,
+) {
+  streetCanopy(c, lookup, w, cam, ground, ch, time, playerX);
 }
 export function drawAir(
   c: Context,

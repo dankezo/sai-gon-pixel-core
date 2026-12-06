@@ -76,7 +76,7 @@ a:focus-visible {
 }
 .location h1 {
   font:
-    600 clamp(16px, 1.4vw, 21px)/1.25 Georgia,
+    600 clamp(16px, 1.4vw, 21px) / 1.25 Georgia,
     serif;
   margin: 5px 0;
 }
@@ -156,7 +156,8 @@ kbd {
   max-width: 90%;
 }
 #toast {
-  bottom: 15%;
+  top: max(85px, calc(env(safe-area-inset-top) + 76px));
+  width: max-content;
   color: #fbefd5;
   background: #203936dc;
   pointer-events: none;
@@ -382,4 +383,218 @@ dialog p {
 .setting input {
   width: 22px;
   height: 22px;
+}
+
+/* The brass badge, paper stock and darkroom controls share the street palette. */
+#chapter-seal {
+  grid-column: 1;
+  grid-row: 1/4;
+  display: grid;
+  place-items: center;
+  margin: 1px 10px 0 -3px;
+  height: 38px;
+  width: 35px;
+  background: #f4cf91;
+  border: 2px solid #6e5946;
+  box-shadow: inset 0 0 0 2px #f9e3b3;
+}
+.location { display:grid;grid-template-columns:auto auto;align-items:center }
+.location h1,.location #chapter-no,.location .route-progress {grid-column:2}
+.seal-icon {
+  width: 30px;
+  height: 22px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+.row-btn .seal-icon {
+  margin-right: 10px;
+}
+.row-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hero-portrait {
+  width: 68px;
+  height: 67px;
+  image-rendering: pixelated;
+  object-fit: contain;
+  align-self: end;
+}
+#ride-status,
+#struggle {
+  position: absolute;
+  top: max(98px, calc(env(safe-area-inset-top) + 78px));
+  left: max(24px, env(safe-area-inset-left));
+  padding: 7px 11px;
+  color: #fff0bf;
+  background: #193a38ed;
+  border-left: 3px solid #ecc17f;
+  font:
+    600 13px "Segoe UI",
+    sans-serif;
+  pointer-events: none;
+}
+#struggle {
+  left: 50%;
+  transform: translateX(-50%);
+  background: #762e2b;
+  white-space: nowrap;
+}
+#modal {
+  border: 1px solid #79684f;
+  box-shadow: 0 16px 65px #12212280;
+  background: #fcf1d9;
+}
+#modal-inner {
+  border-top: 5px solid #944b38;
+}
+#modal-inner .primary {
+  background: #9d4835;
+  color: #fff4d9;
+  border: 1px solid #763826;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-weight: 700;
+}
+#modal-inner .kicker {
+  color: #845442;
+}
+#modal-inner .entry {
+  border: 1px solid #d3bf99;
+  background: #fff7e6;
+}
+#modal-inner .quest-note {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid #9e5439;
+  background: #f0e3c4;
+}
+#modal.viewfinder {
+  width: min(720px, 96vw);
+  max-height: 96dvh;
+  background: #1d332f;
+  color: #fff0cd;
+  border: 2px solid #a98757;
+}
+.viewfinder #modal-inner {
+  border: 0;
+  padding: 14px 17px;
+}
+.viewfinder #modal-inner .kicker {
+  color: #e0ba7a;
+}
+.viewfinder h2 {
+  font-size: 22px;
+  margin: 4px 40px 8px 0;
+}
+#selfie-preview {
+  display: block;
+  margin: auto;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 62dvh;
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: grab;
+  border: 2px solid #c9ae7c;
+}
+.viewfinder .framing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.viewfinder input {
+  min-height: 32px;
+  accent-color: #f1c37d;
+}
+.viewfinder .actions {
+  justify-content: center;
+  margin-top: 2px;
+}
+@media (max-width: 540px) {
+  #chapter-seal {
+    display: none;
+  }
+  .hud-actions {
+    gap: 3px;
+  }
+  .hud-actions button {
+    padding: 0 7px;
+  }
+  .location {
+    max-width: 50vw;
+  }
+  .location h1 {
+    font-size: 15px;
+  }
+  .location span {
+    font-size: 9px;
+  }
+  #hud {
+    inset: 8px 8px auto;
+  }
+  .viewfinder #modal-inner {
+    padding: 10px;
+  }
+  #struggle {
+    top: 96px;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .viewfinder #modal-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 148px;
+    column-gap: 12px;
+  }
+  .viewfinder .kicker,
+  .viewfinder h2 {
+    grid-column: 1/-1;
+  }
+  #selfie-preview {
+    grid-area: 3/1/5/2;
+  }
+  .viewfinder .framing {
+    flex-direction: column;
+    grid-area: 3/2/4/3;
+  }
+  .viewfinder .actions {
+    grid-area: 4/2/5/3;
+  }
+  .viewfinder h2 {
+    font-size: 18px;
+  }
+}
+.row-btn {
+  display: grid;
+  grid-template-columns: 36px 68px 1fr;
+  align-items: center;
+  background: #f5e9cd;
+  text-align: left;
+  column-gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid #c9b797;
+  min-height: 53px;
+  box-shadow: 2px 2px 0 #c0af8b44;
+}
+.row-btn .route-seal {
+  grid-column: 1;
+  grid-row: 1;
+}
+.row-btn .route-thumb {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  height: 40px;
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, #d4c7aa 0 2px, #e5dac0 2px 5px);
+}
+.route-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }

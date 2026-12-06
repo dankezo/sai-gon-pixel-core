@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { World } from "../src/world.ts";
+import { World, foodOrder } from "../src/world.ts";
 import type { Input } from "../src/world.ts";
 
 const dt = 1 / 60;
@@ -35,12 +35,13 @@ test("Nội dung có 12 dấu chính, 2 dấu thưởng, 10 món và 10 bí mậ
     ["food", 10],
     ["secret", 10],
     ["exit", 5],
-    ["ride", 1],
+    ["ride", 5],
+    ["camera", 1],
   ] as const) {
     assert.equal(all.filter((s) => s.kind === kind).length, n);
   }
   assert.ok(
-    worlds[4].spots.find((s) => s.kind === "exit")!.x <
+    worlds[4].spots.find((s) => s.kind === "exit")!.x >
       worlds[4].spots.find((s) => s.kind === "bonus")!.x,
   );
 });
@@ -106,18 +107,137 @@ test("Xe cúp được kích hoạt từ chỗ để xe và nhanh hơn chạy b�
   assert.ok(w.rideLeft > 0);
   assert.ok(w.vx > 120);
 });
+test("Xe chạy đúng 20 giây và dùng cùng mốc hồi xăng sau khi đổi phố, tải lại", () => {
+  const w = new World(0, "Dũng", 568),
+    start = 1_800_000_000_000;
+  assert.equal(w.ride(start), true);
+  assert.equal(w.ride(start + 80), false);
+  for (let i = 1; i <= 1199; i++) w.step(dt, idle, start + (i * 1000) / 60);
+  assert.ok(w.rideLeft > 0 && w.rideLeft < 0.017);
+  w.step(dt, idle, start + 20_000);
+  assert.equal(w.rideLeft, 0);
+  assert.equal(w.fuelReadyAt, start + 80_000);
+  const restored = new World(2, "Trang", 568);
+  restored.fuelReadyAt = w.fuelReadyAt;
+  assert.equal(restored.fuelWait(start + 65_000), 15);
+  assert.equal(restored.ride(start + 79_999), false);
+  assert.equal(restored.ride(start + 80_000), true);
+  for (let i = 0; i < 20; i++)
+    restored.step(dt, { dir: 1, pressed: i === 0, jump: true }, start + 80_000);
+  assert.equal(restored.vx, 156);
+  assert.ok(restored.y < -20);
+});
+test("Nhặt máy ảnh trên bậc, chụp lại ở cùng bậc không cấp máy lần hai", () => {
+  const w = new World(0, "Trang", 400);
+  assert.equal(w.takeCamera(), false);
+  for (let i = 0; i < 60; i++)
+    w.step(dt, { ...idle, pressed: i === 0, jump: true });
+  assert.equal(w.y, -13);
+  assert.equal(w.takeCamera(), true);
+  assert.equal(w.hasCamera, true);
+  assert.equal(w.takeCamera(), false);
+});
+test("Chó cắn dưới đất, bậc cao an toàn, xe Cúp đẩy chó ra khỏi lối", () => {
+  const ground = new World(3, "Dũng", 988);
+  ground.step(dt, idle);
+  assert.equal(ground.resets, 1);
+  assert.ok(ground.takeEvents().includes("rescue"));
+  const high = new World(3, "Dũng", 988);
+  high.y = -41;
+  for (let i = 0; i < 360; i++) high.step(dt, idle);
+  assert.equal(high.resets, 0);
+  assert.equal(high.y, -41);
+  const ride = new World(3, "Dũng", 568);
+  ride.ride();
+  ride.x = 988;
+  ride.step(dt, idle);
+  assert.equal(ride.resets, 0);
+  assert.ok(ride.takeEvents().includes("ram"));
+});
+test("Kẻ trộm báo trước, nhấn luân phiên thắng còn giữ nguyên phím sẽ mất túi", () => {
+  const arrive = () => {
+    const w = new World(3, "Trang", 1260);
+    w.step(dt, idle);
+    assert.equal(w.struggle, null);
+    for (let i = 0; i < 17; i++) w.step(dt, idle);
+    assert.ok(w.takeEvents().includes("struggle"));
+    return w;
+  };
+  const win = arrive();
+  for (let i = 0; i < 90 && win.struggle; i++) {
+    const dir = i % 7 === 0 ? win.struggle.next : 0;
+    win.step(dt, { ...idle, dir });
+  }
+  assert.ok(win.takeEvents().includes("savedBag"));
+  assert.equal(win.struggle, null);
+  const lose = arrive();
+  for (let i = 0; i < 500; i++) lose.step(dt, { ...idle, dir: -1 });
+  assert.ok(lose.takeEvents().includes("lostBag"));
+  assert.equal(lose.struggle, null);
+  const ride = new World(3, "Trang", 568);
+  ride.ride();
+  ride.x = 1260;
+  for (let i = 0; i < 30; i++) ride.step(dt, idle);
+  assert.equal(ride.struggle, null);
+  assert.ok(ride.takeEvents().includes("ram"));
+});
+test("Va xe máy khi đang lái thì qua được, ô tô vẫn buộc quay về mốc", () => {
+  for (const [seconds, event] of [
+    [2.3, "ram"],
+    [13.9, "rescue"],
+  ] as const) {
+    const w = new World(1, "Trang", 568);
+    w.x = 300;
+    for (let i = 0; i < Math.round(seconds / dt); i++) w.step(dt, idle);
+    w.x = 568;
+    assert.equal(w.ride(), true);
+    w.x = 582;
+    w.step(dt, idle);
+    assert.ok(w.takeEvents().includes(event));
+    assert.equal(w.resets, Number(event === "rescue"));
+  }
+});
+test("Mười quầy nhận diện theo dụng cụ và món ăn; có quầy nằm trên lối cao", () => {
+  const foods = Array.from(
+    { length: 5 },
+    (_, i) => new World(i, "Dũng"),
+  ).flatMap((w) => w.spots.filter((s) => s.kind === "food"));
+  assert.equal(new Set(foods.map((s) => foodOrder(s).prompt)).size, 10);
+  assert.ok(foods.some((s) => s.y < 0));
+  for (const f of foods) {
+    const order = foodOrder(f);
+    assert.equal(new Set(order.choices).size, 3);
+    assert.ok(order.choices[order.correct]);
+  }
+});
+test("Qua ba ngọn đèn sau khi lấy xe ven sông mở thử thách đúng một lần", () => {
+  const w = new World(2, "Dũng", 568);
+  assert.equal(w.ride(0), true);
+  const events = [];
+  for (let i = 0; i < 1200 && w.x < 1530; i++) {
+    const ahead = w.platforms.some(
+      (p) => p.y < w.y && p.left - w.x > 0 && p.left - w.x < 27,
+    );
+    const jump = w.grounded && (ahead || (w.x > 925 && w.x < 949));
+    w.step(dt, { dir: 1, jump: true, pressed: jump }, (i * 1000) / 60);
+    events.push(...w.takeEvents());
+  }
+  assert.ok(w.x > 1480);
+  assert.equal(w.resets, 0);
+  assert.equal(events.filter((e) => e === "riverLights").length, 1);
+});
 test("Đi xuyên năm chương bằng điều khiển thật, chạm được mọi dấu và hòm thư", () => {
   for (let c = 0; c < 5; c++) {
     const w = new World(c, "Dũng");
     const touched = new Set<string>();
     for (let t = 0; t < 3600 && w.x < w.length - 16; t++) {
       const ahead = w.platforms.some(
-        (p) => p.style === "crate" && p.left - w.x >= 0 && p.left - w.x < 23,
+        (p) => p.y < w.y && p.left - w.x >= 0 && p.left - w.x < 23,
       );
       const takeoff =
         w.grounded &&
         (ahead || ((c === 2 || c === 4) && w.x > 927 && w.x < 954));
-      w.step(dt, { dir: 1, jump: true, pressed: takeoff });
+      w.step(dt, { dir: w.struggle?.next ?? 1, jump: true, pressed: takeoff });
       const s = w.near();
       if (s) touched.add(s.id);
     }

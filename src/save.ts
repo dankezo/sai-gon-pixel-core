@@ -14,6 +14,10 @@ export interface Save {
   music: boolean;
   sound: boolean;
   motion: boolean;
+  camera: boolean;
+  rideLeft: number;
+  fuelReadyAt: number;
+  challenges: string[];
 }
 const key = "sgpix.postcards.v1";
 export function load(): Save {
@@ -33,11 +37,21 @@ export function load(): Save {
     music: true,
     sound: true,
     motion: true,
+    camera: false,
+    rideLeft: 0,
+    fuelReadyAt: 0,
+    challenges: [],
   };
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "null");
     if (v?.version !== 1) return defaults;
-    for (const k of ["stamps", "foods", "secrets", "photos"] as const)
+    for (const k of [
+      "stamps",
+      "foods",
+      "secrets",
+      "photos",
+      "challenges",
+    ] as const)
       defaults[k] = Array.isArray(v[k])
         ? [
             ...new Set<string>(
@@ -52,6 +66,7 @@ export function load(): Save {
       "sound",
       "motion",
       "outfit",
+      "camera",
     ] as const)
       if (typeof v[k] === "boolean") defaults[k] = v[k];
     for (const k of ["chapter", "unlocked"] as const)
@@ -59,6 +74,12 @@ export function load(): Save {
     defaults.chapter = Math.min(defaults.chapter, defaults.unlocked);
     defaults.hero = v.hero === "Trang" ? "Trang" : "Dũng";
     defaults.x = Number.isFinite(v.x) ? Math.max(0, v.x) : 116;
+    defaults.rideLeft = Number.isFinite(v.rideLeft)
+      ? Math.max(0, Math.min(20, v.rideLeft))
+      : 0;
+    defaults.fuelReadyAt = Number.isFinite(v.fuelReadyAt)
+      ? Math.max(0, v.fuelReadyAt)
+      : 0;
     return defaults;
   } catch {
     return defaults;

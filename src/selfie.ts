@@ -1,0 +1,183 @@
+import { drawScene, lightAt, loadPainting } from "./art";
+import type { Hero, Spot } from "./world";
+
+type Eye = [number, number, number, number, number];
+// Eye sockets are measured on the 256px portrait masters, including the tilt of the head.
+const eyes: Record<Hero, Eye[]> = {
+  Trang: [
+    [122, 76, 10, 4, -0.19],
+    [155, 67, 8.8, 3.9, -0.37],
+  ],
+  Dũng: [
+    [114, 63, 9, 3.3, -0.09],
+    [147, 60, 9, 3.1, -0.1],
+  ],
+};
+export const portraitId = (hero: Hero) =>
+  "portrait-" + (hero === "Trang" ? "trang" : "dung");
+
+function eyelid(g: CanvasRenderingContext2D, eye: Eye, closure: number) {
+  const [x, y, rx, ry, angle] = eye;
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  const edge = -ry + ry * 1.72 * closure;
+  const skin = g.createLinearGradient(0, -ry * 1.6, 0, ry);
+  skin.addColorStop(0, "#b66845");
+  skin.addColorStop(0.6, "#e5a16e");
+  skin.addColorStop(1, "#f0b27f");
+  g.fillStyle = skin;
+  g.beginPath();
+  g.moveTo(-rx, 1);
+  g.bezierCurveTo(-rx * 0.75, -ry * 1.9, rx * 0.55, -ry * 1.85, rx, 0.1);
+  g.quadraticCurveTo(0, edge * 1.85, -rx, 1);
+  g.fill();
+  g.strokeStyle = "#623620";
+  g.lineWidth = 1.15;
+  g.beginPath();
+  g.moveTo(-rx, 1);
+  g.quadraticCurveTo(0, edge * 1.85, rx, 0.1);
+  g.stroke();
+  g.restore();
+}
+
+export async function viewfinder(
+  output: HTMLCanvasElement,
+  hero: Hero,
+  site: Spot,
+  chapter: number,
+  worldX: number,
+  motion: boolean,
+) {
+  const [, face] = await Promise.all([
+    loadPainting(site.id),
+    loadPainting(portraitId(hero)),
+  ]);
+  const portraits = [0, 0.5, 1].map((closed) => {
+    const c = document.createElement("canvas");
+    c.width = face.width;
+    c.height = face.height;
+    const g = c.getContext("2d")!;
+    g.drawImage(face, 0, 0);
+    if (closed) for (const eye of eyes[hero]) eyelid(g, eye, closed);
+    const shade = 1 - lightAt(worldX, chapter);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle =
+      chapter === 2
+        ? "rgba(66,96,161,.34)"
+        : "rgba(67,80,109," + (0.04 + shade * 0.23) + ")";
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
+  let pan = 0,
+    tilt = 0,
+    side = -1,
+    size = 1;
+  const g = output.getContext("2d")!;
+  const stops = [site],
+    start = performance.now();
+  let nextBlink = 1.8 + Math.random() * 1.8,
+    blinkStart = -2;
+  function draw(now: number) {
+    const tall = window.innerHeight > window.innerWidth;
+    const w = tall ? 336 : 600,
+      h = tall ? 432 : 352;
+    if (output.width !== w) {
+      output.width = w;
+      output.height = h;
+    }
+    const t = motion ? (now - start) / 1000 : 0;
+    if (t >= nextBlink) {
+      blinkStart = t;
+      nextBlink = t + 2.6 + Math.random() * 3.1;
+    }
+    const age = t - blinkStart;
+    const frame = age < 0.045 ? 1 : age < 0.115 ? 2 : age < 0.175 ? 1 : 0;
+    const breath = Math.sin(t * 1.65) + 0.22 * Math.sin(t * 3.3 - 0.8);
+    g.imageSmoothingEnabled = false;
+    // Move the camera and subject in opposite proportions to keep the framing responsive.
+    g.save();
+    const border = 24;
+    g.translate(-border + pan * 12, -border + tilt * 14);
+    drawScene(
+      g,
+      w + border * 2,
+      h + border * 2,
+      site.x - w * 0.38 - pan * 100,
+      h * 0.9,
+      chapter,
+      t,
+      stops,
+      site.x,
+    );
+    g.restore();
+    const height = Math.round(
+      Math.min(h * (tall ? 0.49 : 0.72), w * (tall ? 0.69 : 0.44)) * size,
+    );
+    const width = Math.round((height * face.width) / face.height);
+    const x = (side < 0 ? w * 0.03 : w * 0.97 - width) + pan * w * 0.09;
+    const y = h - height + 4 + tilt * h * 0.045;
+    g.drawImage(
+      portraits[frame],
+      Math.round(x),
+      Math.round(y - breath * 1.2),
+      width,
+      height + Math.round(breath),
+    );
+  }
+  const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+  const move = (x: number, y: number) => {
+    pan = clamp(pan + x);
+    tilt = clamp(tilt + y);
+    draw(performance.now());
+  };
+  let pointer: { id: number; x: number; y: number } | undefined;
+  output.onpointerdown = (e) => {
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    output.setPointerCapture(e.pointerId);
+  };
+  output.onpointermove = (e) => {
+    if (!pointer || e.pointerId !== pointer.id) return;
+    move(
+      ((e.clientX - pointer.x) * 3) / output.clientWidth,
+      ((e.clientY - pointer.y) * 3) / output.clientHeight,
+    );
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+  };
+  output.onpointerup = output.onpointercancel = () => {
+    pointer = undefined;
+  };
+  output.onkeydown = (e) => {
+    const offsets: Record<string, [number, number]> = {
+      ArrowLeft: [-0.15, 0],
+      ArrowRight: [0.15, 0],
+      ArrowUp: [0, -0.15],
+      ArrowDown: [0, 0.15],
+    };
+    if (offsets[e.key]) {
+      e.preventDefault();
+      move(...offsets[e.key]);
+    }
+  };
+  draw(performance.now());
+  function animate(now: number) {
+    if (!output.isConnected || !output.closest("dialog")?.open) return;
+    draw(now);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+  return {
+    flip() {
+      side *= -1;
+      draw(performance.now());
+    },
+    zoom(value: number) {
+      size = value;
+      draw(performance.now());
+    },
+    framed() {
+      return Math.abs(pan) > 0.18 && size <= 1.06;
+    },
+  };
+}

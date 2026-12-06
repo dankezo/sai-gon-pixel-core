@@ -70,11 +70,15 @@ function shape(g: G, pts: P[], color: string) {
       Math.min(255, Math.round(base + channel * light));
     return `rgb(${mix(rgb >> 16, 23)},${mix((rgb >> 8) & 255, 18)},${mix(rgb & 255, 26)})`;
   };
-  const lit = edge(0.85), half = edge(0.45);
+  const lit = edge(0.85),
+    half = edge(0.45);
   for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[(i + 1) % pts.length];
-    const dx = b[0] - a[0], dy = b[1] - a[1];
-    const incidence = Math.sign(area) * (dx - dy * 0.4) / (Math.hypot(dx, dy) || 1);
+    const a = pts[i],
+      b = pts[(i + 1) % pts.length];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const incidence =
+      (Math.sign(area) * (dx - dy * 0.4)) / (Math.hypot(dx, dy) || 1);
     stroke(g, a, b, incidence > 0.4 ? lit : incidence < -0.4 ? ink : half);
   }
 }
@@ -336,18 +340,33 @@ function scooter(g: G, t: number, night: boolean) {
     night ? "#ffc548" : "#f5bd46",
   );
   stroke(g, [-12, -51], [-7, -53], "#ffedaa");
-  fill(g, [[-6,-53],[-2,-50],[-1,-48],[-5,-48]], "#d79c43");
-  stroke(g, [-13,-47], [-7,-46], "#8b6945");
+  fill(
+    g,
+    [
+      [-6, -53],
+      [-2, -50],
+      [-1, -48],
+      [-5, -48],
+    ],
+    "#d79c43",
+  );
+  stroke(g, [-13, -47], [-7, -46], "#8b6945");
   box(g, -1, -47, 2, 2, ink);
   g.restore();
 }
 const frames = new Map<string, HTMLCanvasElement>();
+type Traffic = "flowers" | "scooter";
+const paintedTraffic = new Map<Traffic, HTMLImageElement>();
+export function installTraffic(type: Traffic, image: HTMLImageElement) {
+  paintedTraffic.set(type, image);
+  frames.clear();
+}
 function vehicle(
   g: G,
   x: number,
   y: number,
   t: number,
-  type: "flowers" | "scooter",
+  type: Traffic,
   night: boolean,
 ) {
   const tick = Math.floor(t * 12) % 24,
@@ -358,9 +377,68 @@ function vehicle(
     c.width = 90;
     c.height = 70;
     const d = c.getContext("2d")!;
-    d.translate(42, 64);
-    if (type === "flowers") cycle(d, tick / 12);
-    else scooter(d, tick / 12, night);
+    const painted = paintedTraffic.get(type);
+    if (painted) {
+      const bicycle = type === "flowers",
+        height = bicycle ? 57 : 53;
+      const width = Math.round((height * painted.width) / painted.height);
+      const left = 42 - Math.round(width / 2),
+        top = 64 - height;
+      d.imageSmoothingEnabled = false;
+      // Leave the rims on the road while the fork and rider bob by one pixel.
+      const split = Math.round(painted.height * 0.72),
+        body = Math.round(height * 0.72);
+      const bump = bicycle
+        ? Number(tick >= 10 && tick < 17)
+        : Number(tick === 11 || tick === 12);
+      d.drawImage(
+        painted,
+        0,
+        0,
+        painted.width,
+        split,
+        left,
+        top + bump,
+        width,
+        body - bump,
+      );
+      d.drawImage(
+        painted,
+        0,
+        split,
+        painted.width,
+        painted.height - split,
+        left,
+        top + body,
+        width,
+        height - body,
+      );
+      const wheels = bicycle
+        ? [
+            [0.238, 0.78],
+            [0.827, 0.797],
+          ]
+        : [
+            [0.19, 0.806],
+            [0.848, 0.805],
+          ];
+      wheels.forEach(([cx, cy], n) => {
+        const angle = (tick * Math.PI) / 6 + n * 0.85;
+        const radius = bicycle ? 9 : 7;
+        box(
+          d,
+          left + cx * width + Math.cos(angle) * radius,
+          top + cy * height + Math.sin(angle) * radius,
+          1,
+          1,
+          "#e4d7ab",
+        );
+      });
+    } else {
+      d.translate(42, 64);
+      if (type === "flowers") cycle(d, tick / 12);
+      else scooter(d, tick / 12, night);
+    }
     frames.set(key, c);
   }
   g.drawImage(c, Math.round(x) - 42, Math.round(y) - 64);

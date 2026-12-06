@@ -1,81 +1,120 @@
-"""Đi từng bước vật lý qua bản production, dùng phím thật tại điểm tương tác."""
+"""Chơi toàn tuyến bằng phím trình duyệt và đọc trạng thái để làm phép đo.
+
+Không đổi tọa độ hoặc gọi bước mô phỏng. Bấm phím cho mọi lần nhảy, đổi
+hướng, giằng túi, trả lời món ăn, xuống phố và đóng dấu.
+"""
 
 import json
+from time import monotonic
 from playwright.sync_api import sync_playwright
-from browser import URL, OUT, native_frame, select_character
+from browser import URL, OUT, native_frame
 
-WALK = """target => {
-    const w = window.__sg.world, originalResets=w.resets;
-    let crossed=false;
-    for(let tick=0;tick<12000;tick++){
-        if(Math.abs(w.x-target.x)<=3 && w.grounded && Math.abs(w.y-target.y)<=3) return {ticks:tick, resets:w.resets-originalResets};
-        const dir = Math.abs(w.x-target.x)>1 ? Math.sign(target.x-w.x) : 0;
-        const gap = w.chapter===2 || w.chapter===4;
-        const ledge=target.kind==="secret";
-        const offX=target.x-w.x;
-        const lead=w.rideLeft>0 ? 18 : 0;
-        const lift=ledge && dir===1 && ((w.y===0 && offX>=127+lead && offX<=140+lead) || (w.y===-23 && offX>=65 && offX<=78));
-        const blocked=w.platforms.some(p=>p.style==="crate" && w.y>p.y && Math.abs(w.x-(dir>0?p.left-3:p.right+3))<3);
-        const jump = w.grounded && (blocked || lift || (gap && ((dir===1 && w.x>=937 && w.x<950) || (dir===-1 && w.x>990 && w.x<=1004))));
-        const crossing=w.chapter===3?1465:582;
-        const phase=w.elapsed%5.8;
-        const zoneEntry = dir===1 ? (w.x>crossing-89 && w.x<crossing-76) : (w.x<crossing+89 && w.x>crossing+76);
-        if(!zoneEntry) crossed=false;
-        if(zoneEntry && phase>3.15) crossed=true;
-        const hold=w.chapter>0 && zoneEntry && !crossed && phase<=3.15;
-        w.step(1/60,{dir:hold?0:dir, jump:jump||!w.grounded, pressed:jump});
-    }
-    throw Error("Không đi tới được " + target.id + " từ x=" + w.x + ", y=" + w.y);
-}"""
+DISHES = [
+    "Đồ chua", "Cà phê", "Sườn nướng", "Nước cốt dừa", "Sả cây",
+    "Vỉ than", "Trụng nhanh", "Bánh phở dẹt", "Miếng chanh", "Gập đôi bánh",
+]
 
 
 def close_modal(page):
     close = page.locator("dialog[open] .close")
     if close.count():
         close.click()
+        # The browser queues the dialog close event, which releases any held key.
+        page.evaluate("() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
+
+
+def drive(page, target):
+    """Đọc vị trí rồi gửi phím qua Playwright, kể cả khi va xe hoặc mất đà."""
+    chapter = page.evaluate("window.__sg.world.chapter")
+    previous = page.evaluate("window.__sg.world.resets")
+    keys = set()
+    deadline = monotonic() + 40
+    start = monotonic()
+    snapshot = {}
+    try:
+        while monotonic()<deadline:
+            snapshot = page.evaluate("""target=>{
+                const w=window.__sg.world,near=w.near(), dx=target.x-w.x;
+                const dir=Math.sign(dx), high=target.y<0, ledge=target.kind==="secret";
+                const forward=w.platforms.some(p=>p.y<w.y-2 && p.left-w.x>=-2 && p.left-w.x<24);
+                const stuck=w.platforms.some(p=>p.style==="crate" && w.y>p.y &&
+                    Math.abs(w.x-(dir>0?p.left-3:p.right+3))<4);
+                const lead=w.rideLeft>0?18:0;
+                const lift=ledge && dir>0 &&
+                    ((w.y===0 && dx>=120+lead && dx<=142+lead) || (w.y===-23 && dx>=59 && dx<=80));
+                const dog=w.dogActive && Math.abs(w.x-w.dogX)<32 && !w.rideLeft;
+                const gap=(w.chapter===2||w.chapter===4) && dir>0 && w.x>928 && w.x<954;
+                return {chapter:w.chapter,x:w.x,y:w.y,ground:w.grounded,dir,dx,near:near?.id,
+                        struggle:w.struggle?.next,done:target.kind==="position" ? Math.abs(dx)<5 :
+                            target.kind!=="edge" && near?.id===target.id && (!high || Math.abs(w.y-target.y)<3),
+                        jump:w.grounded && (stuck||lift||dog||gap||(forward && !ledge)),resets:w.resets};
+            }""",target)
+            if snapshot["chapter"]!=chapter:
+                assert target["kind"]=="edge",snapshot
+                break
+            if snapshot["done"]:
+                break
+            direction = snapshot.get("struggle") or snapshot["dir"]
+            need = set()
+            if direction!=0:
+                need.add("ArrowRight" if direction>0 else "ArrowLeft")
+            if snapshot["jump"] and "Space" in keys:
+                page.keyboard.up("Space");keys.remove("Space")
+            if snapshot["jump"] or ("Space" in keys and not snapshot["ground"]):
+                need.add("Space")
+            for key in keys-need: page.keyboard.up(key)
+            for key in need-keys: page.keyboard.down(key)
+            keys=need
+            page.wait_for_timeout(28)
+        else:
+            raise AssertionError(f"Không tới {target} từ chương {chapter}: {snapshot}")
+    finally:
+        for key in keys: page.keyboard.up(key)
+    return {"seconds":round(monotonic()-start,2),"resets":snapshot["resets"]-previous,
+            "x":round(snapshot["x"],1),"y":round(snapshot["y"],1)}
 
 
 def play(page):
     report = {}
-    page.goto(URL, wait_until="networkidle")
-    page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
+    page.goto(URL,wait_until="networkidle")
+    page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
     for chapter in range(5):
-        assert page.evaluate("window.__sg.world.chapter") == chapter
-        spots = page.evaluate("window.__sg.world.spots")
-        ordered = sorted((s for s in spots if s["kind"] != "exit"), key=lambda s: s["x"])
-        ordered.append(next(s for s in spots if s["kind"] == "exit"))
+        assert page.evaluate("window.__sg.world.chapter")==chapter
+        spots=page.evaluate("window.__sg.world.spots")
+        ordered=sorted((s for s in spots if s["kind"] not in ("exit","ride")),key=lambda s:s["x"])
         for spot in ordered:
-            report[spot["id"]] = page.evaluate(WALK, spot)
-            page.wait_for_timeout(40)
+            report[spot["id"]]=drive(page,spot)
+            print(chapter+1,spot["id"],report[spot["id"]],flush=True)
             if spot["kind"] in ("stamp","bonus"):
-                page.wait_for_timeout(500)
-                native_frame(page, f"site-{spot['id']}")
+                native_frame(page,f"site-{spot['id']}")
             page.keyboard.press("e")
-            page.wait_for_timeout(40)
-            if spot["kind"] == "exit":
-                advance(page, chapter)
-            else:
-                close_modal(page)
+            if spot["kind"]=="food":
+                index=int(spot["id"].split("-")[-1])
+                page.get_by_role("button",name=DISHES[chapter*2+index],exact=True).click()
+            page.wait_for_timeout(110)
+            if page.get_by_text("Người con Sài thành",exact=True).is_visible():
+                page.screenshot(path=OUT/"QA-chien-thang.png")
+            close_modal(page)
+            if spot["kind"] in ("food","secret","camera","stamp","bonus"):
+                val=page.evaluate("window.__sg.save")
+                assert (val["camera"] if spot["kind"]=="camera" else
+                        spot["id"] in val[{"food":"foods","secret":"secrets","stamp":"stamps","bonus":"stamps"}[spot["kind"]]]),spot
+        if chapter<4:
+            edge={"kind":"edge","id":"edge","x":page.evaluate("window.__sg.world.length"),"y":0}
+            report[f"edge-{chapter}"]=drive(page,edge)
     return report
-
-
-def advance(page, chapter):
-    if chapter < 4:
-        button = page.locator("dialog[open] .primary")
-        if button.count():
-            button.click()
 
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        page = browser.new_page(viewport={"width":1440,"height":900})
-        report = play(page)
-        result = page.evaluate("window.__sg.save")
-        assert len(result["stamps"]) == 14 and len(result["foods"]) == 10
-        assert len(result["secrets"]) == 10 and result["finished"]
-        page.screenshot(path=OUT/"ending.png")
-        page.reload()
+        browser=pw.chromium.launch()
+        page=browser.new_page(viewport={"width":1440,"height":900})
+        page.set_default_timeout(5000)
+        report=play(page)
+        result=page.evaluate("window.__sg.save")
+        assert len(result["stamps"])==14 and len(result["foods"])==10,result
+        assert len(result["secrets"])==10 and result["finished"],result
+        page.reload(wait_until="networkidle")
         assert page.evaluate("window.__sg.save.finished")
-        (OUT/"journey.json").write_text(json.dumps({"route":report,"save":result}, ensure_ascii=False, indent=2), encoding="utf-8")
+        (OUT/"journey.json").write_text(json.dumps({"route":report,"save":result},ensure_ascii=False,indent=2),encoding="utf-8")
         browser.close()

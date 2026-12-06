@@ -18,16 +18,24 @@ Mỗi khung có một công trình làm điểm nhìn chính. Để khoảng m�
 - Chợ Lớn dùng vàng ấm, đỏ son, xanh men và bóng gỗ. Cảnh chợ cho phép nhiều chi tiết ở quầy hàng. Mái gốm và cửa hội quán dành vùng tương phản cao cho kiến trúc.
 - Bến Nhà Rồng, Cầu Mống và Tân Định dùng bộ màu chiều tím hồng. Dáng rồng trên nóc, vòm thép xanh và tháp nhà thờ hồng là ba điểm đọc chính. Chuyển về không gian phố ở Tân Định.
 
-## Pha 3 · Dựng cảnh trong engine
+## Pha 3 · Dựng cảnh và điều khiển ánh sáng
 
-16 tranh WebP gồm 14 địa danh và 2 cảnh hẻm nối tuyến. Tranh do ImageGen tạo theo bố cục từng địa danh, sau đó cắt và tối ưu cho trình duyệt. Đây là minh họa cách điệu. Ảnh tư liệu kiến trúc đã dùng làm tham khảo được liên kết trong sổ dấu.
+16 tranh mẫu ứng với 14 địa danh và hai đoạn hẻm. Bản chơi ghép các lớp nền xa, mặt đường và cụm cảnh hai bên. Ở Dinh, khu vườn phía sau mặt đứng được dựng lại, còn khối dinh và lá cờ có thể di chuyển độc lập. Nguồn phục dựng nằm trong `tools/art-source`. Chạy `tools/scene-layers.py` để xuất mặt nạ và vị trí đặt mỗi lớp.
 
-Các tranh đặt ở những tọa độ dọc tuyến. Tải cảnh kế khi tới gần ranh giới, dịch khung tranh theo camera và hòa chuyển trong quãng ngắn. Nhân vật, sạp hàng, xe, vật phẩm và va chạm vẫn được vẽ theo bước mô phỏng. Bóng đổ lấy từ chính lớp vật thể đang chuyển động, sau đó chiếu xuống mặt đường. Sắc độ lớp vật thể đổi theo chương. Hạt sáng và đốm phản chiếu có thể tắt qua thiết lập giảm chuyển động.
+Cây me và cây tán rộng phía trước người chơi có thân và ba cụm lá riêng. Khi người chơi đến gần chỗ đậu, chim rời cành. Ánh sáng lấy từ mặt cắt bóng cây do Blender tính trước và được đọc theo tọa độ phố ở từng khung. Bóng trên người đổi khi bước qua mép tán. Trình duyệt giữ bộ vẽ Canvas 2D; công cụ tính ánh sáng nằm ở `tools/bake-street-light.py`.
 
-## Pha 4 · Vào chơi và lưu tiến độ
+## Pha 4 · Dáng người và ống kính
 
-URL mở thẳng vào chương đang lưu, người mới xuất hiện ở Lê Duẩn. Canvas phủ diện tích hiển thị, thay tỉ lệ camera khi xoay máy. HUD ở hai góc dành cho vị trí, số dấu, album và tạm dừng. Đổi nhân vật trong menu rồi quay về đúng vị trí. Âm thanh bắt đầu sau tương tác đầu tiên. Nút toàn màn hình của trình duyệt xuất hiện trong menu khi thiết bị hỗ trợ.
+Dũng đội mũ xanh, mặc áo vàng đất. Trang buộc tóc cao, mặc áo đỏ. Mỗi người có tám hình cho các tư thế đứng, chạy, bật, đáp và ngồi xe. Ống kính dùng hai chân dung riêng. Mí mắt khép rồi mở trong khoảng 0,18 giây, khoảng nghỉ giữa hai lần chớp thay đổi. Vai nhô nhẹ theo hơi thở. Người chơi kéo để căn khung, đổi bên hoặc chỉnh cỡ người và có thể lưu nhiều ảnh cùng địa danh. Ảnh trong sổ giữ đúng khung đã chụp.
 
-## Pha 5 · Nghiệm thu
+## Pha 5 · Chơi trọn một phố
 
-Kiểm tra canvas từ tọa độ (0, 0) tới hết chiều rộng và chiều cao tại mỗi kích thước. Ngay sau tải trang, phím hướng và cú nhảy đầu phải hoạt động khi dialog đang đóng. Chạy kiểm thử xuyên 5 chương, ảnh sau tải lại, hành vi khi thiếu bộ nhớ và cảm ứng hai ngón. Kiểm tra khung ngang, dọc, bản HTML ngoại tuyến và bản công khai sau phát hành. Đánh giá trên máy thật và cảm nhận nghệ thuật của người chơi được ghi riêng với số đo trình duyệt.
+Người mới vào thẳng Lê Duẩn. Máy ảnh trên bậc ghế mở khóa chụp tự sướng. Mỗi phố có họa tiết dấu riêng. Bước qua mép phố để sang màn, đi ngược để về phố liền trước, hoặc dùng sổ chọn một phố đã ghé. 12 dấu chính mở kết thúc; hai dấu thưởng, món ăn, ảnh và thử thách từng phố lưu riêng.
+
+## Pha 6 · Thử thách và tư liệu
+
+Có thể nhờ bậc cao tránh chó, giằng túi với kẻ trộm bằng hai phím hướng, nhận ra món ăn qua cách người bán chuẩn bị, lái Cúp qua ba đèn ven sông hoặc căn ảnh mái Bến Nhà Rồng. Xe chạy được 20 giây. Mốc hồi xăng sau 60 giây được lưu theo đồng hồ thực và tiếp tục có hiệu lực sau khi đóng trang. Mỗi địa danh có một đoạn đọc về lịch sử, đặc điểm nhận diện, cùng nguồn tư liệu trong sổ.
+
+## Pha 7 · Kiểm thử qua thao tác chơi
+
+`npm test` kiểm quy tắc vật lý, nhặt máy, đối đầu, món ăn và các mốc xăng. Sau `npm run build`, phục vụ thư mục `dist` bằng HTTP. Các kịch bản trong `tests` nhận URL bản đóng gói có tham số `?qa`. `journey.py` dùng phím để đi trọn năm phố. `street_acceptance.py` kiểm quay lại, hai nhân vật chụp ảnh, hồi xăng sau khi đóng tab, thắng một lần, đọc sổ cũ và mở bản HTML ngoại tuyến. `browser.py`, `storage.py` và `performance.py` lần lượt kiểm trình duyệt, lỗi bộ nhớ và chi phí dựng khung. Số liệu cảm ứng mô phỏng được báo riêng với trải nghiệm trên điện thoại thật.

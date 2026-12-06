@@ -2,16 +2,24 @@
 
 import json
 from playwright.sync_api import sync_playwright
-from browser import URL, OUT, select_character
-from journey import WALK, close_modal
+from browser import URL, OUT
+from journey import close_modal
+from street_acceptance import pick_up_camera, visit, walk
 
 
 def start(page):
-    page.goto(URL, wait_until="networkidle")
-    page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
-    page.evaluate(WALK, page.evaluate("window.__sg.world.spots[0]"))
+    visit(page,URL)
+    pick_up_camera(page)
+    walk(page,228,-1)
+    page.wait_for_timeout(160)
     page.keyboard.press("e")
     close_modal(page)
+
+
+def take(page):
+    page.keyboard.press("p")
+    page.locator("#selfie-preview").wait_for(state="visible")
+    page.get_by_role("button",name="Chụp ảnh",exact=True).click()
 
 
 if __name__ == "__main__":
@@ -20,16 +28,17 @@ if __name__ == "__main__":
         browser=pw.chromium.launch()
         page=browser.new_page(viewport={"width":390,"height":844}, has_touch=True, device_scale_factor=2)
         start(page)
-        page.keyboard.press("p")
-        page.wait_for_function("window.__sg.save.photos.includes('dinh')")
-        page.keyboard.press("p")
+        take(page)
+        page.wait_for_function("window.__sg.save.photos.length>0")
+        take(page)
         page.wait_for_timeout(100)
-        assert page.evaluate("window.__sg.save.photos.length") == 1
+        assert page.evaluate("new Set(window.__sg.save.photos).size") == 2
         page.reload()
         page.locator("#album").click()
         page.get_by_role("button",name="Ảnh chụp").click()
         page.wait_for_function("document.querySelector('.entry img')?.naturalWidth>0")
-        report["photoWidth"]=page.locator(".entry img").evaluate("img=>img.naturalWidth")
+        report["photoWidth"]=page.locator(".entry img").first.evaluate("img=>img.naturalWidth")
+        assert page.locator(".entry img").count()==2
         page.screenshot(path=OUT/"album-photo.png")
         close_modal(page)
         x=page.evaluate("window.__sg.world.x")
@@ -45,7 +54,7 @@ if __name__ == "__main__":
             throw new DOMException('Test quota','QuotaExceededError');
         }""")
         start(limited)
-        limited.keyboard.press("p")
+        take(limited)
         link=limited.get_by_role("link",name="Tải ảnh")
         link.wait_for()
         png=link.evaluate("async a=>Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer()).slice(0,8))")

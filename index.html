@@ -21,11 +21,20 @@
       ></canvas>
       <div id="hud">
         <div class="location">
+          <span id="chapter-seal" aria-hidden="true"></span>
           <span id="chapter-no"></span>
           <h1 id="scene-label"></h1>
           <div class="route-progress"><span id="fill"></span></div>
         </div>
         <div class="hud-actions">
+          <button
+            id="camera"
+            aria-label="Mở máy ảnh"
+            title="Chụp ảnh (P)"
+            hidden
+          >
+            <i data-icon="camera"></i>
+          </button>
           <button id="album" aria-label="Mở sổ bưu thiếp" title="Sổ bưu thiếp">
             <i data-icon="book"></i><span id="stamp-count"></span>
           </button>
@@ -35,6 +44,8 @@
         </div>
       </div>
       <div id="toast" role="status"></div>
+      <div id="ride-status" hidden></div>
+      <div id="struggle" role="status" hidden></div>
       <button id="context" hidden></button>
       <div id="keys">
         <span><kbd>← →</kbd> Di chuyển</span><span><kbd>Space</kbd> Nhảy</span

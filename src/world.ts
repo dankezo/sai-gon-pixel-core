@@ -1,5 +1,12 @@
 export type Hero = "Dũng" | "Trang";
-export type SpotKind = "stamp" | "bonus" | "food" | "secret" | "exit" | "ride";
+export type SpotKind =
+  | "stamp"
+  | "bonus"
+  | "food"
+  | "secret"
+  | "exit"
+  | "ride"
+  | "camera";
 export interface Spot {
   id: string;
   x: number;
@@ -142,6 +149,77 @@ const foodNotes = [
     "Bột nghệ reo xèo trong chảo trước khi gập đôi ôm lấy giá.",
   ],
 ];
+const orders = [
+  [
+    "Ổ bánh đã kẹp thịt. Chọn phần rau giòn chua nhẹ.",
+    "Đồ chua",
+    "Hành phi",
+    "Lá dứa",
+  ],
+  [
+    "Cô bán hàng đặt phin lên ly sữa. Chờ phần nào nhỏ xuống?",
+    "Cà phê",
+    "Nước cốt dừa",
+    "Trà lài",
+  ],
+  [
+    "Đi theo khói than tới bếp. Gắp gì lên đĩa cơm tấm?",
+    "Sườn nướng",
+    "Viên chè",
+    "Bánh tráng",
+  ],
+  [
+    "Ly chè đã có đậu và thạch. Chan phần trắng béo lên trên.",
+    "Nước cốt dừa",
+    "Nước lèo",
+    "Cà phê phin",
+  ],
+  [
+    "Mở nắp nồi bún bò. Tìm bó gia vị dậy mùi bên bếp.",
+    "Sả cây",
+    "Vani",
+    "Quế đường",
+  ],
+  [
+    "Mặt bánh đã phủ trứng và hành. Đặt bánh lên đâu để mép vàng giòn?",
+    "Vỉ than",
+    "Xửng hấp",
+    "Rổ trụng",
+  ],
+  [
+    "Tìm xe hủ tiếu có rổ lưới. Trước khi chan nước lèo, làm gì với sợi?",
+    "Trụng nhanh",
+    "Chiên giòn",
+    "Nướng than",
+  ],
+  [
+    "Chọn đúng loại sợi cho tô phở của khách.",
+    "Bánh phở dẹt",
+    "Bún gạo tròn",
+    "Miến trong",
+  ],
+  [
+    "Quầy ốc vừa bưng ra chén muối tiêu. Vắt gì vào chén?",
+    "Miếng chanh",
+    "Trái dừa",
+    "Quả chuối",
+  ],
+  [
+    "Quán bánh xèo đang đổ bột nghệ. Đợi viền bánh giòn rồi làm gì?",
+    "Gập đôi bánh",
+    "Cho vào phin",
+    "Chan nước lèo",
+  ],
+];
+export function foodOrder(spot: Spot) {
+  const [, chapter, stall] = spot.id.split("-");
+  const index = Number(chapter) * 2 + Number(stall);
+  const [prompt, answer, second, third] = orders[index];
+  const correct = (index * 2 + 1) % 3;
+  const choices = [second, third];
+  choices.splice(correct, 0, answer);
+  return { prompt, choices, correct };
+}
 const hiddenNames = [
   ["Tán me trên phố", "Mái ngói Paris"],
   ["Đèn bên hông rạp", "Ô ban công sáng"],
@@ -157,6 +235,95 @@ const pinPositions = [
   [222, 1130, 2040],
 ];
 const ends = [2190, 2240, 2370, 2020, 2300];
+// Cut as five distinct stamp dies: bamboo screen, clock, cable span, tiled roof and steamer.
+const dies = [
+  [
+    "...#.#.#...",
+    ".#########.",
+    "..#.#.#.#..",
+    "..#.#.#.#..",
+    "..#.#.#.#..",
+    ".#########.",
+    "...........",
+  ],
+  [
+    ".....#.....",
+    "...#####...",
+    "..##...##..",
+    "..#..#.##..",
+    "..#..##.#..",
+    "..##...##..",
+    "...#####...",
+  ],
+  [
+    "..#........",
+    "..##.......",
+    "..#.#......",
+    "..#..##....",
+    ".##....##..",
+    "###########",
+    "...........",
+  ],
+  [
+    "#....#....#",
+    ".##.###.##.",
+    "..#######..",
+    ".#..###..#.",
+    "#..#####..#",
+    "...#...#...",
+    "..#######..",
+  ],
+  [
+    ".....#.....",
+    "....###....",
+    "...#####...",
+    ".#.##.##.#.",
+    "###########",
+    ".#########.",
+    "...##.##...",
+  ],
+];
+export const streetChallenges = [
+  {
+    id: "camera-step",
+    name: "Chiếc máy bên ghế đá",
+    hint: "Nhảy lên ghế dưới tán cây Lê Duẩn, nhặt chiếc máy ảnh bọc da.",
+  },
+  {
+    id: "ember-kitchen",
+    name: "Lần theo bếp than",
+    hint: "Tìm biển có hình bếp than bên Nhà hát, theo mũi tên đến quầy cơm và chọn miếng sườn.",
+  },
+  {
+    id: "river-lamps",
+    name: "Ba ngọn đèn ven sông",
+    hint: "Lấy xe Cúp ở bờ sông rồi chạy qua ba ngọn đèn đồng liên tiếp về phía cầu.",
+  },
+  {
+    id: "market-bag",
+    name: "Chiếc túi ở Chợ Lớn",
+    hint: "Đến đoạn hẻm sau kệ phở. Giật lại quai túi bằng cách bấm trái, phải luân phiên.",
+  },
+  {
+    id: "roof-photo",
+    name: "Bóng rồng trên nước",
+    hint: "Cầm máy ảnh ở Bến Nhà Rồng. Dịch góc máy để lấy được mái và mặt nước, rồi lưu ảnh.",
+  },
+];
+export function drawMapSeal(
+  ctx: Ctx,
+  chapter: number,
+  x: number,
+  y: number,
+  colour: string,
+) {
+  const rows = dies[chapter];
+  ctx.fillStyle = colour;
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++)
+      if (row[i] === "#") ctx.fillRect(x + i, y + j, 1, 1);
+  });
+}
 const hiddenNotes = [
   [
     "Từ mái hiên, bóng lá me đổ thành những cụm nhỏ trên vai người qua phố. Vệt sáng dài nhất dẫn mắt về phía Dinh.",
@@ -237,20 +404,71 @@ function wheel(ctx: Ctx, x: number, y: number) {
   rect(ctx, x - 1, y - 1, 3, 3, "#a7afb0");
   rect(ctx, x, y, 1, 1, "#585968");
 }
-function riderBike(ctx: Ctx, x: number, y: number, paint: string) {
+function riderBike(ctx: Ctx, x: number, y: number, paint: string, turn = 0) {
   wheel(ctx, x - 10, y - 3);
-  wheel(ctx, x + 10, y - 3);
-  rect(ctx, x - 13, y - 9, 12, 4, INK);
-  rect(ctx, x - 13, y - 9, 11, 2, paint);
-  rect(ctx, x - 7, y - 6, 12, 3, "#716c69");
-  rect(ctx, x + 2, y - 6, 6, 2, paint);
-  rect(ctx, x + 6, y - 12, 3, 8, paint);
-  rect(ctx, x + 5, y - 13, 3, 2, INK);
-  rect(ctx, x + 6, y - 12, 4, 2, "#ffdf91");
-  rect(ctx, x - 10, y - 11, 10, 2, "#453943");
-  rect(ctx, x - 14, y - 7, 2, 2, "#ee785e");
+  wheel(ctx, x + 11, y - 3);
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  const wheelPhase = Math.floor(turn * 10) % 2;
+  for (const axle of [-10, 11]) {
+    rect(ctx, axle - 2, -5, 2, 1, "#bfbd9d");
+    rect(ctx, axle + (wheelPhase ? 1 : -1), -3, 1, 2, "#b3b4a6");
+  }
+  pigment(ctx, "#534d46", [
+    [-15, -8],
+    [-12, -10],
+    [-2, -9],
+    [0, -6],
+    [4, -6],
+    [7, -15],
+    [10, -15],
+    [13, -5],
+    [11, -5],
+    [8, -10],
+    [6, -3],
+    [-3, -3],
+    [-6, -7],
+    [-15, -6],
+  ]);
+  pigment(ctx, paint, [
+    [-14, -8],
+    [-11, -10],
+    [-3, -9],
+    [-1, -7],
+    [3, -6],
+    [5, -5],
+    [1, -4],
+    [-3, -5],
+    [-6, -7],
+    [-14, -6],
+  ]);
+  pigment(ctx, "#e5d6ad", [
+    [5, -6],
+    [7, -13],
+    [8, -15],
+    [10, -14],
+    [9, -10],
+    [8, -5],
+  ]);
+  rect(ctx, -12, -9, 8, 1, "#a9c5a5");
+  rect(ctx, -12, -11, 11, 2, "#534842");
+  rect(ctx, -11, -11, 8, 1, "#926c50");
+  rect(ctx, -13, -12, 6, 1, "#a5aba2");
+  rect(ctx, -15, -8, 2, 2, "#d8744e");
+  rect(ctx, -7, -4, 10, 2, "#9f9d8c");
+  rect(ctx, -6, -4, 7, 1, "#d0c7aa");
+  rect(ctx, -2, -7, 3, 2, "#737a74");
+  rect(ctx, 5, -15, 6, 2, "#687d77");
+  rect(ctx, 9, -15, 3, 2, "#ffe0a0");
+  rect(ctx, 6, -17, 1, 2, "#807c6d");
+  rect(ctx, 4, -18, 3, 2, "#c4c8ad");
+  ctx.restore();
 }
 type Pose = "idle" | "walk" | "jump" | "fall" | "bike" | "land" | "lift";
+const streetPortraits = new Map<Hero, HTMLImageElement>();
+export function setStreetPortrait(hero: Hero, sheet: HTMLImageElement) {
+  streetPortraits.set(hero, sheet);
+}
 const actorFrames = new Map<string, HTMLCanvasElement>();
 // Knee, ankle, elbow and wrist positions for one complete stride on the native grid.
 const stride = [
@@ -267,11 +485,11 @@ function actorFrame(
   hero: Hero,
   action: Pose,
   phase: number,
-  blink: boolean,
+  eyelid: number,
   npc: boolean,
   outfit: number,
 ) {
-  const key = [hero, action, phase, +blink, +npc, outfit].join("/");
+  const key = [hero, action, phase, eyelid, +npc, outfit].join("/");
   const found = actorFrames.get(key);
   if (found) return found;
   const sprite = document.createElement("canvas");
@@ -328,7 +546,7 @@ function actorFrame(
   const squish = action === "land" ? phase : action === "lift" ? 2 : 0;
   const rise = running
     ? [0, 1, 0, -1, -1, 0, 1, 0][phase]
-    : action === "idle" && phase > 1
+    : action === "idle" && phase >= 2 && phase <= 4
       ? -1
       : 0;
   const body = rise + squish + (riding ? 2 : 0),
@@ -376,6 +594,12 @@ function actorFrame(
   b(-5, -20 + body, 2, 8, shade);
   b(2, -21 + body, 3, 5, sun);
   b(1, -17 + body, 3, 6, sun);
+  if (action === "idle" && phase >= 2 && phase <= 5)
+    b(4, -21 + body, 1, 3, sun);
+  b(-3, -21 + body, 3, 1, shade);
+  b(0, -20 + body, 2, 1, sun);
+  b(-4, -14 + body, 4, 1, shade);
+  b(-3, -13 + body, 2, 1, sun);
   b(-3, -11 + body, 7, 1, "#454453");
   b(1, -11 + body, 2, 1, "#d9b37c");
   b(-2, -24 + body, 5, 4, "#c18467");
@@ -398,7 +622,12 @@ function actorFrame(
   b(0, -25 + head, 5, 2, "#e5a482");
   b(3, -25 + head, 2, 1, "#bd7965");
   b(3, -30 + head, 3, 1, "#70483d");
-  b(4, -29 + head, blink ? 2 : 1, blink ? 1 : 2, ink);
+  if (eyelid === 2) b(3, -28 + head, 3, 1, "#815342");
+  else {
+    b(4, -29 + head + eyelid, 1, 2 - eyelid, ink);
+    b(5, -29 + head + eyelid, 1, 1, "#f8dcc0");
+  }
+  b(4, -26 + head, 2, 1, "#d89072");
   b(-4, -31 + head, 4, 5, hair);
   b(-2, -28 + head, 2, 2, "#edb78b");
   b(-3, -32 + head, 6, 2, hair);
@@ -432,8 +661,10 @@ function actorFrame(
     for (let x = 1; x < sprite.width - 1; x++) {
       const k = y * row + x * 4;
       if (original[k + 3]) continue;
-      const above = original[k - row + 3], below = original[k + row + 3];
-      const left = original[k - 4 + 3], right = original[k + 4 + 3];
+      const above = original[k - row + 3],
+        below = original[k + row + 3];
+      const left = original[k - 4 + 3],
+        right = original[k + 4 + 3];
       if (!(above || below || left || right)) continue;
       const neighbor = above ? k - row : below ? k + row : left ? k - 4 : k + 4;
       const light = above ? 0.16 : below ? 0.79 : 0.41;
@@ -462,16 +693,74 @@ function person(
     action === "walk"
       ? Math.floor(time * 12) % 8
       : action === "idle"
-        ? Math.floor(time * 2) % 4
+        ? Math.floor(time * (hero === "Trang" ? 1.88 : 2.07)) % 8
         : action === "land"
           ? Math.max(1, Math.min(3, Math.ceil(impact)))
           : 0;
-  const blink = action === "idle" && Math.floor(time * 12) % 41 === 0;
-  const sprite = actorFrame(hero, action, phase, blink, npc, outfit);
+  // A short close/open stroke, with pauses of different lengths between blinks.
+  const blinkClock = (time + (hero === "Trang" ? 1.4 : 0.3)) % 13;
+  const lidTime =
+    blinkClock < 5.2
+      ? blinkClock - 1
+      : blinkClock < 8.8
+        ? blinkClock - 6.1
+        : blinkClock - 10.35;
+  const eyelid =
+    lidTime < 0 || lidTime >= 0.18
+      ? 0
+      : lidTime > 0.045 && lidTime < 0.115
+        ? 2
+        : 1;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(face, 1);
-  ctx.drawImage(sprite, -18, -40);
+  const atlas = streetPortraits.get(hero);
+  if (atlas) {
+    const contact = [1, 1, 2, 2, 3, 3, 4, 4];
+    const cell =
+      action === "walk"
+        ? contact[phase]
+        : action === "bike"
+          ? 7
+          : action === "jump" || action === "lift"
+            ? 5
+            : action === "fall" || action === "land"
+              ? 6
+              : 0;
+    const row = npc ? 2 : outfit ? 1 : 0;
+    const side = npc ? 37 : 43;
+    const breath =
+      action === "idle"
+        ? Math.round(0.58 * Math.sin(time * (hero === "Trang" ? 1.48 : 1.61)))
+        : 0;
+    const height = side + breath - (action === "land" ? phase : 0);
+    ctx.drawImage(
+      atlas,
+      cell * 96,
+      row * 96,
+      96,
+      96,
+      -Math.floor(side / 2),
+      -height,
+      side,
+      height,
+    );
+    if (eyelid && action === "idle") {
+      const eyeX = hero === "Trang" ? 56 : 53;
+      const eyeY = hero === "Trang" ? 13 : 14;
+      rect(
+        ctx,
+        Math.round((eyeX * side) / 96) - Math.floor(side / 2),
+        Math.round((eyeY * height) / 96) - height,
+        2,
+        1,
+        eyelid === 2 ? "#a27156" : "#825a48",
+      );
+    }
+  } else {
+    const sprite = actorFrame(hero, action, phase, eyelid, npc, outfit);
+    ctx.drawImage(sprite, -18, -40);
+  }
   ctx.restore();
 }
 
@@ -562,6 +851,82 @@ function counterFood(ctx: Ctx, x: number, y: number, index: number) {
       break;
   }
 }
+const signLetters: Record<string, string> = {
+  A: "010101111101101",
+  B: "110101110101110",
+  C: "011100100100011",
+  E: "111100110100111",
+  G: "011100101101011",
+  H: "101101111101101",
+  I: "111010010010111",
+  M: "101111111101101",
+  N: "101111111111101",
+  O: "010101101101010",
+  P: "110101110100100",
+  R: "110101110101101",
+  T: "111010010010010",
+  U: "101101101101111",
+  X: "101101010101101",
+};
+const foodSigns = [
+  "BÁNH MÌ",
+  "CÀ PHÊ",
+  "CƠM TẤM",
+  "CHÈ",
+  "BÚN BÒ",
+  "BÁNH TRÁNG",
+  "HỦ TIẾU",
+  "PHỞ",
+  "ỐC",
+  "BÁNH XÈO",
+];
+const shopBoards = new Map<number, HTMLCanvasElement>();
+function shopBoard(index: number) {
+  let board = shopBoards.get(index);
+  if (board) return board;
+  board = document.createElement("canvas");
+  board.width = 42;
+  board.height = 13;
+  const ctx = board.getContext("2d")!;
+  rect(ctx, 0, 0, 42, 13, "#735943");
+  rect(ctx, 1, 1, 40, 10, "#ddc79c");
+  rect(ctx, 1, 1, 40, 1, "#f1dda8");
+  rect(ctx, 2, 11, 38, 1, "#a58964");
+  const text = foodSigns[index];
+  const width = text.length * 4 - 1;
+  let x = Math.floor((42 - width) / 2);
+  for (const letter of text) {
+    const decomposed = letter.normalize("NFD");
+    const glyph = signLetters[decomposed[0]];
+    if (glyph) {
+      for (let i = 0; i < glyph.length; i++)
+        if (glyph[i] === "1")
+          rect(ctx, x + (i % 3), 5 + Math.floor(i / 3), 1, 1, "#844735");
+      if (decomposed.includes("\u0302")) {
+        rect(ctx, x + 1, 3, 1, 1, "#8c513e");
+        rect(ctx, x, 4, 1, 1, "#8c513e");
+        rect(ctx, x + 2, 4, 1, 1, "#8c513e");
+      }
+      if (decomposed.includes("\u031b")) rect(ctx, x + 2, 4, 1, 1, "#8c513e");
+      const mark = decomposed.includes("\u0302") ? 2 : 4;
+      if (decomposed.includes("\u0301")) {
+        rect(ctx, x + 1, mark, 1, 1, "#8c513e");
+        rect(ctx, x + 2, mark - 1, 1, 1, "#8c513e");
+      }
+      if (decomposed.includes("\u0300")) {
+        rect(ctx, x + 1, mark, 1, 1, "#8c513e");
+        rect(ctx, x, mark - 1, 1, 1, "#8c513e");
+      }
+      if (decomposed.includes("\u0309")) {
+        rect(ctx, x, mark - 1, 2, 1, "#8c513e");
+        rect(ctx, x + 1, mark, 1, 1, "#8c513e");
+      }
+    }
+    x += 4;
+  }
+  shopBoards.set(index, board);
+  return board;
+}
 function stall(
   ctx: Ctx,
   x: number,
@@ -591,16 +956,34 @@ function stall(
     const c = i % 2 ? "#f1ce94" : paint;
     rect(ctx, x - 26 + i * 7, y - 36, 7, 4, c);
     rect(ctx, x - 26 + i * 7, y - 32, 6, 2, c);
+    rect(ctx, x - 26 + i * 7, y - 35, 1, 4, i % 2 ? "#c5a46e" : "#966b51");
+    rect(ctx, x - 25 + i * 7, y - 36, 3, 1, i % 2 ? "#ffdfac" : "#df9e74");
   }
-  person(ctx, x + 9, y - 1, t, -1, index % 2 ? "Dũng" : "Trang", "idle", true);
+  person(
+    ctx,
+    x + 9,
+    y - 1,
+    t * (1 + index * 0.014) + index * 0.91,
+    -1,
+    index % 2 ? "Dũng" : "Trang",
+    "idle",
+    true,
+  );
   rect(ctx, x - 20, y - 16, 41, 13, INK);
   rect(ctx, x - 19, y - 15, 39, 10, "#ac7753");
   rect(ctx, x - 18, y - 14, 36, 2, "#dac08a");
-  rect(ctx, x - 17, y - 10, 22, 4, paint);
+  ctx.drawImage(shopBoard(index), x - 20, y - 16);
   rect(ctx, x - 20, y - 18, 42, 3, "#e3cf99");
   rect(ctx, x - 18, y - 4, 3, 4, INK);
   rect(ctx, x + 17, y - 4, 3, 4, INK);
   counterFood(ctx, x, y, index);
+  // The dish stays on the stove while the serving hand makes a small stirring arc.
+  if (index !== 0 && index !== 1 && index !== 3) {
+    const swing = Math.round(Math.sin(t * 2.7 + index) * 2);
+    rect(ctx, x + 2 + swing, y - 23, 4, 2, "#efb183");
+    rect(ctx, x + 1 + swing, y - 24, 1, 5, "#765b43");
+    rect(ctx, x + swing, y - 20, 2, 1, "#b6b4a0");
+  }
   for (
     let i = 0;
     i < (index === 0 || index === 1 || index === 3 ? 0 : 3);
@@ -621,6 +1004,252 @@ function stall(
   rect(ctx, x + 33, y - 4, 2, 4, paint);
 }
 
+// Integer scan lines keep the drawings on the same grid as the walk cycles.
+function pigment(ctx: Ctx, colour: string, points: [number, number][]) {
+  const low = Math.min(...points.map((p) => p[1])),
+    high = Math.max(...points.map((p) => p[1]));
+  ctx.fillStyle = colour;
+  for (let y = low; y < high; y++) {
+    const intersections: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i],
+        b = points[(i + 1) % points.length],
+        line = y + 0.5;
+      if ((a[1] <= line && line < b[1]) || (b[1] <= line && line < a[1])) {
+        intersections.push(
+          a[0] + ((line - a[1]) * (b[0] - a[0])) / (b[1] - a[1]),
+        );
+      }
+    }
+    intersections.sort((a, b) => a - b);
+    for (let j = 0; j + 1 < intersections.length; j += 2) {
+      const left = Math.round(intersections[j]);
+      ctx.fillRect(left, y, Math.round(intersections[j + 1]) - left, 1);
+    }
+  }
+}
+
+const houndFrames = new Map<string, HTMLCanvasElement>();
+function hound(
+  ctx: Ctx,
+  x: number,
+  facing: number,
+  t: number,
+  running: boolean,
+) {
+  const phase = Math.floor(t * (running ? 12 : 3)) % 8;
+  const key = Number(running) * 8 + phase;
+  let sprite = houndFrames.get(String(key));
+  if (!sprite) {
+    sprite = document.createElement("canvas");
+    sprite.width = 48;
+    sprite.height = 32;
+    const g = sprite.getContext("2d")!;
+    g.translate(24, 30);
+    const bob = running && phase % 4 < 2 ? 1 : 0;
+    const leg = (hip: number, reach: number, far: boolean) => {
+      const k = running ? [-4, -2, 1, 4, 5, 2, -1, -3][(phase + reach) % 8] : 0;
+      const ankle = hip + k;
+      pigment(g, far ? "#685044" : "#a76740", [
+        [hip - 3, -10],
+        [hip + 2, -10],
+        [ankle + 1, -5],
+        [ankle, -2],
+        [ankle + 3, -1],
+        [ankle + 3, 0],
+        [ankle - 2, 0],
+        [ankle - 2, -4],
+        [hip - 3, -7],
+      ]);
+      rect(g, ankle, -2, 3, 1, far ? "#967252" : "#efd29a");
+    };
+    leg(-9, 4, true);
+    leg(7, 0, true);
+    g.save();
+    g.translate(0, bob);
+    pigment(g, "#874b37", [
+      [-12, -14],
+      [-17, -14],
+      [-21, -18],
+      [-21, -23],
+      [-18, -26],
+      [-14, -25],
+      [-12, -22],
+      [-14, -19],
+      [-16, -20],
+      [-16, -22],
+      [-18, -22],
+      [-18, -18],
+      [-15, -17],
+      [-11, -19],
+    ]);
+    rect(g, -19, -25, 4, 1, "#edb675");
+    pigment(g, "#87513a", [
+      [-15, -16],
+      [-12, -20],
+      [-4, -20],
+      [2, -18],
+      [7, -19],
+      [9, -23],
+      [17, -21],
+      [15, -14],
+      [10, -8],
+      [5, -7],
+      [-1, -9],
+      [-8, -8],
+      [-14, -10],
+    ]);
+    pigment(g, "#c98449", [
+      [-14, -16],
+      [-11, -19],
+      [-5, -19],
+      [1, -17],
+      [7, -18],
+      [13, -20],
+      [12, -15],
+      [7, -12],
+      [1, -13],
+      [-6, -12],
+      [-12, -11],
+    ]);
+    pigment(g, "#eab477", [
+      [-13, -16],
+      [-10, -19],
+      [-6, -19],
+      [-9, -17],
+      [-7, -16],
+      [-10, -16],
+      [-12, -14],
+    ]);
+    pigment(g, "#f1d0a0", [
+      [5, -15],
+      [10, -18],
+      [14, -17],
+      [11, -12],
+      [7, -8],
+      [1, -9],
+      [4, -10],
+    ]);
+    pigment(g, "#ad6e45", [
+      [7, -21],
+      [7, -28],
+      [11, -26],
+      [13, -23],
+      [16, -26],
+      [18, -24],
+      [17, -20],
+      [21, -18],
+      [21, -15],
+      [16, -14],
+      [11, -15],
+      [9, -17],
+    ]);
+    pigment(g, "#e5a764", [
+      [9, -26],
+      [12, -22],
+      [16, -23],
+      [16, -20],
+      [19, -19],
+      [19, -17],
+      [13, -17],
+      [11, -18],
+    ]);
+    pigment(g, "#f5d6a3", [
+      [15, -18],
+      [20, -18],
+      [21, -17],
+      [19, -15],
+      [16, -15],
+      [14, -16],
+    ]);
+    rect(g, 9, -25, 1, 3, "#70423a");
+    rect(g, 15, -21, 2, 2, "#493730");
+    rect(g, 16, -21, 1, 1, "#fce2a9");
+    rect(g, 20, -18, 2, 2, "#40332e");
+    rect(g, 17, -15, 3, 1, "#70443b");
+    pigment(g, "#386c6c", [
+      [8, -19],
+      [11, -16],
+      [14, -15],
+      [10, -13],
+      [8, -9],
+      [7, -13],
+      [6, -16],
+    ]);
+    rect(g, 8, -17, 2, 2, "#83b3a0");
+    rect(g, 11, -15, 2, 1, "#edc979");
+    g.restore();
+    leg(-8, 0, false);
+    leg(9, 4, false);
+    houndFrames.set(String(key), sprite);
+  }
+  ctx.save();
+  ctx.translate(Math.round(x), 0);
+  ctx.scale(facing, 1);
+  ctx.drawImage(sprite, -24, -30);
+  ctx.restore();
+}
+
+function taxi(ctx: Ctx, x: number, ambulance = false) {
+  ctx.save();
+  ctx.translate(Math.round(x), 0);
+  pigment(ctx, "#48464b", [
+    [-24, -12],
+    [-22, -18],
+    [-14, -19],
+    [-9, -26],
+    [7, -26],
+    [16, -18],
+    [24, -16],
+    [25, -8],
+    [21, -5],
+    [-21, -5],
+  ]);
+  pigment(ctx, ambulance ? "#ede0ba" : "#ccab72", [
+    [-23, -13],
+    [-21, -17],
+    [-12, -18],
+    [-8, -24],
+    [7, -24],
+    [15, -17],
+    [23, -15],
+    [23, -9],
+    [-22, -8],
+  ]);
+  pigment(ctx, "#46626a", [
+    [-10, -18],
+    [-7, -23],
+    [0, -23],
+    [0, -18],
+  ]);
+  pigment(ctx, "#6f9091", [
+    [2, -23],
+    [6, -23],
+    [13, -18],
+    [2, -18],
+  ]);
+  rect(ctx, -21, -12, 43, 2, ambulance ? "#b65448" : "#867959");
+  rect(ctx, 18, -15, 5, 2, "#ffe5a9");
+  rect(ctx, -22, -14, 3, 2, "#bf6650");
+  if (ambulance) {
+    rect(ctx, -5, -28, 7, 2, "#ce604e");
+    rect(ctx, -12, -17, 2, 5, "#b64c3e");
+    rect(ctx, -14, -15, 6, 2, "#b64c3e");
+  }
+  wheel(ctx, -14, -5);
+  wheel(ctx, 15, -5);
+  ctx.restore();
+}
+
+export type StreetEvent =
+  | "bark"
+  | "struggle"
+  | "savedBag"
+  | "lostBag"
+  | "ram"
+  | "fuel"
+  | "rescue"
+  | "riverLights";
 export class World {
   chapter: number;
   hero: Hero;
@@ -635,6 +1264,23 @@ export class World {
   checkpointX: number;
   facing = 1;
   rideLeft = 0;
+  fuelReadyAt = 0;
+  hasCamera = false;
+  struggle: { progress: number; next: number; elapsed: number } | null = null;
+  private events: StreetEvent[] = [];
+  private lastDir = 0;
+  private thiefSpent = false;
+  private thiefAlert = 0;
+  private delayLeft = 0;
+  private rescueLeft = 0;
+  private rammedPass = -1;
+  private dogX: number;
+  private dogDir = -1;
+  private dogActive = false;
+  private dogRest = 0;
+  private dogHome: number;
+  private thiefHome: number;
+  private lampCount = 0;
   resets = 0;
   platforms: Platform[] = [];
   private cushion = 0;
@@ -655,6 +1301,9 @@ export class World {
     this.x = this.checkpointX;
     this.visitedCheckpoints.add(this.checkpointX);
     const c = this.chapter;
+    this.dogHome = [1418, 995, 990, 988, 1650][c];
+    this.dogX = this.dogHome;
+    this.thiefHome = c === 3 ? 1260 : c === 1 ? 1580 : Infinity;
     sites[c].forEach(([id, name, note, kind], i) =>
       this.spots.push({
         id,
@@ -668,8 +1317,8 @@ export class World {
     foodNames[c].forEach((name, i) =>
       this.spots.push({
         id: "food-" + c + "-" + i,
-        x: i ? this.length - 470 : 470,
-        y: 0,
+        x: c === 3 && i ? 1052 : i ? this.length - 470 : 470,
+        y: c === 3 && i ? -26 : 0,
         name,
         note: foodNotes[c][i],
         kind: "food",
@@ -699,20 +1348,28 @@ export class World {
     });
     this.spots.push({
       id: "exit-" + c,
-      x: c === 4 ? 390 : this.length - 60,
+      x: this.length - 60,
       y: 0,
       name: c === 4 ? "Gửi bộ bưu thiếp" : "Gửi bưu thiếp",
-      note: "Đóng đủ dấu chính để gửi tập bưu thiếp của chương.",
+      note: "Hòm thư đánh dấu cuối phố. Bước tiếp để sang phố bên.",
       kind: "exit",
     });
-    if (c === 2)
+    this.spots.push({
+      id: c === 2 ? "cup" : "cup-" + c,
+      x: 568,
+      y: 0,
+      name: "Xe cúp",
+      note: "Chạy 20 giây. Sau chuyến đi, xe hồi xăng trong một phút.",
+      kind: "ride",
+    });
+    if (c === 0)
       this.spots.push({
-        id: "cup",
-        x: 568,
-        y: 0,
-        name: "Xe cúp",
-        note: "Lái một đoạn ven bờ. Bạn vẫn có thể nhảy qua khe nước.",
-        kind: "ride",
+        id: "may-anh",
+        kind: "camera",
+        x: 400,
+        y: -13,
+        name: "Nhặt máy ảnh",
+        note: "Máy ảnh nằm trên bậc. Nhảy lên lấy để chụp bưu thiếp cùng Dũng hoặc Trang.",
       });
     // Side paths are built from the same platform edges used for landing.
     const sidePaths: Platform[][] = [
@@ -727,8 +1384,8 @@ export class World {
       ],
       [{ left: 890, right: 1064, y: -19, style: "bridge" }],
       [
-        { left: 905, right: 943, y: -18, style: "shelf" },
-        { left: 956, right: 1011, y: -41, style: "shelf" },
+        { left: 905, right: 960, y: -18, style: "shelf" },
+        { left: 978, right: 1023, y: -41, style: "shelf" },
         { left: 1030, right: 1073, y: -26, style: "shelf" },
       ],
       [
@@ -746,7 +1403,8 @@ export class World {
     for (const s of this.spots) {
       const dx = Math.abs(this.x - s.x),
         dy = Math.abs(this.y - s.y);
-      if (s.kind === "secret" && (!this.grounded || dy > 3)) continue;
+      if (s.kind === "camera" && this.hasCamera) continue;
+      if (s.y < 0 && (!this.grounded || dy > 3)) continue;
       if (dx <= 33 && dy <= 24 && dx + dy < min) {
         best = s;
         min = dx + dy;
@@ -754,14 +1412,49 @@ export class World {
     }
     return best;
   }
-  ride() {
-    if (this.chapter === 2 && Math.abs(this.x - 568) < 36) this.rideLeft = 12;
+  takeCamera() {
+    if (this.near()?.kind !== "camera") return false;
+    this.hasCamera = true;
+    return true;
+  }
+  fuelWait(now = Date.now()) {
+    return Math.max(0, Math.ceil((this.fuelReadyAt - now) / 1000));
+  }
+  ride(now = Date.now()) {
+    if (
+      this.near()?.kind !== "ride" ||
+      this.rideLeft > 0 ||
+      this.fuelWait(now) ||
+      this.struggle
+    )
+      return false;
+    this.rideLeft = 20;
+    this.lampCount = 0;
+    this.fuelReadyAt = 0;
+    return true;
+  }
+  private park(now: number) {
+    this.rideLeft = 0;
+    this.fuelReadyAt = now + 60_000;
+    this.events.push("fuel");
+  }
+  takeEvents() {
+    return this.events.splice(0);
+  }
+  delay(seconds: number) {
+    this.delayLeft = Math.max(this.delayLeft, seconds);
   }
   private vehicle() {
-    const phase = this.elapsed % 5.8;
-    return { phase, position: this.crossing - 52 + (phase - 1.5) * 65 };
+    const pass = Math.floor(this.elapsed / 5.8);
+    const phase = this.elapsed - pass * 5.8;
+    return {
+      phase,
+      pass,
+      car: pass % 3 === 2,
+      position: this.crossing - 52 + (phase - 1.5) * 65,
+    };
   }
-  private respawn() {
+  private respawn(now: number) {
     for (const point of this.visitedCheckpoints) {
       if (Math.abs(point - this.x) < Math.abs(this.checkpointX - this.x))
         this.checkpointX = point;
@@ -771,21 +1464,99 @@ export class World {
     this.vx = 0;
     this.vy = 0;
     this.grounded = true;
-    this.rideLeft = 0;
+    if (this.rideLeft) this.park(now);
     this.buffer = 0;
+    this.jumpHeld = false;
     this.grace = 1.2;
+    this.rescueLeft = 1;
+    this.dogRest = 6;
+    this.dogActive = false;
+    this.dogX = this.dogHome;
+    this.events.push("rescue");
     this.resets++;
   }
-  step(dt: number, input: Input) {
+  private updateStruggle(dt: number, dir: number) {
+    const s = this.struggle!;
+    s.elapsed += dt;
+    s.progress -= dt * (0.095 + s.elapsed * 0.012);
+    if (dir && dir !== this.lastDir && dir === s.next) {
+      s.progress += 0.135;
+      s.next = -dir;
+    }
+    this.lastDir = dir;
+    if (s.progress >= 1 || s.progress <= 0) {
+      this.events.push(s.progress >= 1 ? "savedBag" : "lostBag");
+      this.struggle = null;
+      this.grace = 1.1;
+    }
+  }
+  private streetEncounters(dt: number, now: number) {
+    this.dogRest = Math.max(0, this.dogRest - dt);
+    const distance = this.x - this.dogX;
+    const inside = Math.abs(this.x - this.dogHome) < 104;
+    const chase = inside && !this.dogRest && this.y > -9 && this.grace <= 0;
+    if (chase && !this.dogActive) this.events.push("bark");
+    this.dogActive = chase;
+    const destination = chase ? this.x : this.dogHome;
+    const dx = destination - this.dogX;
+    if (Math.abs(dx) > 1) this.dogDir = Math.sign(dx);
+    this.dogX += Math.sign(dx) * Math.min(Math.abs(dx), dt * (chase ? 82 : 40));
+    if (chase && Math.abs(distance) < 11) {
+      if (this.rideLeft) {
+        this.dogRest = 7;
+        this.dogActive = false;
+        this.dogX += this.facing * 30;
+        this.events.push("ram");
+      } else {
+        this.respawn(now);
+        return;
+      }
+    }
+    if (!this.thiefSpent && Math.abs(this.x - this.thiefHome) < 64)
+      this.thiefAlert += dt;
+    if (
+      !this.thiefSpent &&
+      this.thiefAlert > 0.24 &&
+      Math.abs(this.x - this.thiefHome) < 15 &&
+      this.y > -12 &&
+      this.grace <= 0
+    ) {
+      this.thiefSpent = true;
+      if (this.rideLeft) this.events.push("ram");
+      else {
+        this.vx = 0;
+        this.struggle = {
+          progress: 0.45,
+          next: this.lastDir >= 0 ? -1 : 1,
+          elapsed: 0,
+        };
+        this.events.push("struggle");
+      }
+    }
+  }
+  step(dt: number, input: Input, now = Date.now()) {
     const delta = Math.max(0, Math.min(dt, 1 / 20));
     this.elapsed += delta;
+    this.rescueLeft = Math.max(0, this.rescueLeft - delta);
+    if (this.struggle) {
+      this.updateStruggle(delta, Math.sign(input.dir));
+      return;
+    }
+    if (this.delayLeft > 0) {
+      this.delayLeft = Math.max(0, this.delayLeft - delta);
+      return;
+    }
+    this.lastDir = Math.sign(input.dir);
     this.grace = Math.max(0, this.grace - delta);
-    this.rideLeft = Math.max(0, this.rideLeft - delta);
+    if (this.rideLeft > 0) {
+      if (this.rideLeft <= delta + 1e-8) this.park(now);
+      else this.rideLeft -= delta;
+    }
     this.lift = Math.max(0, this.lift - delta);
     this.landing = Math.max(0, this.landing - delta * 20);
     this.cushion = this.grounded ? 0.1 : Math.max(0, this.cushion - delta);
     this.buffer = input.pressed ? 0.1 : Math.max(0, this.buffer - delta);
-    const target = Math.sign(input.dir) * (this.rideLeft ? 162 : 120);
+    const target = Math.sign(input.dir) * (this.rideLeft ? 156 : 120);
     const accel = (input.dir ? 900 : 1200) * delta;
     this.vx +=
       Math.sign(target - this.vx) * Math.min(accel, Math.abs(target - this.vx));
@@ -804,6 +1575,13 @@ export class World {
       if (this.vx < 0 && this.x - 3 >= p.right && nextX - 3 <= p.right) {
         nextX = p.right + 3;
         this.vx = 0;
+      }
+    }
+    if (this.chapter === 2 && this.rideLeft && this.lampCount < 3) {
+      const lamp = [1140, 1310, 1480][this.lampCount];
+      if (this.x < lamp && nextX >= lamp) {
+        this.lampCount++;
+        if (this.lampCount === 3) this.events.push("riverLights");
       }
     }
     this.x = nextX;
@@ -858,16 +1636,28 @@ export class World {
       }
     }
     const vehicle = this.vehicle();
+    if (this.y > 78) {
+      this.respawn(now);
+      return;
+    }
     if (
-      this.y > 78 ||
-      (this.chapter > 0 &&
-        this.grace <= 0 &&
-        vehicle.phase >= 1.5 &&
-        vehicle.phase <= 3.1 &&
-        Math.abs(this.x - vehicle.position) < 10 &&
-        this.y > -13)
-    )
-      this.respawn();
+      this.chapter > 0 &&
+      this.grace <= 0 &&
+      this.rammedPass !== vehicle.pass &&
+      vehicle.phase >= 1.5 &&
+      vehicle.phase <= 3.1 &&
+      Math.abs(this.x - vehicle.position) < (vehicle.car ? 21 : 10) &&
+      this.y > -13
+    ) {
+      if (this.rideLeft && !vehicle.car) {
+        this.rammedPass = vehicle.pass;
+        this.events.push("ram");
+      } else {
+        this.respawn(now);
+        return;
+      }
+    }
+    this.streetEncounters(delta, now);
   }
   draw(
     ctx: Ctx,
@@ -884,6 +1674,67 @@ export class World {
       x >= start - margin && x <= start + w + margin;
     ctx.save();
     ctx.translate(-start, base);
+    if (this.chapter === 2) {
+      [1140, 1310, 1480].forEach((x, i) => {
+        if (!visible(x)) return;
+        rect(ctx, x, -46, 3, 46, "#43535a");
+        rect(ctx, x, -45, 1, 44, "#8b927d");
+        rect(ctx, x - 2, -3, 7, 3, "#655d55");
+        rect(ctx, x + 1, -48, 9, 2, "#a39575");
+        pigment(ctx, "#786747", [
+          [x + 5, -47],
+          [x + 14, -47],
+          [x + 12, -39],
+          [x + 8, -39],
+        ]);
+        const isLit = i < this.lampCount || !this.rideLeft;
+        pigment(ctx, isLit ? "#eda64f" : "#919982", [
+          [x + 6, -46],
+          [x + 13, -46],
+          [x + 11, -40],
+          [x + 9, -40],
+        ]);
+        rect(ctx, x + 8, -45, 3, 4, isLit ? "#ffdc87" : "#cac29f");
+        if (isLit) {
+          ctx.save();
+          ctx.globalAlpha = 0.13;
+          pigment(ctx, "#ffc977", [
+            [x + 9, -38],
+            [x + 12, -38],
+            [x + 28, 1],
+            [x - 9, 1],
+          ]);
+          ctx.restore();
+        }
+      });
+    }
+    if (
+      (this.chapter === 1 || this.chapter === 3) &&
+      visible(this.chapter === 1 ? 343 : 881)
+    ) {
+      const sx = this.chapter === 1 ? 343 : 881;
+      rect(ctx, sx, -26, 2, 26, "#685248");
+      rect(ctx, sx - 10, -29, 23, 14, "#674735");
+      rect(ctx, sx - 9, -28, 21, 12, "#e7bc79");
+      rect(ctx, sx + 3, -23, 6, 2, "#72452d");
+      rect(ctx, sx + 7, -24, 2, 4, "#72452d");
+      if (this.chapter === 1) {
+        rect(ctx, sx - 7, -22, 7, 2, "#684945");
+        rect(ctx, sx - 6, -20, 1, 2, "#684945");
+        rect(ctx, sx - 2, -20, 1, 2, "#684945");
+        rect(ctx, sx - 6, -25, 2, 3, "#c46841");
+        rect(ctx, sx - 3, -26, 2, 4, "#b95436");
+      } else {
+        pigment(ctx, "#587d72", [
+          [sx - 8, -23],
+          [sx, -23],
+          [sx - 2, -19],
+          [sx - 6, -19],
+        ]);
+        rect(ctx, sx - 5, -26, 1, 3, "#ab7750");
+        rect(ctx, sx - 3, -27, 1, 3, "#ab7750");
+      }
+    }
     if (this.gap && visible(this.gap.left, 45)) {
       const { left, right } = this.gap,
         size = right - left;
@@ -919,6 +1770,18 @@ export class World {
         rect(ctx, p.left + 4, p.y + 1, 3, -p.y - 2, "#d0a577");
         rect(ctx, p.right - 7, p.y + 1, 3, -p.y - 2, "#c29162");
         rect(ctx, p.left, p.y, pw, 2, "#efd19a");
+        pigment(ctx, "#b88c64", [
+          [p.left + 8, -3],
+          [p.left + 10, -3],
+          [p.right - 7, p.y + 3],
+          [p.right - 9, p.y + 3],
+        ]);
+        for (const x of [p.left + 5, p.right - 6])
+          for (const y of [p.y + 3, -4]) {
+            rect(ctx, x, y, 1, 1, "#72574a");
+          }
+        for (let j = 8; j < pw - 8; j += 9)
+          rect(ctx, p.left + j, p.y + 5 + (j % 3) * 5, 3, 1, "#c5996c");
       } else if (
         p.style === "bridge" ||
         p.style === "bench" ||
@@ -951,6 +1814,13 @@ export class World {
             rect(ctx, p.left + n, p.y - 9, 2, 10, INK);
           rect(ctx, p.left, p.y - 9, pw, 4, steel);
           rect(ctx, p.left, p.y - 9, pw, 1, "#f4bc7d");
+          rect(ctx, p.left + 1, p.y - 7, pw - 2, 1, "#ad7151");
+          rect(ctx, p.left + 2, p.y + 3, pw - 4, 1, "#ac7a55");
+          for (const n of [4, pw - 6]) {
+            rect(ctx, p.left + n, p.y - 8, 1, 1, "#705248");
+            rect(ctx, p.left + n, p.y + 5, 2, -p.y - 6, "#73675c");
+            rect(ctx, p.left + n - 1, -2, 4, 2, "#675e53");
+          }
         }
       } else {
         rect(ctx, p.left + 5, p.y + 8, 3, -p.y - 8, "#665e59");
@@ -982,8 +1852,14 @@ export class World {
         4,
         vehicle.phase < 3.1 ? "#ffc96e" : "#89c49b",
       );
-      if (vehicle.phase >= 1.5 && vehicle.phase <= 3.1) {
-        if (this.chapter === 3) {
+      if (
+        vehicle.phase >= 1.5 &&
+        vehicle.phase <= 3.1 &&
+        vehicle.pass !== this.rammedPass
+      ) {
+        if (vehicle.car) {
+          taxi(ctx, vehicle.position);
+        } else if (this.chapter === 3) {
           const x = vehicle.position;
           person(ctx, x - 15, -1, time, 1, "Trang", "walk", true);
           wheel(ctx, x - 5, -3);
@@ -996,17 +1872,43 @@ export class World {
           }
         } else {
           person(ctx, vehicle.position, -4, time, 1, "Dũng", "bike", true);
-          riderBike(ctx, vehicle.position, 0, "#9c605a");
+          riderBike(ctx, vehicle.position, 0, "#9c605a", time);
         }
       }
     }
     for (const s of this.spots) {
       if (!visible(s.x)) continue;
+      if (s.kind === "camera") {
+        if (!this.hasCamera) {
+          const y = s.y - 12;
+          rect(ctx, s.x - 9, s.y - 2, 17, 2, "#665348");
+          rect(ctx, s.x - 5, y - 2, 7, 2, "#51443d");
+          rect(ctx, s.x - 7, y, 16, 10, "#463c3c");
+          rect(ctx, s.x - 7, y, 15, 2, "#dfc8a3");
+          rect(ctx, s.x - 6, y + 3, 13, 5, "#ad7952");
+          rect(ctx, s.x - 6, y + 2, 3, 1, "#f4debb");
+          rect(ctx, s.x - 1, y + 2, 6, 6, "#34484a");
+          rect(ctx, s.x, y + 3, 4, 4, "#70969a");
+          rect(ctx, s.x + 1, y + 3, 2, 1, "#daf2d3");
+          rect(ctx, s.x + 6, y - 1, 2, 1, "#faeacf");
+          pigment(ctx, "#97664d", [
+            [s.x + 8, y + 2],
+            [s.x + 12, y + 5],
+            [s.x + 12, y + 10],
+            [s.x + 10, y + 12],
+            [s.x + 8, y + 10],
+            [s.x + 10, y + 9],
+            [s.x + 11, y + 6],
+            [s.x + 8, y + 4],
+          ]);
+        }
+        continue;
+      }
       if (s.kind === "food") {
         stall(
           ctx,
           s.x,
-          0,
+          s.y,
           this.chapter * 2 + Number(s.id.slice(-1)),
           time,
           night,
@@ -1034,16 +1936,76 @@ export class World {
         rect(ctx, s.x - 4, -4, 2, 4, INK);
         rect(ctx, s.x + 4, -4, 2, 4, INK);
       } else {
-        rect(ctx, s.x - 5, -14, 10, 13, INK);
-        rect(ctx, s.x - 4, -12, 8, 10, "#4f6965");
-        rect(ctx, s.x - 6, -15, 12, 3, "#bca16a");
-        rect(ctx, s.x - 3, -17, 4, 2, "#dfb873");
-        rect(ctx, s.x - 2, -10, 4, 4, "#dfc995");
-        rect(ctx, s.x - 6, -2, 12, 2, "#4c484d");
+        const enamel = ["#38675a", "#814e49", "#3b5a78", "#855144", "#63556a"][
+          this.chapter
+        ];
+        rect(ctx, s.x - 7, -17, 15, 13, "#57483f");
+        rect(ctx, s.x - 6, -16, 13, 11, enamel);
+        rect(ctx, s.x - 8, -18, 16, 2, "#e4c786");
+        rect(ctx, s.x - 5, -5, 2, 5, "#82674f");
+        rect(ctx, s.x + 4, -5, 2, 5, "#665345");
+        drawMapSeal(ctx, this.chapter, s.x - 5, -14, "#ffe1a3");
       }
     }
+    if (visible(this.dogX)) {
+      rect(ctx, this.dogX - 13, 0, 27, 2, night ? "#383e43" : "#786e59");
+      hound(
+        ctx,
+        this.dogX,
+        this.dogDir,
+        time,
+        this.dogActive || Math.abs(this.dogX - this.dogHome) > 2,
+      );
+    }
+    if (
+      Number.isFinite(this.thiefHome) &&
+      visible(this.thiefHome, 45) &&
+      (!this.thiefSpent || this.struggle)
+    ) {
+      const x = this.thiefHome,
+        dir = this.x < x ? -1 : 1;
+      person(
+        ctx,
+        x,
+        0,
+        time,
+        dir,
+        "Dũng",
+        this.thiefAlert > 0.1 ? "lift" : "idle",
+        true,
+      );
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.scale(dir, 1);
+      pigment(ctx, "#47515a", [
+        [-2, -29],
+        [6, -28],
+        [8, -27],
+        [6, -24],
+        [2, -24],
+        [-2, -26],
+      ]);
+      rect(ctx, 0, -28, 6, 1, "#828484");
+      pigment(ctx, "#605060", [
+        [-5, -21],
+        [0, -20],
+        [3, -15],
+        [2, -9],
+        [-5, -10],
+        [-6, -14],
+      ]);
+      rect(ctx, -4, -17, 6, 1, "#977a74");
+      rect(ctx, -3, -14, 5, 1, "#977a74");
+      if (this.thiefAlert > 0 && !this.struggle) {
+        rect(ctx, 4, -40, 2, 5, "#ffe2a2");
+        rect(ctx, 4, -33, 2, 2, "#ffe2a2");
+      }
+      ctx.restore();
+    }
     for (let i = 0; i < 4; i++) {
-      const anchor = 365 + i * 435 + this.chapter * 9;
+      let anchor = 365 + i * 435 + this.chapter * 9;
+      if (Math.abs(anchor - this.thiefHome) < 58) anchor -= 64;
+      if (this.chapter === 0 && i === 0) anchor -= 62;
       if (!visible(anchor, 65)) continue;
       const clock = time * 0.45 + i,
         x = anchor + Math.sin(clock) * 20;
@@ -1110,9 +2072,27 @@ export class World {
         ctx.save();
         ctx.translate(Math.round(this.x), Math.round(this.y));
         ctx.scale(this.facing, 1);
-        riderBike(ctx, 0, 0, "#519585");
+        riderBike(ctx, 0, 0, "#519585", Math.abs(this.vx) > 1 ? time : 0);
         ctx.restore();
       }
+    }
+    if (this.struggle) {
+      const x = Math.round(this.x) - 17,
+        y = Math.round(this.y) - 46;
+      rect(ctx, x, y, 34, 6, "#713d39");
+      rect(ctx, x + 1, y + 1, 32, 4, "#ecd9af");
+      rect(
+        ctx,
+        x + 2,
+        y + 2,
+        Math.round(this.struggle.progress * 30),
+        2,
+        "#457459",
+      );
+      for (const bar of [9, 17, 25]) rect(ctx, x + bar, y + 1, 1, 1, "#906749");
+    }
+    if (this.rescueLeft > 0 && visible(this.checkpointX, 120)) {
+      taxi(ctx, this.checkpointX - 42 + (1 - this.rescueLeft) * 65, true);
     }
     ctx.restore();
   }

@@ -115,7 +115,7 @@ def run_case(engine, width, height, dpr, touch):
             requestAnimationFrame(tick);
         })""")
         result["rafP95Ms"] = round(frames[math.ceil(len(frames)*0.95)-1], 2)
-        result["passed"] = not result["errors"]
+        result["passed"] = not result["errors"] and not result["failedRequests"]
     except Exception as exc:
         result.update(passed=False, failure=str(exc))
         page.screenshot(path=OUT/f"{key}-failure.png")
