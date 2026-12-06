@@ -73,7 +73,10 @@ def run(browser,url):
     pg.goto(url,wait_until="networkidle")
     assert not pg.get_by_role("button",name="Cần gạt",exact=True).count()
     pg.screenshot(path=OUT/"mo-dau-sai-gon.png")
-    pg.get_by_role("button",name="Thử thách",exact=True).click()
+    pg.get_by_role("button",name="Khám phá",exact=True).focus()
+    pg.keyboard.press("ArrowRight")
+    assert pg.get_by_role("button",name="Phiêu lưu",exact=True).get_attribute("aria-pressed")=="true"
+
     enter_street(pg)
     pg.keyboard.press("m")
     assert pg.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
@@ -111,6 +114,23 @@ def run(browser,url):
     assert "cat" in pg.evaluate("__sg.save.jobs")
     pg.evaluate("Math.random=window.nativeRandom")
     done(pg)
+    cat_x = pg.evaluate("__sg.world.spots.find(s=>s.kind==='pet').x")
+    def stroke():
+        pg.keyboard.press("e")
+        pg.wait_for_timeout(80)
+    pg.evaluate("x=>__sg.world.x=x",cat_x)
+    stroke();stroke()
+    assert not pg.locator(".muop-orbit[open]").count()
+    pg.evaluate("x=>__sg.world.x=x+70",cat_x)
+    pg.wait_for_timeout(120)
+    pg.evaluate("x=>__sg.world.x=x",cat_x)
+    stroke();stroke()
+    assert not pg.locator(".muop-orbit[open]").count()
+    stroke()
+    pg.get_by_role("dialog",name="Mướp giữa dải Ngân Hà").wait_for()
+    pg.screenshot(path=OUT/"muop-vu-tru.png")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".muop-orbit",state="detached")
     pg.evaluate("__sg.setLocation('binhtay')");job(pg,"bin")
     pg.keyboard.press("Space");pg.get_by_role("button",name="Rời trò chơi").click()
     assert "bin" not in pg.evaluate("__sg.save.jobs")
@@ -134,20 +154,17 @@ def run(browser,url):
     pg.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
     pg.get_by_role("button",name="Tiếp",exact=True).click()
     pg.get_by_role("button",name="Ra bờ cát",exact=True).click()
-    pg.get_by_role("button",name="Đi tới máy ảnh",exact=True).click()
+    from lakeside import reach_photo_group
+    reach_photo_group(pg)
     pg.get_by_role("button",name="Chụp ảnh cả nhóm").click()
     assert pg.evaluate("__sg.save.film")==0
     pg.locator(".lake-stage[data-step=hammock]").wait_for()
-    continue_save(pg,url,mode="challenge",atLake=True,lakeStep="hammock",finished=True)
+    continue_save(pg,url,mode="challenge",atLake=True,lakeStep="hammock",finished=True,photos=["lakeside#buoi-chieu"])
     # An unfinished challenge resumes at the hammock; a finished trip deliberately reopens in free roam.
     if not pg.locator(".lake-stage").count():raise AssertionError("Hồ không mở")
-    if pg.locator(".lake-stage").get_attribute("data-step")=="roam":
-        pg.get_by_role("button",name="Bốn dây chiều hồ").click()
-    else:pg.get_by_role("button",name="Đến xích đu",exact=True).click()
+    pg.get_by_role("button",name="Bốn dây chiều hồ").click()
     start(pg);pg.wait_for_timeout(850);pg.screenshot(path=OUT/"choi-dan-voi-mi.png");rhythm(pg,True)
-    if pg.locator(".lake-stage").get_attribute("data-step")=="hammock":
-        pg.get_by_role("button",name="Đến cầu câu").click()
-    else:pg.get_by_role("button",name="Câu cá với Trích").click()
+    pg.get_by_role("button",name="Câu cá với Trích").click()
     start(pg)
     pg.wait_for_timeout(360);pg.screenshot(path=OUT/"cau-ca-voi-trich.png");fish(pg)
     assert pg.evaluate("__sg.save.fishCaught===3 && ['fish','guitar'].every(id=>__sg.save.jobs.includes(id))")
@@ -173,7 +190,7 @@ def phone(browser,url):
                 if pg.locator(".activity").get_attribute("data-state")=="won":break
                 press_control(pg,"Nâng thùng",True)
         done(pg,True)
-    continue_save(pg,url,mode="explore",finished=True,atLake=True,lakeStep="roam",fishCaught=1)
+    continue_save(pg,url,mode="explore",finished=True,atLake=True,lakeStep="roam",fishCaught=1,photos=["lakeside#buoi-chieu"])
     for i,title in enumerate(("Bốn dây chiều hồ","Câu cá với Trích")):
         pg.get_by_role("button",name=title,exact=True).tap()
         pg.locator('.activity[data-state="talk"]').wait_for()

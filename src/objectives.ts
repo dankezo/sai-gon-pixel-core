@@ -47,7 +47,7 @@ export function addStreetStops(w: World, m: LocationMap) {
   function position(target: number) {
     let best = m.start + 58,
       high = -Infinity;
-    for (let x = m.start + 58; x < m.end - 54; x += 4) {
+    for (let x = m.start + 78; x < m.end - 78; x += 4) {
       const clearance = Math.min(
         100,
         Math.abs(x-w.checkpoint)-15,

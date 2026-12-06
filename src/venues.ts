@@ -186,12 +186,23 @@ export function photoVisitors(
 ) {
   if (x < -75 || x > c.canvas.width + 75) return;
   const pick = Array.from(id).reduce((seed, ch) => seed + ch.charCodeAt(0), 0);
+  c.save();
+  for (const side of [-1,1]) for (const top of [0,1]) {
+    const left = Math.round(x + side*16), y = ground-(top ? 53 : 4);
+    c.fillStyle = "#34444bd9";
+    c.fillRect(left-(side>0?5:1), y-1, 7, 3);
+    c.fillRect(left-1, y-(top?0:5), 3, 6);
+    c.fillStyle = "#ffe5a5";
+    c.fillRect(left-(side>0?4:0), y, 5, 1);
+    c.fillRect(left, y-(top?0:4), 1, 5);
+  }
+  c.restore();
   guests.forEach((offset, i) => {
     if (i === 1 && pick % 5 === 0) return;
     const role =
       i === 0
         ? ["snap", "photo", "snap", "phone"][pick % 4]
-        : ["pose", "aodai", "reader", "pose", "vendor"][pick % 5];
+        : ["pose", "aodai", "reader", "phone", "guitar"][pick % 5];
     figure(
       c,
       role,
@@ -350,9 +361,9 @@ export function streetDetails(
     market: ["spices", "snack"],
     shrine: ["spices", "spices"],
     alley: ["spices", "snack"],
-    garden: ["snack"],
-    cafe: ["snack"],
-    quay: ["snack"],
+    garden: [],
+    cafe: [],
+    quay: [],
   };
   const props = accessories[theme] ?? [];
   for (let i = 0; i < shopfronts.length; i++) {
@@ -360,7 +371,7 @@ export function streetDetails(
       x = Math.round(at - cam);
     if (!near(at, 75) || Math.abs(at - center) < 87) continue;
     if (props.length) {
-      const name = props[i % props.length],
+      const name = props[(i + id.length) % props.length],
         width = theme === "books" ? 83 : theme === "market" ? 72 : 54;
       stall(c, name, x, ground - 22, width);
       const awning = lookup("venue-" + name);
@@ -374,10 +385,10 @@ export function streetDetails(
       theme === "books"
         ? "reader"
         : theme === "market" || theme === "alley"
-          ? "vendor"
+          ? (i ? "phone" : id === "binhtay" ? "vendor" : "reader")
           : theme === "shrine"
             ? "aodai"
-            : roles[(m.chapter + i * 3) % roles.length];
+            : ["snap","phone","reader","pose","aodai","guitar"][(id.length + i * 3) % 6];
     figure(c, actor, x + (i ? 20 : -18), ground - 13, 31 + i * 3);
   }
   if (theme === "quay")
@@ -397,6 +408,6 @@ export function loadStreetCast(theme: string) {
       ? ["buffalo", "table0", "table1"]
       : ["bookshelf", "spices", "snack"];
   return Promise.all(
-    [...roles, "phone", ...props].map((id) => loadPainting("venue-" + id)),
+    [...roles, "phone", "guitar", ...props].map((id) => loadPainting("venue-" + id)),
   );
 }

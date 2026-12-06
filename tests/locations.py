@@ -82,6 +82,13 @@ def run(browser):
     page.reload(wait_until="networkidle");enter_street(page)
     page.wait_for_function("document.querySelector('.lake-stage')?.dataset.step==='reply'")
     assert page.locator(".lake-caption p").inner_text()=="Quá oke!"
+    continue_save(page,url,stamps=stamps,atLake=True,lakeStep="complete",finished=False,photos=["lakeside#buoi-chieu"])
+    page.get_by_role("button",name="Về trang chủ").click()
+    assert page.get_by_role("button",name="Tiếp tục hành trình").is_visible()
+    page.get_by_role("button",name="Xem album").click()
+    page.wait_for_function("document.querySelector('#modal .entry img')?.naturalWidth===900")
+    page.keyboard.press("Escape")
+    assert page.locator(".sg-intro").is_visible()
     assert not errors,errors
     assert not missing,missing
     print(json.dumps({"maps":20,"stamps":len(stamps),"selfieSlots":20,"hudSizes":4,"endingReplies":2,"pageErrors":errors,"missingFiles":missing},ensure_ascii=False))

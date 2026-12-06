@@ -9,9 +9,10 @@ import { lookup } from "./assets";
 import { restartSave } from "./save";
 import { passport, documentaryPhoto } from "./passport";
 import { create as makeStick } from "nipplejs";
+import { muopOrbit } from "./muop";
 import { openIntro } from "./intro";
 import { openDining } from "./dining";
-import { openLake } from "./lake";
+import { openLake, preloadLake } from "./lake";
 import { musicCredit } from "./music-credit";
 import "./style.css";
 import "./pixel.css";
@@ -200,6 +201,19 @@ function button(label: string, cb: () => void, style = "secondary") {
   };
   return b;
 }
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowLeft","ArrowRight"].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+  const current = e.target;
+  if (!(current instanceof HTMLButtonElement)) return;
+  const group = current.closest(".sg-intro-heroes,.sg-intro-controls-choice,.restart-modes,.chat-choices,.lake-extra,#modal-inner .actions");
+  if (!group) return;
+  const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")).filter(b=>b.offsetWidth);
+  if (buttons.length < 2) return;
+  e.preventDefault(); e.stopPropagation();
+  const next = buttons[(buttons.indexOf(current)+(e.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length];
+  next.focus({preventScroll:true});
+  if (next.hasAttribute("aria-pressed")) next.click();
+},true);
 document.addEventListener(
   "click",
   (e) => {
@@ -225,12 +239,14 @@ function stopMeal() {
 }
 function close() {
   stopMeal();
+  dialog.inert = true;
   dialog.close();
   clearInput();
   const focusTarget = special.querySelector<HTMLButtonElement>(
     ".lake-toolbar button",
   );
-  (focusTarget ?? canvas).focus({ preventScroll: true });
+  (focusTarget ?? special.querySelector<HTMLButtonElement>(".sg-intro-actions button") ?? canvas).focus({ preventScroll: true });
+  dialog.setAttribute("aria-hidden","true");
 }
 function modal(kicker: string, title: string, body = "") {
   by("stage").querySelector(".fresh-print")?.remove();
@@ -246,6 +262,8 @@ function modal(kicker: string, title: string, body = "") {
   dialog.scrollTop = 0;
   dialog.setAttribute("aria-label", title);
   panel.dataset.page = title;
+  dialog.removeAttribute("aria-hidden");
+  dialog.inert = false;
   dialog.classList.remove("viewfinder");
   panel.classList.toggle("stamped", kicker === "ĐÃ ĐÓNG DẤU");
   const top = document.createElement("div");
@@ -353,6 +371,12 @@ function fit() {
   }
 }
 new ResizeObserver(fit).observe(stage);
+let strokes = 0, orbitOpen = false;
+function placeMuop() {
+  const granny = world.spots.find(s=>s.id === "cat");
+  if (granny && save.jobs.includes("cat") && !world.spots.some(s=>s.kind==="pet"))
+    world.spots.push({kind:"pet",id:"muop",name:"Vuốt Mướp",x:granny.x+16,y:0,note:""});
+}
 function enter(
   n: number,
   x = 116,
@@ -360,18 +384,23 @@ function enter(
     ? world.hearts
     : 3,
 ) {
-  if (save.atLake && !special.hidden) {
+  const fromLake = save.atLake && !special.hidden;
+  if (fromLake) {
     leaveSpecial();
     save.atLake = false;
   }
   by("stage").querySelector(".fresh-print")?.remove();
+  const next = mapAt(n,x);
+  if (streetStarted && (next !== locationMap || fromLake) && save.sound) audio.effect("paper", 0.26);
   streetStarted = true;
-  locationMap = mapAt(n, x);
+  locationMap = next;
   const m = locationMap;
   if (!save.visited!.includes(m.site.id)) save.visited!.push(m.site.id);
   world = new World(n, save.hero, x);
   world.useMap(m.site.id, m.start, m.end, m.site.x);
   addStreetStops(world, m);
+  strokes = 0;
+  placeMuop();
   visibleTrees = new Set(
     streetTrees[n].map((tree) => tree.x).filter((x) => world.showStreetTree(x)),
   );
@@ -442,7 +471,7 @@ function confirmRestart() {
   modes.className = "restart-modes";
   for (const [id, title] of [
     ["explore", "Khám phá"],
-    ["challenge", "Thử thách"],
+    ["challenge", "Phiêu lưu"],
   ] as const) {
     const choice = button(title, () => {
       nextMode = id;
@@ -534,6 +563,8 @@ function routeInfo(n: number) {
     const status = document.createElement("small");
     status.textContent = seen ? "Đã ghé · quay lại" : "Chưa ghé";
     el.append(status);
+    const missing = objectives(m,catalogue[n],save).filter(o => o.done < o.total);
+    if (missing.length) markUnfinished(el, missing.map(o => o.name).join(", "));
     list.append(el);
   }
   panel.append(list);
@@ -559,6 +590,15 @@ function routeInfo(n: number) {
     );
   else actions(button("Đóng", close));
   panel.querySelector(".actions")!.append(button("Về bản đồ", map));
+}
+function markUnfinished(row: HTMLElement, names: string) {
+  const badge = document.createElement("span");
+  badge.className = "map-outstanding";
+  badge.textContent = "!";
+  badge.setAttribute("aria-label", "Còn thiếu " + names);
+  badge.title = "Còn thiếu " + names;
+  row.append(badge);
+  if (row.hasAttribute("aria-label")) row.setAttribute("aria-label",row.getAttribute("aria-label") + " · còn hoạt động");
 }
 function map() {
   modal(
@@ -591,6 +631,7 @@ function map() {
         (i > save.unlocked ? " · chưa ghé" : ""),
     );
     row.disabled = save.mode === "challenge" && i > save.unlocked;
+    if (maps[i].some(m => objectives(m,catalogue[i],save).some(o=>o.done<o.total))) markUnfinished(row,"hoạt động trên phố");
     panel.append(row);
   });
   const lake = button(
@@ -605,6 +646,7 @@ function map() {
   thumb.className = "route-thumb";
   lake.prepend(thumb, seal);
   lake.disabled = !canVisitLake();
+  if (!lake.disabled) preloadLake();
   if (!lake.disabled)
     void loadPainting("lake-camp")
       .then((img) => {
@@ -613,16 +655,17 @@ function map() {
         thumb.append(preview);
       })
       .catch(() => {});
+  if ((!save.photos.includes("lakeside#buoi-chieu") && !save.exportedLakePhoto) || !["fish","guitar"].every(j=>save.jobs.includes(j))) markUnfinished(lake,"kỷ niệm bên hồ");
   panel.append(lake);
   if (save.finished)
     panel.append(
-      button("Sống lại buổi chiều", () => {
+      button("Replay cảnh chiều", () => {
         save.lakeStep = "arrival";
         visitLake();
       }),
     );
 }
-function photoGallery(list: HTMLElement) {
+function photoGallery(list: HTMLElement, fromHome = false) {
   const checklist = document.createElement("details"),
     label = document.createElement("summary");
   checklist.className = "photo-checklist";
@@ -654,10 +697,10 @@ function photoGallery(list: HTMLElement) {
     pins.append(row);
   }
   checklist.append(pins);
-  list.append(checklist);
+  if (!fromHome) list.append(checklist);
   if (!save.photos.length) {
     const instructions = document.createElement("p");
-    instructions.textContent = world.hasCamera
+    instructions.textContent = fromHome ? "Ảnh bạn chụp trong hành trình sẽ hiện ở đây." : world.hasCamera
       ? "Đến dấu máy ảnh trên phố, căn góc và bấm Chụp ảnh."
       : "Nhảy lên ghế đá trên đường Lê Duẩn để nhặt máy ảnh.";
     list.prepend(instructions);
@@ -693,11 +736,17 @@ function photoGallery(list: HTMLElement) {
           const picture = display();
           picture.className = "album-enlarged";
           panel.append(picture);
-          actions(button("Về album", album, "primary"));
+          actions(button("Về album", fromHome ? openPhotos : album, "primary"));
         };
       })
       .catch(() => {});
   }
+}
+function openPhotos() {
+  modal("ALBUM", "Ảnh đã chụp");
+  const list = document.createElement("div");
+  panel.append(list);
+  photoGallery(list, Boolean(special.querySelector(".sg-intro")));
 }
 function album() {
   modal("SỔ TAY SÀI GÒN", "Sổ đóng dấu");
@@ -861,10 +910,13 @@ function visitLake() {
       (!save.atLake && save.lakeStep !== "arrival"))
   )
     save.lakeStep = "roam";
+  if (["roam","hammock"].includes(save.lakeStep) && !save.photos.includes("lakeside#buoi-chieu") && !save.exportedLakePhoto)
+    save.lakeStep = save.lakeFilm ? "group" : "camera";
   save.atLake = true;
   saveNow();
   stage.inert = true;
   special.hidden = false;
+  if (save.sound) audio.effect("paper", 0.26);
   audio.atLake(true, save.music);
   stopSpecial = openLake(special, save, {
     persist: saveNow,
@@ -872,12 +924,7 @@ function visitLake() {
     map,
     settings: options,
     pause,
-    photos: () => {
-      modal("ALBUM", "Ảnh đã chụp");
-      const list = document.createElement("div");
-      panel.append(list);
-      photoGallery(list);
-    },
+    photos: openPhotos,
     activityAudio: (active) => {
       if (active) {
         audio.setMusic(false);
@@ -889,12 +936,19 @@ function visitLake() {
     chime: () => {
       if (save.sound) audio.stamp();
     },
+    home: () => {
+      leaveSpecial();
+      save.atLake = false;
+      saveNow();
+      openLanding();
+    },
+    duskSound: () => audio.chirps(),
     leave: () => {
       leaveSpecial();
       save.atLake = false;
       saveNow();
       sync();
-      canvas.focus({ preventScroll: true });
+      map();
     },
   });
 }
@@ -1067,7 +1121,7 @@ async function playStreetJob(id: Activity) {
   audio.setMusic(save.music);
   clearInput();
   last = 0;
-  if (won) sync();
+  if (won) { placeMuop(); sync(); }
 }
 function eat(s: Spot) {
   modal("GÓC NHÌN THỨ NHẤT", s.name);
@@ -1105,6 +1159,29 @@ function interact() {
   }
   const s = world.near();
   if (!s) return;
+  if (s.kind === "pet") {
+    strokes++;
+    const line = ["Meo meo", "Ư ư…", "u ii a i uu ii a i"][strokes-1];
+    say(line, 1.8);
+    if (save.sound) audio.tone(460+strokes*30,.13,.022,"triangle",0,360);
+    if (strokes===3) {
+      strokes=0;
+      clearInput();
+      audio.setMusic(false);
+      const cat = lookup("scene-props");
+      if (cat) {
+        orbitOpen = true;
+        muopOrbit(cat, save.sound && save.music, save.motion, () => {
+          orbitOpen=false;
+          audio.setMusic(save.music);
+          clearInput();
+          canvas.focus();
+        });
+      }
+      else audio.setMusic(save.music);
+    }
+    return;
+  }
   if (s.kind === "job") {
     void playStreetJob(s.id as Activity);
     return;
@@ -1371,7 +1448,7 @@ async function photo(chosen?: Spot) {
   }
 }
 function key(code: string, down: boolean) {
-  if (dialog.open || !special.hidden || activityOpen()) return;
+  if (dialog.open || !special.hidden || activityOpen() || orbitOpen) return;
   if (down && !["ride", "interact"].includes(code)) world.calledBike = false;
   if (down) {
     if (!held.has(code)) {
@@ -1408,7 +1485,7 @@ const codes: Record<string, string> = {
   ShiftRight: "sprint",
 };
 addEventListener("keydown", (e) => {
-  if (activityOpen()) return;
+  if (activityOpen() || orbitOpen) return;
   if (
     dialog.open &&
     panel.dataset.page === "Tạm dừng" &&
@@ -1541,6 +1618,12 @@ function render() {
       pose = save.motion ? Math.floor(t * 0.8) % 2 : 0;
     const helpers = lookup("scene-helpers"),
       props = lookup("scene-props");
+    if (!save.jobs.includes(streetJob.id)) {
+      const mx = Math.round(x - 22), my = ground - 68 + Math.round(Math.sin(sceneTime*2));
+      ctx.fillStyle = "#513741"; ctx.fillRect(mx-4,my,9,10);
+      ctx.fillStyle = "#ffda79"; ctx.fillRect(mx-3,my-1,7,10); ctx.fillRect(mx-1,my+9,2,2);
+      ctx.fillStyle = "#694227"; ctx.fillRect(mx,my+1,1,4); ctx.fillRect(mx,my+6,1,1);
+    }
     if (streetJob.id === "cat" || streetJob.id === "bin") {
       const row = streetJob.id === "cat" ? 0 : 1;
       if (helpers)
@@ -1742,6 +1825,7 @@ function hint(near: Spot | undefined) {
   }
   const pickup = focus.kind === "camera" || focus.kind === "secret";
   const key = focus.id + ":" + !!near;
+  contextButton.classList.toggle("food-sign", focus.kind==="food");
   if (lastNear !== key) {
     lastNear = key;
     contextButton.hidden = false;
@@ -1789,15 +1873,18 @@ function hint(near: Spot | undefined) {
     sy = stageHeight / canvas.height;
   const x = Math.round((focus.x - cam) * scale),
     half = Math.min(stageWidth * 0.43, hintWidth * 0.5 + 5);
+  if (focus.kind === "food") {
+    contextButton.style.left = Math.round(stageWidth/2)+"px";
+    contextButton.style.top = Math.round(stageHeight - (stageWidth<620 ? 116 : 65))+"px";
+    return;
+  }
   contextButton.style.left =
     Math.round(Math.max(half, Math.min(stageWidth - half, x))) + "px";
   const ground = Math.round(
     canvas.height * (canvas.height > canvas.width ? 0.8 : 0.81),
   );
   const propHeight =
-    focus.kind === "food"
-      ? 78
-      : focus.kind === "job"
+    focus.kind === "job"
         ? 72
         : focus.kind === "selfie"
           ? 68
@@ -1815,6 +1902,12 @@ function hint(near: Spot | undefined) {
 let stride = 0,
   stepNumber = 0;
 function frame(ts: number) {
+  if (strokes && (world.near()?.kind !== "pet" || world.rideLeft || !special.hidden || dialog.open || activityOpen())) strokes=0;
+  if (orbitOpen) {
+    last=0;
+    requestAnimationFrame(frame);
+    return;
+  }
   const delta = last ? Math.max(0, Math.min((ts - last) / 1000, 0.08)) : 0;
   last = ts;
   if (
@@ -2049,9 +2142,11 @@ function openLanding(newJourney = false) {
     hero: save.hero,
     controls: save.controls,
     sound: save.sound,
+    motion: save.motion,
     onStart: startStreet,
     onResume: startStreet,
     onRestart: confirmRestart,
+    onAlbum: openPhotos,
     mode: save.mode,
     onMode: (mode) => {
       save.mode = mode;

@@ -329,6 +329,9 @@ test("Hai bên góc chụp thông thoáng và lối ra của cả 20 phố nằm
   for (const map of maps) {
     const w = new World(map.chapter, "Trang");
     w.useMap(map.site.id, map.start, map.end, map.site.x);
+    for (const s of w.spots.filter(s=>s.kind!=="exit"))
+      assert.ok(Math.min(s.x-map.start,map.end-s.x)>=70,s.id+" · vật tương tác sát mép");
+    assert.ok(Math.min(w.photoX-map.start,map.end-w.photoX)>=88,map.site.id+" · khoảng lùi góc ảnh");
     assert.ok(Math.abs(w.photoX - map.site.x) >= 100, map.site.id);
     const exit = w.spots.find(s => s.kind === "exit")!;
     assert.ok(w.photoGuests.length > 0, map.site.id + ": thiếu người đứng chụp ảnh");

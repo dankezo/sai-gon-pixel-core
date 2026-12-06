@@ -471,6 +471,20 @@ export function drawScene(
   const nightlife = spots.find((s) => s.id === "buivien");
   const twilight = nightlife ? 1 : 0;
   sky(c, w, bank, cam, ch, t, locationId);
+  if (locationId === "nguyenhue" || locationId === "hoconrua") {
+    for (let i=0;i<4;i++) {
+      const anchor = (spots[0].x-cam)*.42+w*.48+(i-1.5)*83;
+      const x=Math.round(anchor+Math.sin(t*.51+i)*5);
+      const y=Math.round(bank*(.15+(i%3)*.11)+Math.sin(t*.61+i*1.8)*3);
+      if(x< -22 || x>w+22) continue;
+      c.strokeStyle="#846f7d80"; c.lineWidth=1; c.beginPath();
+      c.moveTo(x,y+5);c.quadraticCurveTo(x-4,y+20,anchor-28,bank-12);c.stroke();
+      c.fillStyle=["#e88465","#58aaa4","#f4bd6c","#9e8bb6"][i];
+      c.beginPath();c.moveTo(x,y-4);c.lineTo(x+5,y);c.lineTo(x,y+6);c.lineTo(x-5,y);c.fill();
+      c.fillStyle="#f2dcb4";c.fillRect(x,y-3,1,7);
+      for(let j=0;j<3;j++) c.fillRect(Math.round(x+Math.sin(t*2+i+j)*(j+1)),y+7+j*3,2,1);
+    }
+  }
   if (twilight) {
     c.save();
     c.globalAlpha = twilight;
@@ -527,7 +541,7 @@ export function drawScene(
         Math.round((height * wall.width) / wall.height),
       );
       const apron =
-        locationId === "buivien"
+        locationId === "caphe42" ? -Math.round(main.width * .135) : locationId === "buivien"
           ? -Math.round(main.width * 0.065)
           : quietSpace
             ? 12
@@ -548,6 +562,21 @@ export function drawScene(
           const x = dir < 0 ? origin - (i + 1) * width : origin + i * width;
           if (dir < 0 ? x + width < 0 : x > w) break;
           if (x + width >= 0 && x <= w) {
+            // Một số mái nhà ở mép trên của tranh gốc bị cắt ngang.
+            // Nối diềm mái, tường hồi và bồn nước vào đúng nhịp nhà trong dãy phố.
+            if (locationId === "caphe42" || locationId === "nguyenhue") {
+              const roof = bank-height;
+              for (const [u,v] of [[.16,.235],[.24,.352],[.44,.555],[.63,.697],[.846,.978]]) {
+                const l=Math.round(x+width*u), r=Math.round(x+width*v);
+                if (r<0 || l>w) continue;
+                c.fillStyle="#926953"; c.fillRect(l,roof-2,r-l,4);
+                c.fillStyle="#dbaf86"; c.fillRect(l-1,roof-3,r-l+2,2);
+                const tank = Math.round(l+(r-l)*.64);
+                c.fillStyle="#776970"; c.fillRect(tank,roof-10,7,7);
+                c.fillStyle="#b1a197"; c.fillRect(tank-1,roof-10,9,2);
+                c.fillRect(tank+1,roof-7,1,3);
+              }
+            }
             c.drawImage(wall, x, bank - height, width, height);
             if (locationId === "buivien") {
               for (const [u, colour] of [

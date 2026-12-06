@@ -1,13 +1,10 @@
 import { lookup } from "./assets";
-import { flight, signposts, trainingPark } from "./arrival";
+import { flight, terminalPaving, trainingPark } from "./arrival";
 import "./intro.css";
 import {
-  drawScene,
-  drawForeground,
   drawAir,
   lightAt,
   loadPainting,
-  loadScene,
 } from "./art";
 import { icon } from "./graphics";
 import {
@@ -25,8 +22,10 @@ export interface IntroOptions {
   newJourney?: boolean;
   mode: "explore" | "challenge";
   onMode: (mode: "explore" | "challenge") => void;
+  onAlbum: () => void;
   onRestart: () => void;
   sound: boolean;
+  motion: boolean;
   hero: Hero;
   controls: Controls;
   onStart: (hero: Hero, controls: Controls) => void;
@@ -38,7 +37,7 @@ type Lesson =
 const practiceText: Record<Lesson, [string, string, string]> = {
   walk: [
     "Đi bộ trên vỉa hè",
-    "Đi sang phải đến biển mũi tên cạnh ghế.",
+    "Đi sang phải đến chiếc ghế đầu tiên.",
     "← → hoặc A D",
   ],
   camera: [
@@ -147,7 +146,7 @@ export function openIntro(
   };
   for (const [key, label] of [
     ["explore", "Khám phá"],
-    ["challenge", "Thử thách"],
+    ["challenge", "Phiêu lưu"],
   ] as const) {
     const b = action(label, "sg-intro-secondary", () => selectMode(key));
     b.dataset.mode = key;
@@ -211,10 +210,11 @@ export function openIntro(
   }
   const held = new Set<string>();
   const touch = matchMedia("(pointer: coarse)").matches;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = !options.motion || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.classList.toggle("motion-off", reduced);
   const observer = new ResizeObserver(size);
   const spots = world.spots.filter((s) => s.id === "dinh");
-  for (const site of spots) void loadScene(site.id).catch(() => {});
+
   const keysToAction: Record<string, string> = {
     ArrowLeft: "left",
     KeyA: "left",
@@ -510,6 +510,7 @@ export function openIntro(
     "play",
   );
   primary.append(landStart);
+  if (options.returning) primary.append(action("Xem album", "sg-intro-secondary", options.onAlbum, "camera"));
 
   if (options.returning)
     primary.append(
@@ -517,6 +518,7 @@ export function openIntro(
     );
   landing.append(eyebrow, heading, lede, setup, primary);
   desk.append(landing);
+  letterbox.hidden = true;
   root.append(scene, desk, practice, letterbox, view);
   host.append(root);
   landStart.focus({ preventScroll: true });
@@ -678,14 +680,7 @@ export function openIntro(
               dw,
               dh,
             );
-            g.fillStyle = "#caad8e";
-            g.fillRect(0, ground + 1, w, h - ground);
-            for (let i = -1; i < w / 55 + 1; i++) {
-              const tx = i * 55 - (x % 55);
-              g.fillStyle = "#af927c";
-              g.fillRect(tx, ground + 1, 1, 9);
-              g.fillRect(tx + 20, ground + 11, 1, 10);
-            }
+            terminalPaving(g, x, ground, w, h);
           } else trainingPark(g, w, h, ground, x, t);
         } else {
           const sky = lookup("scene-sky"),
@@ -717,7 +712,10 @@ export function openIntro(
                 size,
               );
             }
-          } else drawScene(g, w, h, x, ground, 0, t, spots, world.x);
+          } else {
+            g.fillStyle = "#75647b";
+            g.fillRect(0, 0, w, h);
+          }
         }
         if (training) {
           if (figures.width !== w || figures.height !== h) {
@@ -726,7 +724,7 @@ export function openIntro(
           }
           fg.clearRect(0, 0, w, h);
           fg.imageSmoothingEnabled = false;
-          signposts(g,x,ground,w);
+
           world.draw(fg, w, h, x, ground, t);
           fg.save();
           fg.globalCompositeOperation = "source-atop";
@@ -737,7 +735,7 @@ export function openIntro(
           g.drawImage(figures, 0, 0);
 
         }
-        if(!training) drawForeground(g, w, h, x, ground, 0, t, world.x);
+
         if (!reduced) drawAir(g, w, h, ground, x, 0, t);
       }
     }

@@ -400,3 +400,16 @@
 .sg-mode-note{margin:0 0 5px;color:#ffdaa3;font:15px/1.28 system-ui}.sg-intro-setup[hidden]{display:none}.sg-intro-desk{overflow:auto}.sg-intro-title{animation:title-arrival .8s ease-out both}@keyframes title-arrival{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-height:520px){.sg-intro-desk{align-items:flex-start;padding-top:12px;padding-bottom:12px}.sg-intro-title{font-size:51px;margin:4px 0}.sg-intro-lede{margin:5px 0}.sg-mode-note{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.sg-intro-title{animation:none}}
+
+@keyframes ticket-arrives {from{opacity:0;translate:0 7px}to{opacity:1;translate:0}}
+@media(prefers-reduced-motion:no-preference) {
+  .sg-intro-choice-row,.sg-intro-actions {animation:ticket-arrives .32s ease-out both}
+  .sg-intro-choice-row:nth-child(2) {animation-delay:65ms}
+  .sg-intro-actions {animation-delay:120ms}
+  .sg-intro-setup button {transition:background-color 140ms,color 140ms,translate 140ms}
+  .sg-intro-setup button[aria-pressed=true] {translate:0 -2px}
+}
+
+.sg-intro.motion-off :is(.sg-intro-title,.sg-intro-choice-row,.sg-intro-actions,.sg-intro-setup button){animation:none;transition:none}
+
+#stage[inert]{visibility:hidden}

@@ -358,27 +358,28 @@ export function flight(
     g.fillRect(x - 12 - (at - 6.6) * 6, ground - 3, 5, 2);
   }
 }
-export function signposts(g: C, cam: number, ground: number, w: number) {
-  const signs: [number, string][] = [
-    [295, "→"],
-    [371, "↑ NHẢY"],
-    [538, "E · XE"],
-    [650, "DỪNG"],
-    [710, "THƯ"],
-  ];
-  g.font = "bold 8px monospace";
-  g.textAlign = "center";
-  for (const [wx, text] of signs) {
-    const x = Math.round(wx - cam);
-    if (x < -24 || x > w + 24) continue;
-    g.fillStyle = "#72584a";
-    g.fillRect(x - 2, ground - 57, 3, 54);
-    g.fillStyle = "#362f34";
-    g.fillRect(x - 19, ground - 68, 39, 14);
-    g.fillStyle = "#f6d397";
-    g.fillRect(x - 18, ground - 67, 37, 12);
-    g.fillStyle = "#374849";
-    g.fillText(text, x, ground - 58);
+export function terminalPaving(g: C, cam: number, ground: number, width: number, height: number) {
+  const curb = Math.min(height, ground + 26);
+  g.fillStyle = "#ac8a74";
+  g.fillRect(0, ground, width, height - ground);
+  const stone = ["#dfbfa0", "#e2c5a7", "#d8b799", "#e4c8a9"];
+  for (let row = 0; row < 3; row++) {
+    const y = ground + [0, 7, 16][row];
+    const pitch = 28 + row * 3;
+    const shift = (row % 2) * 13;
+    for (let n = Math.floor((cam-shift)/pitch); n*pitch+shift-cam < width; n++) {
+      const x = Math.round(n*pitch+shift-cam);
+      g.fillStyle = stone[Math.abs(n*13 + row*7 + Math.floor(n/5)) % stone.length];
+      g.fillRect(x, y+1, pitch-1, 6+row);
+      g.fillStyle = "#ead1b4";
+      g.fillRect(x+1, y+1, pitch-3, 1);
+    }
   }
-  g.textAlign = "start";
+  g.fillStyle = "#efd3b3"; g.fillRect(0, curb, width, 2);
+  g.fillStyle = "#987a69"; g.fillRect(0, curb+2, width, 4);
+  g.fillStyle = "#605859"; g.fillRect(0, curb+6, width, height-curb);
+  for (let x=-(cam%144); x<width; x+=144) {
+    g.fillStyle = "#49484d"; g.fillRect(x+18,curb+6,15,2);
+    g.fillStyle = "#c9ab86"; g.fillRect(x+44,curb+22,31,1);
+  }
 }

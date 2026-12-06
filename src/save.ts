@@ -4,6 +4,7 @@ export const lakeSteps = [
   "hello",
   "roam",
   "camera",
+  "group",
   "framing",
   "hammock",
   "sleep",
@@ -25,6 +26,7 @@ export interface Save {
   mode: "explore" | "challenge";
   film: number;
   lakeFilm: number;
+  exportedLakePhoto: boolean;
   fishCaught: number;
   jobs: string[];
   controls: "buttons" | "stick";
@@ -73,6 +75,7 @@ export function load(): Save {
     mode: "explore",
     film: 0,
     lakeFilm: 0,
+    exportedLakePhoto: false,
     fishCaught: 0,
     jobs: [],
     controls: "buttons",
@@ -131,6 +134,7 @@ export function load(): Save {
           ]
         : [];
     for (const k of [
+      "exportedLakePhoto",
       "started",
       "finished",
       "music",

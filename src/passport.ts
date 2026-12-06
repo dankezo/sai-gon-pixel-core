@@ -7,13 +7,11 @@ export function documentaryPhoto(id: string, name: string) {
   const figure = document.createElement("figure");
   figure.className = "location-photo";
   if (!credit) return figure;
+  figure.dataset.place = id;
+  if (id==="haosiphuong") figure.classList.add("alley-portrait");
   const photo = new Image();
+  if (id==="haosiphuong") { photo.width=373; photo.height=560; }
   const portable = window as Window & { saigonPlaces?: Record<string, string> };
-  photo.onload = () =>
-    figure.style.setProperty(
-      "--photo-ratio",
-      String(photo.naturalWidth / photo.naturalHeight),
-    );
   photo.src =
     portable.saigonPlaces?.[id] ??
     new URL("art/places/" + id + ".webp", document.baseURI).href;

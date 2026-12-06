@@ -35,6 +35,14 @@ export const streetTrees: Tree[][] = [
   ],
 ].map((street) => street.map(([x, metres]) => ({ x, metres })));
 
+const streetWalkers = [
+  [287, 622, 1196, 1610],
+  [392, 781, 1327, 1640, 2150, 2240, 2540, 2610],
+  [310, 770, 1392, 2014],
+  [345, 775, 1510, 1854],
+  [349, 786, 1252, 1752],
+];
+
 export type Hero = "Dũng" | "Trang";
 export type SpotKind =
   | "stamp"
@@ -45,6 +53,7 @@ export type SpotKind =
   | "ride"
   | "camera"
   | "selfie"
+  | "pet"
   | "job"
   | "place";
 export interface Spot {
@@ -1551,8 +1560,8 @@ export class World {
     });
     const footRoom = (x: number) =>
       Math.min(
-        x - start - 6,
-        end - x - 6,
+        x - start - 38,
+        end - x - 38,
         ...this.platforms.map((p) => Math.max(p.left - x, x - p.right)),
         ...this.spots.map(
           (s) => Math.abs(x - s.x) - (s.kind === "food" ? 32 : 9),
@@ -1567,7 +1576,7 @@ export class World {
             .find((offset) => footRoom(x + offset) >= 11),
         )
         .filter((d): d is number => d !== undefined);
-    this.photoX = choose(start + 24, end - 24, (x) => {
+    this.photoX = choose(start + 88, end - 88, (x) => {
       const distance = Math.abs(x - pin),
         room = footRoom(x),
         guests = guestsAt(x).length;
@@ -1612,7 +1621,19 @@ export class World {
     this.platforms = this.platforms.filter(
       (p) => p.right > start && p.left < end,
     );
-    if (this.dogHome < start || this.dogHome >= end) this.dogAway = true;
+    if (this.dogHome >= start && this.dogHome < end && id !== "vong-tap") {
+      const places = this.spots.filter(s => !["exit", "secret"].includes(s.kind));
+      const obstacles = this.platforms.filter(p => ["crate","bridge","dock","shelf","stage","approach"].includes(p.style));
+      const dogRoom = (x: number) => Math.min(x-start-26, end-26-x,
+        ...places.map(s => Math.abs(s.x-x)-43),
+        ...obstacles.map(p => Math.max(p.left-x, x-p.right)-8),
+        ...(this.gap ? [Math.max(this.gap.left-x,x-this.gap.right)-8] : []));
+      const home = choose(start+50,end-50,x => Math.min(74,dogRoom(x)) - Math.abs(x-this.dogHome)*0.035);
+      this.dogHome = this.dogX = home;
+      const radius = Math.max(0,Math.min(83,dogRoom(home)));
+      this.dogLeft = home-radius;
+      this.dogRight = home+radius;
+    } else this.dogAway = true;
     if (this.thiefHome < start || this.thiefHome >= end) this.thiefSpent = true;
   }
   spots: Spot[] = [];
@@ -1699,7 +1720,7 @@ export class World {
     foodNames[c].forEach((name, i) =>
       this.spots.push({
         id: "food-" + c + "-" + i,
-        x: c === 3 && i ? 1052 : i ? this.length - 470 : 470,
+        x: i ? [1720, 1840, 1900, 1052, 1830][c] : 470,
         y: c === 3 && i ? -26 : 0,
         name,
         note: foodNotes[c][i],
@@ -2300,13 +2321,6 @@ export class World {
       x >= start - margin && x <= start + w + margin;
     ctx.save();
     ctx.translate(-start, base);
-    const streetWalkers = [
-      [287, 622, 1196, 1610],
-      [392, 781, 1327, 1640, 2150, 2240, 2540, 2610],
-      [310, 770, 1392, 2014],
-      [345, 775, 1510, 1854],
-      [349, 786, 1252, 1752],
-    ];
     for (const [i, anchor] of streetWalkers[this.chapter].entries()) {
       if (this.mapId === "vong-tap") break;
       if (
@@ -2616,7 +2630,7 @@ export class World {
       ctx.restore();
     }
     for (const s of this.spots) {
-      if (!visible(s.x) || ["selfie", "job"].includes(s.kind)) continue;
+      if (!visible(s.x) || ["selfie", "job", "pet"].includes(s.kind)) continue;
       if (s.kind === "camera") {
         if (!this.hasCamera) {
           interactionLight(ctx, s.x, s.y - 18, time);

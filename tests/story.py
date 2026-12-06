@@ -91,6 +91,8 @@ def meals(page):
 
 def rescue(page):
     continue_save(page,URL,chapter=3,unlocked=3,x=1114,stamps=["dinh"])
+    page.wait_for_function("document.querySelector('#stage').dataset.ready===__sg.world.mapId")
+    page.evaluate("__sg.world.x=__sg.world.dogHome")
     page.wait_for_function("window.__sg.world.hearts===2")
     x=page.evaluate("window.__sg.world.x")
     page.wait_for_timeout(500)
@@ -116,7 +118,8 @@ def lake_resume(page):
     assert page.locator(".lake-duet").get_attribute("data-speaker")=="hero"
     page.get_by_role("button",name="Ra bờ cát").click()
     page.screenshot(path=OUT/"ho-xe-chieu.png")
-    page.get_by_role("button",name="Đi tới máy ảnh").click()
+    from lakeside import reach_photo_group
+    reach_photo_group(page)
     page.get_by_role("button",name="Chụp ảnh cả nhóm").click()
     page.get_by_role("button",name="Đi tới võng").wait_for()
     page.reload(wait_until="networkidle")

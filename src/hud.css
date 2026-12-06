@@ -371,3 +371,35 @@
 .fresh-print{animation:print-in .22s ease-out both}.fresh-print button{min-height:40px}
 @keyframes print-in{from{opacity:0;scale:.92}to{opacity:1;scale:1}}
 @media(prefers-reduced-motion:reduce){.fresh-print{animation:none}}
+
+#context.food-sign::after {display:none}
+#modal-inner .row-btn:has(.map-outstanding),#modal-inner .map-stop:has(.map-outstanding){position:relative;padding-right:36px}
+.map-outstanding{position:absolute;right:9px;top:50%;translate:0 -50%;display:grid;place-items:center;width:15px;height:18px;color:#553b32;background:#ffcf66;border:1px solid #7f562e;font:bold 16px/1 monospace}
+#modal-inner .row-btn + .secondary {margin-top:14px}
+#modal-inner .location-photo {width:min(100%,max(240px,64dvh));margin:12px auto 14px;gap:6px}
+#modal-inner .location-photo img {width:100%;aspect-ratio:3/2;height:auto;object-fit:cover;object-position:center;background:#e4d7b8}
+#modal-inner .location-photo a:first-child {min-width:0}
+.chat-choices {column-gap:12px;row-gap:10px}
+@media(prefers-reduced-motion:no-preference) {
+  #modal {opacity:0;translate:0 5px;transition:opacity 110ms ease,translate 110ms ease,overlay 110ms allow-discrete,display 110ms allow-discrete}
+  #modal[open]{opacity:1;translate:none}
+  @starting-style {#modal[open]{opacity:0;translate:0 5px}}
+}
+.muop-orbit[open]{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:16px;color:#ffe4a4;background:radial-gradient(ellipse at 48% 50%,#7965a2 0,#413663 32%,#141b38 67%,#101425 100%);text-align:center}
+.muop-stars {position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 28% 24%,#ffdf99 96%,transparent),radial-gradient(1px 1px at 74% 66%,#eef0ff 95%,transparent);background-size:59px 71px,43px 49px}
+.muop-ring {z-index:1;position:relative;perspective:580px}
+.muop-ring:before,.muop-ring:after {content:"";inset:35% -28%;position:absolute;rotate:-17deg;border:2px solid #ffc88888;border-radius:50%}
+.muop-ring:after{inset:30% -37%;border-color:#b9f6db55}
+.muop-ring canvas{position:relative;width:min(57vw,48dvh,360px);image-rendering:pixelated}
+.muop-orbit p,.muop-orbit button{position:relative;margin:0}.muop-orbit button{color:#ffedc1;background:#29364d;padding:8px 16px;font:21px var(--pixel)}
+@media(prefers-reduced-motion:no-preference){.muop-orbit:not(.still) canvas{animation:muop-turn .78s linear infinite}.muop-orbit:not(.still) .muop-stars{animation:star-field 6s linear infinite}
+@keyframes muop-turn{from{transform:rotateZ(-7deg) rotateY(0)}to{transform:rotateZ(-7deg) rotateY(360deg)}}
+@keyframes star-field{to{background-position:59px 71px,-43px 49px}}}
+
+#modal-inner .alley-portrait {float:left;width:clamp(90px,28%,148px);margin:4px 18px 12px 0}
+#modal-inner .alley-portrait img {aspect-ratio:auto;object-fit:contain}
+#modal-inner:has(.alley-portrait) .actions {clear:both}
+
+#modal:not([open]),#modal:not([open])::backdrop{pointer-events:none}
+
+.location-photo:is([data-place="ducba"],[data-place="tandinh"]) img {object-position:center 12% !important}

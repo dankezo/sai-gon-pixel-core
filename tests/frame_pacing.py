@@ -32,7 +32,7 @@ if __name__=="__main__":
             pg=b.new_page(viewport=dict(zip(('width','height'),size)),has_touch=mode=='mobile')
             pg.goto(sys.argv[1],wait_until='networkidle');enter_street(pg)
             result[mode]={label:measure(pg,*route) for label,route in [('trees',(0,110)),('river',(2,568,True)),('night',(1,2640))]}
-            continue_save(pg,sys.argv[1],finished=True,jobs=["fish","guitar"],lakeStep="complete")
+            continue_save(pg,sys.argv[1],finished=True,photos=["lakeside#buoi-chieu"],jobs=["fish","guitar"],lakeStep="complete")
             pg.locator("#map-open").click()
             pg.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
             pg.wait_for_selector(".lake-action:enabled",state="attached")

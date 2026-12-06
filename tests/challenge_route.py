@@ -32,7 +32,7 @@ def run(browser, url):
             else:pg.wait_for_selector(".lake-stage",timeout=4500)
         finally:pg.keyboard.up("ArrowRight")
     assert len(pg.evaluate("__sg.save.stamps"))==20
-    pg.close();print("Đạt 20 cửa phố ở Thử thách. Selfie và dấu độc lập, nhận dấu cuối mở đường tới bờ hồ.",flush=True)
+    pg.close();print("Đạt 20 cửa phố ở Phiêu lưu. Selfie và dấu độc lập, nhận dấu cuối mở đường tới bờ hồ.",flush=True)
 if __name__=="__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch();run(browser,sys.argv[1]);browser.close()

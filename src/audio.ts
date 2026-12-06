@@ -123,6 +123,10 @@ export class CityAudio {
     e.pan.pan.setTargetAtTime(position * 0.8, at, 0.1);
     e.osc.frequency.setTargetAtTime(56 + level * 14 - position * 7, at, 0.14);
   }
+  chirps() {
+    for (let i=0;i<3;i++) this.tone(2840+i*27,.046,.010,"sine",i*.115,3450);
+    this.tone(276,.14,.014,"triangle",.69,182);
+  }
   shutter(volume: number) {
     this.effect("touch", volume, 0.84);
     this.effect("paper", volume * 0.28, 1.7);
@@ -184,7 +188,7 @@ export class CityAudio {
           embedded ??
             new URL("music/gio-ngang-bo-cat.mp3", document.baseURI).href,
         );
-        this.piano.volume = 0.26;
+        this.piano.volume = 0.18;
         this.piano.loop = true;
       }
       if (this.piano.paused) void this.piano.play().catch(() => {});
@@ -221,7 +225,8 @@ export class CityAudio {
       if (ch === 0 || ch === 3) {
         this.tone(1720, 0.09, 0.018, "sine", 0, 2400);
         this.tone(2020, 0.07, 0.012, "sine", 0.14, 1740);
-      } else this.tone(ch === 2 ? 110 : 164, 0.7, 0.015, "triangle", 0, 83);
+      } else if (ch===2) this.chirps();
+      else this.tone(164,0.7,0.015,"triangle",0,83);
     }
   }
 }

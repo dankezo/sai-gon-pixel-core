@@ -472,8 +472,18 @@ export function drawStreetLife(
     const x = n * period + distance;
     if (!night && x > -45 && x < w + 45)
       vehicle(g, x, ground + 51, time, "flowers", false);
+    // Xe ở làn xa chạy ngược chiều và nhỏ hơn theo phối cảnh.
     const rider = x + 365;
     if (rider > -45 && rider < w + 45)
       vehicle(g, rider, ground + 42, time, "scooter", night);
   }
+  const reverse = Math.round(time*(night ? 41 : 24)) + cam - ch*67;
+  const spacing = night ? 592 : 948;
+  for (let n=Math.ceil((reverse-45)/spacing);n*spacing-reverse<w+45;n++) {
+    const at=n*spacing-reverse;
+    g.save();g.translate(at,ground+34);g.scale(-.72,.72);
+    vehicle(g,0,0,time+.63,"scooter",night);
+    g.restore();
+  }
+
 }
