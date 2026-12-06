@@ -396,10 +396,6 @@
 @keyframes muop-turn{from{transform:rotateZ(-7deg) rotateY(0)}to{transform:rotateZ(-7deg) rotateY(360deg)}}
 @keyframes star-field{to{background-position:59px 71px,-43px 49px}}}
 
-#modal-inner .alley-portrait {float:left;width:clamp(90px,28%,148px);margin:4px 18px 12px 0}
-#modal-inner .alley-portrait img {aspect-ratio:auto;object-fit:contain}
-#modal-inner:has(.alley-portrait) .actions {clear:both}
-
 #modal:not([open]),#modal:not([open])::backdrop{pointer-events:none}
 
 .location-photo:is([data-place="ducba"],[data-place="tandinh"]) img {object-position:center 12% !important}

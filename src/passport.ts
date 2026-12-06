@@ -8,9 +8,7 @@ export function documentaryPhoto(id: string, name: string) {
   figure.className = "location-photo";
   if (!credit) return figure;
   figure.dataset.place = id;
-  if (id==="haosiphuong") figure.classList.add("alley-portrait");
   const photo = new Image();
-  if (id==="haosiphuong") { photo.width=373; photo.height=560; }
   const portable = window as Window & { saigonPlaces?: Record<string, string> };
   photo.src =
     portable.saigonPlaces?.[id] ??
