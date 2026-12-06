@@ -30,7 +30,7 @@ Dũng đội mũ xanh, mặc áo vàng đất. Trang buộc tóc cao, mặc áo 
 
 ## Pha 5 · Chơi trọn một phố
 
-Màn đầu cho chọn Dũng hoặc Trang, cách điều khiển cảm ứng và vòng tập ngay tại Lê Duẩn. Máy ảnh trên bậc ghế mở khóa chụp tự sướng. Mỗi phố có họa tiết dấu riêng. Bước qua mép phố để sang màn, đi ngược để về phố liền trước, hoặc dùng sổ chọn một phố đã ghé. Mười hai dấu chính mở bãi cát ven hồ. Ở đó, người chơi chụp ảnh nhóm bằng máy vỏ đồng và nằm võng trước khi nhận chứng nhận.
+Màn đầu cho chọn Dũng hoặc Trang, cách điều khiển cảm ứng và vòng tập ngay tại Lê Duẩn. Máy ảnh trên bậc ghế mở khóa chụp tự sướng. Mỗi phố có họa tiết dấu riêng. Bước qua mép phố để sang màn, đi ngược để về phố liền trước, hoặc dùng sổ chọn một phố đã ghé. Hai mươi dấu phố mở bãi cát ven hồ. Ở đó, người chơi chụp ảnh nhóm bằng máy vỏ đồng và nằm võng trước khi nhận chứng nhận.
 
 ## Pha 6 · Thử thách và tư liệu
 
@@ -45,11 +45,11 @@ Có thể nhờ bậc cao tránh chó, nhảy né cú lao của kẻ trộm, nh�
 
 - **Đi phố** · Vào vòng tập, đổi điều khiển, đi hai chiều và mở lại từng màn đã ghé. Mỗi màn có một góc ảnh. Chạm vật tự nhặt, bưu thiếp lần đầu mở ra đọc, máy ảnh mở khóa selfie và album theo địa điểm.
 - **Thử thách** · Đi bộ gặp chó và kẻ trộm, tông khi lái xe, hết ba tim được xe cứu thương đưa về điểm hồi sức. Xe chạy 20 giây và hồi trong 60 giây theo đồng hồ thực, kể cả lúc xem album hoặc đóng game.
-- **Kết thúc** · Mười hai dấu chính mở bờ hồ. Sau ảnh nhóm, chiếc võng và hai lựa chọn hội thoại, kiểm cảnh hai người về lều, ánh đèn trên vải, tiếng bạn bè, chứng nhận và ảnh sau danh đề. `shore.py` so trực tiếp các điểm ảnh trong cảnh bờ hồ, thử cả chuyển động đầy đủ và chế độ giảm chuyển động.
+- **Kết thúc** · Hai mươi dấu phố mở bờ hồ. Sau ảnh nhóm, chiếc võng và hai lựa chọn hội thoại, kiểm cảnh hai người về lều, ánh đèn trên vải, tiếng bạn bè, chứng nhận và ảnh sau danh đề. `shore.py` so trực tiếp các điểm ảnh trong cảnh bờ hồ, thử cả chuyển động đầy đủ và chế độ giảm chuyển động.
 
 ## Bộ thiết kế các màn địa điểm
 
-Mỗi màn có một địa danh, hai ranh giới, vị trí hồi sức, góc chụp và biển tên. Năm chương nhóm 20 màn trong sổ. Đi khỏi mép phải hoặc trái sẽ thay toàn bộ cảnh và khởi tạo lại nhân vật đường phố. Mỗi địa điểm có hình khắc 11 × 7 pixel riêng, dùng cùng nét trên biển phố và trong sổ. Sáu điểm hẹn mới tặng dấu kỷ niệm khi mở thẻ địa danh. Sổ ghi riêng những màn đã ghé. Bờ hồ là màn thứ 21, mở khi có đủ 12 dấu chính.
+Mỗi màn có một địa danh, hai ranh giới, vị trí hồi sức, góc chụp và biển tên. Năm chương nhóm 20 màn trong sổ. Đi khỏi mép phải hoặc trái sẽ thay toàn bộ cảnh và khởi tạo lại nhân vật đường phố. Mỗi địa điểm có hình khắc 11 × 7 pixel riêng, dùng cùng nét trên biển phố và trong sổ. Sáu điểm hẹn mới tặng dấu kỷ niệm khi mở thẻ địa danh. Sổ ghi riêng những màn đã ghé. Bờ hồ là màn thứ 21, mở khi có đủ dấu của cả 20 địa điểm.
 
 ### Nhịp nhìn từ đầu phố tới cuối phố
 
@@ -66,3 +66,11 @@ Nguồn tham chiếu cho phố đêm và chung cư cà phê gồm [cổng du l�
 Mỗi địa điểm sử dụng một dải kiến trúc ngang riêng, tách nền trong suốt. Hai cánh phố gặp nhau tại khuôn viên của địa danh, cùng một chân đế với cửa hàng và vỉa hè. Bùi Viện dùng một dãy quán liên vách, sân khấu ở giữa. Nguyễn Huệ hướng về trụ sở UBND qua quảng trường, còn chung cư 42 giữ riêng ô ban công và các quán cà phê.
 
 Máy quay theo hai người dọc bờ cát tới cửa lều và giữ nguyên tỷ lệ khi họ bước vào. Bốn bóng người chuyền bài và nâng cốc hiện qua vải ngay trên chiếc lều của cảnh hồ. Đường may và đèn dầu vẫn hiện phía trước bóng người. Tiếng bạn bè xa dần cùng lúc bờ hồ tối đi, rồi giấy chứng nhận xuất hiện. Chạm màn hình, nhấn Space hoặc Enter để chuyển sớm. Chế độ giảm chuyển động dùng một tư thế tĩnh.
+
+## Vòng tập, sổ đóng dấu và cuộc hẹn với Trích
+
+Vòng 0 bắt đầu bằng lời tiếp viên, máy bay hạ thấp, nhân vật bung dù rồi đáp xuống một đoạn đường tập. Các biển hướng dẫn nằm cạnh chỗ di chuyển, ghế nhặt máy và xe Cúp. Người chơi có thể bỏ qua đoạn bay hoặc vào thẳng phố từ màn đầu.
+
+Phong thư nổi đánh dấu nơi lấy dấu. Ánh vàng chỉ phủ lên phần có hình của công trình. Góc selfie được chọn trên mặt đường riêng, cách xa quầy, mép đường và chướng ngại. Sổ đóng dấu có năm trang, mở từng con dấu để xem ảnh chụp thật, tác giả, giấy phép và tư liệu. Thể lực giảm khi giữ Shift và di chuyển. Q hoặc nút trên HUD đưa người chơi xuống xe.
+
+Cuộc hẹn bắt đầu khi người chơi chạy tới chỗ Trích. Đèn ở hai chân dung theo lượt người nói. Đoạn trao đổi sau khi ngủ võng có câu đáp của nhân vật chính, câu hỏi của Trích và hai lựa chọn. Cảnh ngoài lều dành thời gian cho tiếng bạn bè trước khi tối dần. Sau khi hoàn thành, trở lại hồ sẽ có cảnh chiều và nút đổi giờ. Nhạc gốc cho đoạn hồ là “Gió ngang bờ cát”. Nguồn mẫu đàn ghi trong danh đề.

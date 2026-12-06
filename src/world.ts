@@ -18,6 +18,7 @@ export interface Spot {
   kind: SpotKind;
 }
 export interface Input {
+  sprint?: boolean;
   dir: number;
   jump: boolean;
   pressed: boolean;
@@ -1362,6 +1363,13 @@ export type StreetEvent =
   | "fuel"
   | "rescue"
   | "riverLights";
+const streetTalk = [
+  ["Chụp lẹ nghen,|tóc tui hết chịu gió rồi!", "Cà phê ít đá nha.|Ít đá, chớ hổng ít cà phê!", "Ai kêu một ly bạc xỉu?|Ly này xỉu vì thiếu sữa rồi!"],
+  ["Tui giữ bàn cho.|Đi đâu nhớ về trả ghế!", "Chụp thêm tấm nữa!|Tấm nãy tui đang… nháy.", "Mới tính đi về.|Quán bật đúng bài tủ rồi!"],
+  ["Gió sông mát ghê.|Nón tui cũng đi hóng mát rồi!", "Đứng đây thấy rõ lắm.|Thấy luôn kẹt xe bên kia!", "Đứng sát vô chụp nè.|Để cái tháp khỏi bị mọc trên đầu!"],
+  ["Ăn chưa? Chưa hả?|Vậy mới dễ làm bạn!", "Đi chợ mua có bó hành.|Về xách nguyên hai giỏ!", "Dì cân dư miếng nghen.|Tại cục này nó có duyên!"],
+  ["Sài Gòn có hai mùa.|Mùa nóng với mùa trà đá!", "Tui chỉ đường cho.|Đi ngang xe bánh thì ghé nghen!", "Nhìn bảng tên đường hả?|Tui nhớ bằng xe hủ tiếu à!"],
+];
 export class World {
   readonly maxHearts = 3;
   hearts = 3;
@@ -1374,6 +1382,30 @@ export class World {
   checkpoint = streetCheckpoint;
   mapId = "";
   photoX = 0;
+  stamina = 1;
+  private nextTalk = 1.4;
+  private speech = "";
+  private speaker = -1;
+  private speechX = 0;
+  private speechUntil = 0;
+  private lastQuip = -1;
+  exhausted = false;
+  delivery = 0;
+  startDelivery() {
+    this.delivery = 2.65;
+    this.grace = 3.8;
+    this.x = this.checkpoint;
+    this.vx = 0;
+  }
+  dismount(now = Date.now()) {
+    if (this.rideLeft <= 0) return false;
+    this.rideLeft = 0;
+    this.vx = 0;
+    this.fuelReadyAt = now + 60_000;
+    const parking = this.spots.find(s => s.kind === "ride");
+    if (parking) parking.x = this.x;
+    return true;
+  }
   useMap(id: string, start: number, end: number, pin: number) {
     this.mapId = id;
     this.start = start;
@@ -1385,15 +1417,16 @@ export class World {
     );
     for (const site of this.spots)
       if (site.kind === "selfie") site.kind = "place";
-    const offsets = [47, -55, 78, -83, 104];
-    this.photoX =
-      pin +
-      (offsets.find(
-        (d) =>
-          pin + d > start + 30 &&
-          pin + d < end - 30 &&
-          this.spots.every((s) => Math.abs(s.x - pin - d) > 34),
-      ) ?? 47);
+    // Leave a full walking beat between the photo group and the stamp counter.
+    let best = -Infinity;
+    for (let x = start + 48; x <= end - 48; x += 8) {
+      if (this.gap && x >= this.gap.left - 16 && x <= this.gap.right + 16) continue;
+      const distance = Math.abs(x - pin);
+      const clearance = Math.min(100, ...this.spots.map(s => Math.abs(s.x - x)),
+        Math.abs(x - this.checkpoint), Math.abs(x - (end - 83)));
+      const score = Math.min(distance, 148) * 3 + clearance - Math.abs(distance - 173) * 0.11;
+      if (score > best) { best = score; this.photoX = x; }
+    }
     this.spots.push({
       kind: "selfie",
       id: "photo-" + id,
@@ -1843,6 +1876,10 @@ export class World {
       this.knocked = this.knocked.filter((a) => a.elapsed < 1.15);
     }
     this.hurtFlash = Math.max(0, this.hurtFlash - delta);
+    if (this.delivery > 0) {
+      this.delivery = Math.max(0, this.delivery - delta);
+      return;
+    }
     if (this.hearts <= 0) {
       if (this.rescueLeft > 0) {
         this.rescueLeft = Math.max(0, this.rescueLeft - delta);
@@ -1863,9 +1900,13 @@ export class World {
     this.landing = Math.max(0, this.landing - delta * 20);
     this.cushion = this.grounded ? 0.1 : Math.max(0, this.cushion - delta);
     this.buffer = input.pressed ? 0.1 : Math.max(0, this.buffer - delta);
+    const sprinting = !!input.sprint && !!input.dir && !this.rideLeft && !this.exhausted;
+    this.stamina = Math.max(0, Math.min(1, this.stamina + delta * (sprinting ? -0.21 : 0.16)));
+    if (this.stamina <= 0) this.exhausted = true;
+    if (this.stamina >= 0.4) this.exhausted = false;
     const target =
       Math.sign(input.dir || (this.rideLeft ? this.facing : 0)) *
-      (this.rideLeft ? 156 : 120);
+      (this.rideLeft ? 156 : sprinting ? 176 : 120);
     const accel = (input.dir ? 900 : 1200) * delta;
     this.vx +=
       Math.sign(target - this.vx) * Math.min(accel, Math.abs(target - this.vx));
@@ -2006,15 +2047,42 @@ export class World {
           47 -
           (motion ? Math.round(Math.sin(this.elapsed * 2) * 2) : 0);
       ctx.save();
-      ctx.font = "9px monospace";
+      const top = y - 28;
+      rect(ctx, px-39, top, 78, 16, "#17282e");
+      rect(ctx, px-38, top+1, 76, 14, "#ffe6a2");
+      rect(ctx, px-37, top+2, 74, 12, "#173c40");
+      rect(ctx, px-32, top+4, 2, 8, "#f3e1b7");
+      rect(ctx, px-30, top+4, 6, 4, "#83dfbd");
       ctx.textAlign = "center";
-      ctx.fillStyle = "#233443";
-      ctx.fillText("Checkpoint", px + 1, y + 1);
-      ctx.fillStyle = "#ffe2a5";
-      ctx.fillText("Checkpoint", px, y);
-      for (let i = 0; i < 4; i++)
-        ctx.fillRect(px - 3 + i, y + 4 + i, 7 - i * 2, 1);
+      ctx.font = "bold 10px monospace";
+      ctx.fillStyle = "#fff3cd";
+      ctx.fillText("CHECKPOINT", px+5, top+11);
+      for (let row=0; row<5; row++) rect(ctx, px-4+row, top+16+row, 9-row*2, 1, "#ffe19b");
+      rect(ctx, px-8, ground-2, 17, 2, "#7cccc0");
       ctx.restore();
+    }
+    const post = this.spots.find(s => s.id === this.mapId);
+    if (post) {
+      const px = Math.round(post.x-camera), py = ground + post.y - 48 + (motion ? Math.round(Math.sin(this.elapsed*2.8)*2) : 0);
+      if (px > -16 && px < width+16) {
+        const ink = "#432f36", paper = this.stamped.includes(post.id) ? "#e8d8ac" : "#ffe799";
+        rect(ctx,px-9,py-6,19,13,ink);
+        rect(ctx,px-8,py-5,17,10,paper);
+        for(let i=0;i<8;i++) {
+          rect(ctx,px-8+i,py-5+Math.floor(i*.62),2,1,ink);
+          rect(ctx,px+7-i,py-5+Math.floor(i*.62),2,1,ink);
+        }
+        rect(ctx,px-1,py,4,3,"#a54445");
+        rect(ctx,px+1,py,1,1,"#f7ab75");
+      }
+    }
+    if (this.elapsed < this.speechUntil && this.hearts>0 && !this.rideLeft && !this.near() && Math.abs(this.x-this.speechX)<112) {
+      const lines=this.speech.split("|");ctx.save();ctx.font="9px sans-serif";
+      const box=Math.min(width-8, Math.ceil(Math.max(...lines.map(line=>ctx.measureText(line).width)))+10);
+      const anchor=Math.round(this.speechX-camera), x=Math.max(4,Math.min(width-box-4,anchor-box*.5)),y=ground-86;
+      rect(ctx,x-1,y-1,box+2,26,"#293339");rect(ctx,x,y,box,24,"#ffebbd");
+      rect(ctx,anchor-2,y+24,5,2,"#293339");ctx.fillStyle="#3e3538";ctx.textAlign="left";
+      lines.forEach((line,i)=>ctx.fillText(line,x+5,y+10+i*10));ctx.restore();
     }
     const traffic = this.vehicle();
     if (
@@ -2055,6 +2123,14 @@ export class World {
       const phase = time * (0.37 + i * 0.035) + i * 1.78;
       const x = Math.round(anchor + Math.sin(phase) * (20 + i * 5));
       const lane = -16 - (i % 2) * 4;
+      if (this.mapId && Math.abs(x-this.x)<98 && this.elapsed>this.nextTalk && !this.rideLeft && this.hearts>0 && !this.near()) {
+        const lines = streetTalk[this.chapter];
+        const choice = this.lastQuip < 0 ? Math.floor(Math.random()*lines.length) : (this.lastQuip + 1 + Math.floor(Math.random()*(lines.length-1))) % lines.length;
+        this.lastQuip=choice;this.speaker=i;this.speech=lines[choice];
+        this.speechUntil=this.elapsed+3.0;this.nextTalk=this.speechUntil+7+Math.random()*5;
+      }
+      if(i===this.speaker)this.speechX=x;
+
       groundShadow(ctx, x, lane, 11, 3, this.chapter);
       ctx.save();
       ctx.translate(x, lane);
@@ -2567,12 +2643,12 @@ export class World {
       if (this.x >= p.left - 2 && this.x <= p.right + 2 && p.y >= this.y - 0.1)
         surface = Math.min(surface, p.y);
     }
-    if (
+    if (this.delivery < 1.12 && (this.hearts > 0 || this.rescueLeft > 1.51) && (
       surface < 0 ||
       !this.gap ||
       this.x < this.gap.left ||
       this.x > this.gap.right
-    ) {
+    )) {
       groundShadow(
         ctx,
         this.x,
@@ -2583,7 +2659,7 @@ export class World {
         Math.max(0, surface - this.y),
       );
     }
-    if (this.hearts > 0 || this.rescueLeft > 1.51) {
+    if ((this.hearts > 0 && this.delivery < 1.12) || this.rescueLeft > 1.51) {
       ctx.save();
       if (this.hearts === 0) {
         const age = 3.65 - this.rescueLeft;
@@ -2609,14 +2685,14 @@ export class World {
       }
       person(
         ctx,
-        this.x,
+        this.x + Math.max(0, this.delivery - .25) * 11,
         this.y - (riding ? 4 : 0),
         time,
-        this.facing,
+        this.delivery > .25 ? -1 : this.facing,
         this.hero,
         riding
           ? "bike"
-          : this.hearts === 0 || this.hurtFlash > 0.27
+          : this.delivery > .25 ? "walk" : this.hearts === 0 || this.hurtFlash > 0.27
             ? "land"
             : this.grounded
               ? this.landing > 0
@@ -2678,13 +2754,14 @@ export class World {
       rect(ctx, this.x - 3, this.y - 44, 7, 2, "#d16b55");
       rect(ctx, this.x - 1, this.y - 42, 3, 2, "#a44841");
     }
-    if (this.rescueLeft > 0 && visible(this.x, 120)) {
-      const age = 3.65 - this.rescueLeft;
+    if ((this.rescueLeft > 0 || this.delivery > 0) && visible(this.x, 120)) {
+      const receiving = this.delivery > 0;
+      const age = receiving ? (2.65 - this.delivery) * 1.38 : 3.65 - this.rescueLeft;
       const travel = Math.min(1, age / 1.42),
         leave = Math.max(0, (age - 2.44) / 1.21);
       const x =
         this.x +
-        16 -
+        (receiving ? 34 : 16) -
         (w * 0.72 + 110) * (1 - travel) ** 2 +
         (w * 0.9 + 120) * leave * leave;
       const doors = Math.max(0, Math.min(1, (age - 1.4) * 5, (2.45 - age) * 5));

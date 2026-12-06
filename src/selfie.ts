@@ -1,6 +1,15 @@
 import { drawScene, loadScene, lightAt, loadPainting } from "./art";
 import type { Hero, Spot } from "./world";
 
+export function shutterFlash(parent: HTMLElement, motion: boolean) {
+  const flash = document.createElement("div");
+  flash.className = "shutter-flash";
+  flash.setAttribute("aria-hidden", "true");
+  if (!motion) flash.classList.add("still");
+  parent.append(flash);
+  setTimeout(() => flash.remove(), 230);
+}
+
 type Eye = [number, number, number, number, number];
 // Eye sockets are measured on the 256px portrait masters, including the tilt of the head.
 const eyes: Record<Hero, Eye[]> = {

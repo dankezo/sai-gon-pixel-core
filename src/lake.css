@@ -263,3 +263,15 @@
     max-width: min(82vw, 300px);
   }
 }
+
+.lake-stage [hidden]{display:none!important}
+.lake-stage .lake-caption.speech{bottom:max(18px,env(safe-area-inset-bottom));top:auto;left:50%;transform:translateX(-50%);width:min(700px,94%);max-width:none;min-height:116px;padding:12px 119px;background:#fff0cb;color:#43323a;border:3px double #8c694b;box-shadow:0 0 0 3px #25333c,4px 7px #152934b3}
+.lake-stage .lake-caption.speech:after{content:none}
+.lake-duet{position:absolute;inset:5px 7px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end}
+.lake-duet canvas{width:96px;height:100px;image-rendering:pixelated;opacity:.48;filter:saturate(.55);transform:translateY(3px);transition:opacity .18s,transform .18s}
+.lake-duet[data-speaker=hero] canvas:first-child,.lake-duet[data-speaker=trich] canvas:last-child{opacity:1;filter:none;transform:translateY(0);animation:lake-speaking 1.9s ease-in-out infinite}
+@keyframes lake-speaking{50%{transform:translateY(-2px)}}
+.lake-stage .lake-time{position:absolute;top:max(54px,env(safe-area-inset-top));right:18px;background:#193d42;color:#ffdda2;border:2px solid #b08759;padding:7px 11px;font:20px var(--pixel)}
+@media(max-width:580px){.lake-stage .lake-caption.speech{width:94%;max-width:94%;min-height:135px;padding:10px 50px 12px}.lake-duet{inset:auto 2px 6px}.lake-duet canvas{width:46px;height:49px}.lake-caption.speech p{font-size:14px}}
+@media(max-height:460px) and (orientation:landscape){.lake-stage .lake-caption.speech{bottom:7px;min-height:78px;padding:6px 83px}.lake-duet canvas{width:68px;height:71px}}
+@media(prefers-reduced-motion:reduce){.lake-duet canvas{animation:none!important;transition:none}}

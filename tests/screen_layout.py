@@ -44,8 +44,13 @@ def run():
             menu(pg,"map-open");check("Bản đồ")
             pg.locator(".row-btn").first.click();check("Danh sách màn");close()
             menu(pg,"album")
-            for tab in ("Dấu phố","Món ăn","Bưu thiếp","Ảnh chụp"):
+            for tab in ("Dấu phố","Món ăn","Ảnh chụp"):
                 pg.get_by_role("button",name=tab,exact=True).click();check(tab)
+            pg.get_by_role("button",name="Dấu phố",exact=True).click()
+            assert not pg.locator("dialog").get_by_role("button",name="Bưu thiếp").count()
+            pg.locator(".passport-stamp").first.click();check("Trang ảnh tư liệu")
+            pg.wait_for_function("document.querySelector('.location-photo img')?.naturalWidth > 200")
+            pg.get_by_role("button",name="Về sổ dấu").click();check("Trang sổ dấu")
             close()
             pg.evaluate("__sg.world.x=__sg.world.photoX");pg.keyboard.press("e")
             pg.locator("#selfie-preview").wait_for();pg.get_by_role("button",name="Đổi bên").click();check("Khung ngắm")

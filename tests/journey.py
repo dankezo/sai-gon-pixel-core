@@ -134,8 +134,9 @@ if __name__ == "__main__":
         page.set_default_timeout(5000)
         report=play(page)
         result=page.evaluate("window.__sg.save")
-        city_seals=page.evaluate("__sg.itinerary.filter(m=>['stamp','bonus'].includes(m.site.kind)).map(m=>m.site.id)")
-        assert len(city_seals)==14 and set(city_seals)<=set(result["stamps"]) and len(result["foods"])==10,result
+        assert page.locator("#stamp-count").text_content()=="20/20"
+        city_seals=page.evaluate("__sg.itinerary.map(m=>m.site.id)")
+        assert len(city_seals)==20 and set(city_seals)<=set(result["stamps"]) and len(result["foods"])==10,result
         assert len(result["secrets"])==10 and result["finished"],result
         page.reload(wait_until="networkidle")
         assert page.evaluate("window.__sg.save.finished")

@@ -1,5 +1,9 @@
 """Chơi đoạn kết qua giao diện. Dùng chung với bài kiểm thử đi bộ toàn tuyến."""
 def play_lake(page, out=None):
+    page.wait_for_function("document.querySelector('.lake-stage')?.dataset.step==='welcome'",timeout=12000)
+    assert page.locator(".lake-caption h2").inner_text()=="Trích"
+    page.get_by_role("button",name="Tiếp",exact=True).click()
+    assert page.locator(".lake-duet").get_attribute("data-speaker")=="hero"
     page.get_by_role("button",name="Ra bờ cát",exact=True).click()
     page.get_by_role("button",name="Đi tới máy ảnh",exact=True).click()
     page.get_by_role("button",name="Chụp ảnh cả nhóm",exact=True).wait_for(timeout=12000)
@@ -9,6 +13,8 @@ def play_lake(page, out=None):
     page.get_by_role("button",name="Mở mắt",exact=True).click(timeout=12000)
     assert "Ngày hôm nay rất vui đó." in page.locator(".lake-caption p").inner_text()
     page.keyboard.press("Space")
+    assert page.locator(".lake-duet").get_attribute("data-speaker")=="hero"
+    page.keyboard.press("Enter")
     assert "Bạn thấy thế nào về Sài Gòn?" in page.locator(".lake-caption p").inner_text()
     page.get_by_role("button",name="Cũng được đấy chứ...",exact=True).click()
     page.keyboard.press("Enter")

@@ -1,3 +1,4 @@
+import { lightLandmark } from "./landmark-glow";
 import manifest from "./facades.json";
 import { loadPainting } from "./assets";
 import { lightPass } from "./light-pass";
@@ -101,6 +102,7 @@ export function drawFacade(
   light: number,
   actorX = x + w * 0.5,
   streetX = x,
+  emphasis = 0,
 ) {
   const b = buildings.get(id);
   if (!b) return;
@@ -150,6 +152,7 @@ export function drawFacade(
     g.drawImage(b.glass, x, y, w, h);
   }
   g.globalAlpha = 1;
+  lightLandmark(g, b.base, x, y, w, h, emphasis, t);
   if (id === "dinh") {
     const fx = x + w * 0.5,
       fy = y + h * 0.985;

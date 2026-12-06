@@ -1,3 +1,4 @@
+import { flight, signposts, trainingPark } from "./arrival";
 import "./intro.css";
 import {
   drawScene,
@@ -8,12 +9,13 @@ import {
   loadScene,
 } from "./art";
 import { icon } from "./graphics";
-import { portraitId, viewfinder } from "./selfie";
+import { portraitId, shutterFlash, viewfinder } from "./selfie";
 import { World, type Hero } from "./world";
 
 type Controls = "buttons" | "stick";
 export interface IntroOptions {
   returning: boolean;
+  sound: boolean;
   hero: Hero;
   controls: Controls;
   onStart: (hero: Hero, controls: Controls) => void;
@@ -82,7 +84,7 @@ export function openIntro(
   scene.setAttribute("aria-hidden", "true");
   const desk = element("div", "sg-intro-desk");
   const landing = element("div", "sg-intro-landing");
-  const eyebrow = element("p", "sg-intro-kicker", "SỔ BƯU THIẾP · SÀI GÒN");
+  const eyebrow = element("p", "sg-intro-kicker", "SỔ ĐÓNG DẤU · SÀI GÒN");
   const heading = element("h1", "sg-intro-title");
   heading.append(
     element("span", "", "Một vòng"),
@@ -91,7 +93,7 @@ export function openIntro(
   const lede = element(
     "p",
     "sg-intro-lede",
-    "Dạo năm khu phố, tìm góc ảnh riêng và lấp đầy sổ dấu của bạn.",
+    "Hai mươi điểm hẹn, một chiếc máy ảnh và cuốn sổ còn thơm mùi giấy.",
   );
   const setup = element("div", "sg-intro-setup");
   const heroes = element("div", "sg-intro-heroes");
@@ -135,7 +137,28 @@ export function openIntro(
     previous = 0,
     carry = 0,
     lastDraw = -100;
+  let cabinVoice: HTMLAudioElement | undefined;
+  function stopCabinVoice() {
+    cabinVoice?.pause();
+    cabinVoice = undefined;
+  }
+  let flightTime = -1;
   let jumpPressed = false;
+  const cabin = element("div","sg-cabin");cabin.hidden=true;
+  const cabinName=element("strong",""), cabinLine=element("p","");
+  const skipFlight=action("Bỏ qua", "sg-intro-skip",()=>{flightTime=-1;cabin.hidden=true;begin();});
+  cabin.append(cabinName,cabinLine,skipFlight);root.append(cabin);
+  function arrive() {
+    clear(); landing.hidden=true;desk.hidden=true;letterbox.hidden=true;root.dataset.mode="flight";
+    if (options.sound) {
+      const inline = (window as Window & {saigonSounds?: Record<string,string>}).saigonSounds?.cabin;
+      cabinVoice = new Audio(inline ?? new URL("sfx/cabin.mp3", document.baseURI).href);
+      cabinVoice.volume = 0.65;
+      void cabinVoice.play().catch(() => {});
+    }
+    for (const part of ["wood","west","east","top"]) void loadPainting("tamarind0-"+part).catch(()=>{});
+    flightTime=0;cabin.hidden=false;skipFlight.focus({preventScroll:true});
+  }
   const held = new Set<string>();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const observer = new ResizeObserver(size);
@@ -160,6 +183,7 @@ export function openIntro(
   function cleanup() {
     if (closed) return;
     closed = true;
+    stopCabinVoice();
     cancelAnimationFrame(frame);
     observer.disconnect();
     lifetime.abort();
@@ -251,7 +275,9 @@ export function openIntro(
     }
   }
   function begin() {
+    stopCabinVoice();
     training = true;
+    desk.hidden=true;
     clear();
     root.dataset.mode = "practice";
     landing.hidden = true;
@@ -282,6 +308,7 @@ export function openIntro(
         if (!ready) return;
         captured = true;
         view.close();
+        shutterFlash(root, !reduced);
         setLesson("bike");
       },
       "camera",
@@ -380,7 +407,7 @@ export function openIntro(
   const landStart = action(
     options.returning ? "Tiếp tục hành trình" : "Vào vòng tập",
     "sg-intro-cta",
-    options.returning ? resume : begin,
+    options.returning ? resume : arrive,
     "play",
   );
   primary.append(
@@ -388,7 +415,7 @@ export function openIntro(
     action(
       options.returning ? "Tập lại từ đầu" : "Vào phố ngay",
       "sg-intro-secondary",
-      options.returning ? begin : start,
+      options.returning ? arrive : start,
     ),
   );
   landing.append(eyebrow, heading, lede, setup, primary);
@@ -437,6 +464,11 @@ export function openIntro(
       signal: lifetime.signal,
     });
   window.addEventListener("blur", clear, { signal: lifetime.signal });
+  document.addEventListener("visibilitychange", () => {
+    if (!cabinVoice || cabinVoice.ended) return;
+    if (document.hidden) cabinVoice.pause();
+    else if (flightTime >= 0) void cabinVoice.play().catch(() => {});
+  }, { signal: lifetime.signal });
   const g = scene.getContext("2d", { alpha: false })!;
   const figures = document.createElement("canvas"),
     fg = figures.getContext("2d")!;
@@ -446,6 +478,17 @@ export function openIntro(
     previous = now;
     if (!document.hidden && !view.open) {
       clock += delta;
+      if (flightTime >= 0) {
+        flightTime += delta;
+        const sceneTime = flightTime < 4.8 ? flightTime * (3.9 / 4.8) : flightTime - 0.9;
+        const beat = sceneTime < 3.9 ? 0 : sceneTime < 6.6 ? 1 : 2;
+        const text = ["Thưa quý khách, máy bay sẽ đáp xuống Sài Gòn trong năm phút nữa. Mời anh chị thắt dây an toàn.", "Ủa, sao cái ba lô có dây kéo màu đỏ vậy ta…", "Đáp đúng giờ. Mà hình như… xuống hơi sớm!"][beat];
+        if (cabinLine.textContent !== text) { cabinName.textContent = beat === 0 ? "Tiếp viên" : hero; cabinLine.textContent=text; }
+        flight(g,scene.width,scene.height,reduced ? [1.5,5.4,7.7][beat] : sceneTime,hero,reduced);
+        if(sceneTime>=9.4){flightTime=-1;cabin.hidden=true;begin();}
+        frame=requestAnimationFrame(animate);
+        return;
+      }
       if (training && lesson !== "done") {
         carry += delta;
         while (carry >= 1 / 60) {
@@ -494,7 +537,8 @@ export function openIntro(
           : Math.round(spots[0].x - w * (w < h ? 0.63 : 0.73));
         const t = reduced ? 0 : clock;
         g.imageSmoothingEnabled = false;
-        drawScene(g, w, h, x, ground, 0, t, spots, world.x);
+        if(training) trainingPark(g,w,h,ground,x,t);
+        else drawScene(g, w, h, x, ground, 0, t, spots, world.x);
         if (training) {
           if (figures.width !== w || figures.height !== h) {
             figures.width = w;
@@ -502,6 +546,7 @@ export function openIntro(
           }
           fg.clearRect(0, 0, w, h);
           fg.imageSmoothingEnabled = false;
+          signposts(g,x,ground,w);
           world.draw(fg, w, h, x, ground, t);
           fg.save();
           fg.globalCompositeOperation = "source-atop";
@@ -520,7 +565,7 @@ export function openIntro(
             g.fillRect(pole + 1, ground - 31, 9, 2);
           }
         }
-        drawForeground(g, w, h, x, ground, 0, t, world.x);
+        if(!training) drawForeground(g, w, h, x, ground, 0, t, world.x);
         if (!reduced) drawAir(g, w, h, ground, x, 0, t);
       }
     }

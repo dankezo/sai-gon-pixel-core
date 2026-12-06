@@ -18,5 +18,9 @@ export function musicCredit() {
   beat.target = "_blank";
   beat.rel = "noopener noreferrer";
   p.append(document.createElement("br"), "Nhạc Bùi Viện · ", beat);
+  const piano = document.createElement("a");
+  piano.href = "https://github.com/sfzinstruments/SalamanderGrandPiano"; piano.target="_blank";piano.rel="noopener noreferrer";
+  piano.textContent = "Salamander Grand Piano · Alexander Holm · CC BY 3.0";
+  p.append(document.createElement("br"),"Bờ hồ · Gió ngang bờ cát · ",piano);
   return p;
 }

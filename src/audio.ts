@@ -86,6 +86,13 @@ export class CityAudio {
   private next = 0;
   private player?: HTMLAudioElement;
   private enabled = false;
+  private lakeside = false;
+  private piano?: HTMLAudioElement;
+  atLake(active: boolean, music: boolean) {
+    this.lakeside = active;
+    if (!active) this.piano?.pause();
+    this.setMusic(music);
+  }
   begin(music: boolean) {
     this.enabled = true;
     this.setMusic(music);
@@ -125,6 +132,17 @@ export class CityAudio {
     if (!this.enabled) return;
     if (!enabled || document.hidden) {
       this.player?.pause();
+      this.piano?.pause();
+      return;
+    }
+    if (this.lakeside) {
+      this.player?.pause();
+      if (!this.piano) {
+        const embedded=(window as Window & {saigonPiano?:string}).saigonPiano;
+        this.piano=new Audio(embedded ?? new URL("music/gio-ngang-bo-cat.mp3",document.baseURI).href);
+        this.piano.volume=.26; this.piano.loop=true;
+      }
+      if(this.piano.paused) void this.piano.play().catch(()=>{});
       return;
     }
     if (!this.player) {

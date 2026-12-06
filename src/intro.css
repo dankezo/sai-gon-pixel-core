@@ -389,3 +389,5 @@
   width: 25px;
   height: 25px;
 }
+
+.sg-cabin{position:absolute;z-index:9;bottom:max(6%,18px);left:50%;transform:translateX(-50%);width:min(480px,88%);box-sizing:border-box;background:#19343def;color:#ffeecc;border:3px double #e1b873;padding:13px 17px;box-shadow:4px 5px #26323e}.sg-cabin strong{font:25px var(--pixel);color:#ffd389}.sg-cabin p{margin:4px 0 8px;font:16px/1.4 system-ui}.sg-cabin .sg-intro-skip{position:static;min-height:36px}.sg-intro[data-mode=flight] .sg-intro-location{display:none}

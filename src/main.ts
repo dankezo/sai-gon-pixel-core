@@ -1,3 +1,4 @@
+import { passport, documentaryPhoto } from "./passport";
 import { create as makeStick } from "nipplejs";
 import { openIntro } from "./intro";
 import { openDining } from "./dining";
@@ -25,7 +26,7 @@ import {
   streetChallenges,
   type Spot,
 } from "./world";
-import { portraitId, viewfinder } from "./selfie";
+import { portraitId, shutterFlash, viewfinder } from "./selfie";
 import { sealIcon } from "./seals";
 import { chapters } from "./chapters";
 import { decorate, icon } from "./graphics";
@@ -45,6 +46,10 @@ for (const type of ["flowers", "scooter"] as const) {
 const dialog = by<HTMLDialogElement>("modal"),
   panel = by("modal-inner"),
   stage = by("stage");
+const rideControl = by("ride-button"),
+  rideText = by("ride-label"),
+  rideShortcut = by("ride-key"),
+  staminaBar = by<HTMLProgressElement>("stamina");
 const save = load(),
   audio = new CityAudio();
 for (const hero of ["Dũng", "Trang"] as const) {
@@ -53,15 +58,12 @@ for (const hero of ["Dũng", "Trang"] as const) {
     .catch(() => {});
 }
 const catalogue = chapters.map((_, i) => new World(i, "Dũng").spots);
-const routeLandmarks = catalogue.map((route) =>
-  route.filter((s) => s.kind === "stamp" || s.kind === "bonus"),
-);
-const landmarks = (i: number) => routeLandmarks[i];
 const maps = locationMaps(
   catalogue,
   chapters.map((_, i) => new World(i, "Dũng").length),
 );
 const itinerary = maps.flat();
+const landmarks = (chapter: number) => maps[chapter].map(m => m.site);
 const hasView = (id: string) => save.viewpoints.includes(id);
 const souvenirSite = (s: Spot) => s.kind === "place" || s.kind === "selfie";
 function keepSouvenir(s: Spot) {
@@ -106,18 +108,15 @@ function titleCard(m: LocationMap) {
     stage.classList.remove("arriving");
   }, 2450);
 }
-const mainIds = catalogue
-  .flat()
-  .filter((s) => s.kind === "stamp")
-  .map((s) => s.id);
 const totalStamps = () =>
-  mainIds.filter((id) => save.stamps.includes(id)).length;
+  itinerary.filter(m => save.stamps.includes(m.site.id)).length;
 let world = new World(save.chapter, save.hero, save.x),
   cam = 0,
   t = 0,
   accum = 0,
   last = 0,
   tab = "Dấu phố",
+  bookPage: number | undefined,
   lastNear = "",
   toastUntil = 0,
   storageWarning = false;
@@ -160,8 +159,7 @@ function awardChallenge(chapter: number) {
 const actionIcons: Record<string, string> = {
   "Tiếp tục": "play",
   "Đi tiếp": "play",
-  "Mở album": "bag",
-  "Xem album": "bag",
+  "Mở sổ dấu": "mail",
   "Bản đồ": "map",
   "Cài đặt": "gear",
   "Bản đồ · về phố đã ghé": "map",
@@ -247,11 +245,9 @@ function sync() {
   by("chapter-no").textContent =
     "CHƯƠNG 0" + (n + 1) + "   ·   " + locationMap.time;
   by("scene-label").textContent = locationMap.site.name;
-  const required = landmarks(n).filter((s) => s.kind === "stamp");
-  by("stamp-count").textContent =
-    required.filter((s) => save.stamps.includes(s.id)).length +
-    " / " +
-    required.length;
+  const required = landmarks(n);
+  by("stamp-count").textContent = totalStamps() + "/" + itinerary.length;
+  by("album").setAttribute("aria-label", "Sổ đóng dấu · " + totalStamps() + " trên " + itinerary.length + " dấu phố");
   by("fill").style.width =
     (100 * required.filter((s) => save.stamps.includes(s.id)).length) /
       required.length +
@@ -399,11 +395,11 @@ function pause() {
   modal(
     "SỔ TAY DU HÀNH",
     "Tạm dừng",
-    chapters[world.chapter].name + " · " + totalStamps() + "/12 dấu chính",
+    chapters[world.chapter].name + " · " + totalStamps() + "/" + itinerary.length + " dấu phố",
   );
   actions(
     button("Tiếp tục", close, "primary"),
-    button("Mở album", album),
+    button("Mở sổ dấu", album),
     button("Bản đồ", map),
     button("Cài đặt", options),
     button("Đổi nhân vật", selectHero),
@@ -475,7 +471,7 @@ function map() {
     "Chọn một chương để xem địa danh và những con dấu đã thu thập.",
   );
   chapters.forEach((ch, i) => {
-    const stops = landmarks(i).filter((s) => s.kind === "stamp");
+    const stops = landmarks(i);
     const count = stops.filter((s) => save.stamps.includes(s.id)).length;
     const row = button(
       ch.name + " · " + count + "/" + stops.length,
@@ -502,7 +498,7 @@ function map() {
   });
   const lake = button(
     "Bờ hồ lúc xế chiều · " +
-      (canVisitLake() ? "Đến bãi cát" : "Cần đủ 12 dấu"),
+      (canVisitLake() ? "Đến bãi cát" : "Còn thiếu " + (itinerary.length - totalStamps()) + " dấu"),
     () => visitLake(),
     "row-btn",
   );
@@ -600,11 +596,10 @@ function photoGallery(list: HTMLElement) {
   }
 }
 function album() {
-  modal("SỔ BƯU THIẾP", "Album Sài Gòn");
-  actions(button("Bản đồ · về phố đã ghé", map));
+  modal("SỔ TAY SÀI GÒN", "Sổ đóng dấu");
   const tabs = document.createElement("div");
   tabs.className = "tabs";
-  for (const name of ["Dấu phố", "Món ăn", "Bưu thiếp", "Ảnh chụp"]) {
+  for (const name of ["Dấu phố", "Món ăn", "Ảnh chụp"]) {
     const b = button(name, () => {
       tab = name;
       album();
@@ -620,20 +615,20 @@ function album() {
     photoGallery(list);
     return;
   }
-  const all = catalogue.flat();
-  const data = all.filter((s) =>
-    tab === "Dấu phố"
-      ? s.kind === "stamp" || s.kind === "bonus" || souvenirSite(s)
-      : tab === "Món ăn"
-        ? s.kind === "food"
-        : s.kind === "secret",
-  );
-  const ids =
-    tab === "Dấu phố"
-      ? save.stamps
-      : tab === "Món ăn"
-        ? save.foods
-        : save.secrets;
+  if (tab === "Dấu phố") {
+    passport(list, maps, chapters.map(ch => ch.name), bookPage ?? world.chapter, save.stamps, m => {
+      bookPage = m.chapter;
+      modal(save.stamps.includes(m.site.id) ? "DẤU ĐÃ ĐÓNG" : "ĐỊA ĐIỂM CẦN GHÉ", m.site.name, history[m.site.id] ?? m.site.note);
+      panel.querySelector("p")?.before(documentaryPhoto(m.site.id,m.site.name));
+      if (sources[m.site.id]) panel.append(sourceLink(m.site.id));
+      actions(button("Về sổ dấu", album), ...(save.visited?.includes(m.site.id) ? [button("Đến phố",()=>enter(m.chapter,m.start+48),"primary")] : []));
+    });
+    const route = button("Bản đồ hành trình", map, "passport-route");
+    list.append(route);
+    return;
+  }
+  const data = catalogue.flat().filter(s=>s.kind === "food");
+  const ids = save.foods;
   let previousChapter = -1;
   for (const s of data) {
     const chapter = catalogue.findIndex((group) => group.includes(s));
@@ -649,7 +644,7 @@ function album() {
       item = document.createElement("div");
     item.className = "entry" + (got ? "" : " empty");
     item.textContent = (got ? "✓ " : "◇ ") + s.name;
-    if (tab === "Dấu phố") item.prepend(sealIcon(chapter, s.id));
+
     if (got) {
       item.prepend(
         cardPicture(
@@ -721,9 +716,11 @@ function options() {
   actions(button("Xong", close, "primary"), button("Menu", pause));
 }
 function canVisitLake() {
-  return totalStamps() === mainIds.length;
+  return save.finished || save.atLake || save.lakeStep !== "arrival" ||
+    (save.stamps.length >= itinerary.length && totalStamps() === itinerary.length);
 }
 function leaveSpecial() {
+  audio.atLake(false, save.music);
   audio.crowd(0);
   audio.nightlife(0);
   stopSpecial?.();
@@ -738,11 +735,12 @@ function visitLake() {
   if (!canVisitLake()) return;
   close();
   leaveSpecial();
+  if (save.finished && (save.lakeStep === "complete" || (!save.atLake && save.lakeStep !== "arrival"))) save.lakeStep = "roam";
   save.atLake = true;
   saveNow();
   stage.inert = true;
   special.hidden = false;
-  audio.duck(true);
+  audio.atLake(true, save.music);
   stopSpecial = openLake(special, save, {
     persist: saveNow,
     hum: () => audio.hum(),
@@ -756,7 +754,7 @@ function visitLake() {
       saveNow();
       sync();
       map();
-      if (save.lakeStep === "complete")
+      if (save.lakeStep === "complete" || save.lakeStep === "roam")
         panel.append(
           button("Sống lại buổi chiều", () => {
             save.lakeStep = "arrival";
@@ -766,9 +764,26 @@ function visitLake() {
     },
   });
 }
+function updateRideControl(near: Spot | undefined) {
+  const riding = world.rideLeft > 0;
+  const key = riding ? "Q" : "R";
+  const wait = world.fuelWait();
+  const label = riding ? "Xuống xe · " + Math.ceil(world.rideLeft) + " s"
+    : wait ? "Xăng · " + wait + " s"
+    : near?.kind === "ride" ? "Lên xe Cúp" : "Xe Cúp";
+  if (rideShortcut.textContent !== key) rideShortcut.textContent = key;
+  if (rideText.textContent === label && rideControl.getAttribute("aria-label") === label) return;
+  rideText.textContent = label;
+  rideControl.setAttribute("aria-label", label);
+  rideControl.title = label + " (" + key + ")";
+}
 function rideButton() {
+  if (world.delivery > 0 || world.hearts <= 0) return;
   if (world.rideLeft > 0) {
-    say("Xe đang chạy · dùng phím hướng để đổi chiều.");
+    world.dismount();
+    updateRideControl(world.near());
+    saveNow();
+    say("Đã xuống xe.");
     return;
   }
   if (world.fuelWait()) {
@@ -776,6 +791,7 @@ function rideButton() {
     return;
   }
   if (world.ride()) {
+    updateRideControl(world.near());
     saveNow();
     if (save.sound) audio.effect("touch");
     return;
@@ -790,7 +806,8 @@ function rideButton() {
 function updateQuest() {
   const s = world.spots.find((item) => item.kind === "camera");
   let text = "";
-  if (!world.hasCamera)
+  if (canVisitLake()) text = "Đã hẹn ở bờ hồ · mở bản đồ";
+  else if (!world.hasCamera)
     text = s
       ? (s.x < world.x ? "← " : "") +
         "Máy ảnh trên ghế" +
@@ -804,7 +821,6 @@ function updateQuest() {
       (world.photoX >= world.x ? " →" : "");
   else if (!save.challenges.includes(streetChallenges[world.chapter].id))
     text = streetChallenges[world.chapter].name;
-  else if (canVisitLake()) text = "Đã hẹn ở bờ hồ · mở bản đồ";
   if (
     !hasView(locationMap.site.id) &&
     world.hasCamera &&
@@ -838,23 +854,25 @@ function eat(s: Spot) {
   );
 }
 function interact() {
-  if (dialog.open) return;
+  if (dialog.open || world.delivery > 0 || world.hearts <= 0) return;
   const s = world.near();
   if (!s) return;
   if (s.kind === "selfie" || s.kind === "place") {
     if (s.kind === "place" && keepSouvenir(s)) {
       if (save.sound) audio.stamp();
       saveNow();
+      sync();
     }
     if (s.kind === "selfie" && world.hasCamera) {
       void photo(locationMap.site);
       return;
     }
     modal(
-      s.kind === "selfie" ? "GÓC SELFIE" : "DẤU KỶ NIỆM",
+      s.kind === "selfie" ? "GÓC SELFIE" : "DẤU ĐÃ ĐÓNG",
       locationMap.site.name,
-      locationMap.site.note,
+      history[locationMap.site.id] ?? locationMap.site.note,
     );
+    panel.querySelector("p")?.before(documentaryPhoto(locationMap.site.id,locationMap.site.name));
     if (sources[locationMap.site.id])
       panel.append(sourceLink(locationMap.site.id));
     if (!world.hasCamera) {
@@ -954,10 +972,10 @@ function collect(s: Spot) {
     s.name,
     history[s.id] ?? s.note,
   );
-  panel.querySelector("p")?.before(cardPicture(world.chapter, s));
+  panel.querySelector("p")?.before(s.kind === "secret" || s.kind === "food" ? cardPicture(world.chapter, s) : documentaryPhoto(s.id, s.name));
   if (sources[s.id]) panel.append(sourceLink(s.id));
   actions(button(s.kind === "secret" ? "Đã đọc" : "Đi tiếp", close, "primary"));
-  if (canVisitLake() && s.kind === "stamp")
+  if (canVisitLake() && (s.kind === "stamp" || s.kind === "bonus"))
     panel.querySelector(".actions")!.append(button("Ra bờ hồ", visitLake));
   if (s.kind === "stamp" || s.kind === "bonus")
     panel.querySelector(".actions")!.append(
@@ -1025,11 +1043,11 @@ async function photo(chosen?: Spot) {
             save.photos.push(id);
             if (Math.abs(world.x - world.photoX) <= 33) {
               if (!hasView(site.id)) save.viewpoints.push(site.id);
-              keepSouvenir(site);
+              if (keepSouvenir(site)) sync();
             }
             updateQuest();
             saveNow();
-            if (preview.isConnected && dialog.open) close();
+            if (preview.isConnected && dialog.open) { close(); shutterFlash(stage, save.motion); }
             if (
               site.id === "nharong" &&
               lens.framed() &&
@@ -1078,6 +1096,8 @@ function key(code: string, down: boolean) {
       if (code === "interact") interact();
       if (code === "photo") void photo();
       if (code === "ride") rideButton();
+      if (code === "dismount" && world.rideLeft) rideButton();
+      if (code === "settings") options();
       if (code === "map") map();
       if (code === "pause") pause();
       if (code === "album") album();
@@ -1098,6 +1118,10 @@ const codes: Record<string, string> = {
   KeyB: "album",
   KeyR: "ride",
   KeyM: "map",
+  KeyQ: "dismount",
+  KeyI: "settings",
+  ShiftLeft: "sprint",
+  ShiftRight: "sprint",
 };
 addEventListener("keydown", (e) => {
   if (
@@ -1179,6 +1203,7 @@ function render() {
     sceneTime,
     [locationMap.site],
     world.x,
+    locationMap.site.x,
   );
   streetDetails(ctx, locationMap, cam, ground, canvas.width, sceneTime);
   photoVisitors(
@@ -1326,7 +1351,7 @@ function hint(near: Spot | undefined) {
     contextButton.hidden = false;
     const touch = matchMedia("(pointer:coarse)").matches;
     const target =
-      focus.kind === "stamp" || focus.kind === "bonus"
+      focus.kind === "stamp" || focus.kind === "bonus" || focus.kind === "place"
         ? save.stamps.includes(focus.id)
           ? "Đọc lại thẻ"
           : "Đóng dấu"
@@ -1340,9 +1365,7 @@ function hint(near: Spot | undefined) {
               : "Lên xe Cúp"
             : focus.kind === "exit"
               ? "Sang phố"
-              : focus.kind === "place"
-                ? "Khám phá"
-                : focus.name;
+              : focus.name;
     const object = focus.kind === "camera" ? "máy ảnh" : "bưu thiếp";
     contextButton.textContent = pickup
       ? (focus.y < world.y - 4 ? "Nhảy lấy " : "Chạm để nhặt ") + object
@@ -1372,6 +1395,8 @@ function hint(near: Spot | undefined) {
       ? 65
       : focus.kind === "selfie"
         ? 53
+        : focus.id === locationMap.site.id
+          ? 65
         : pickup
           ? 29
           : 47;
@@ -1396,6 +1421,7 @@ function frame(ts: number) {
         world.step(1 / 60, {
           dir: Number(held.has("right")) - Number(held.has("left")),
           jump: held.has("jump"),
+          sprint: held.has("sprint"),
           pressed,
         });
         pressed = false;
@@ -1452,6 +1478,7 @@ function frame(ts: number) {
           const previous =
             itinerary[Math.max(0, itinerary.indexOf(locationMap) - 1)];
           enter(previous.chapter, previous.start + 116, 3);
+          world.startDelivery();
           say("Xe cứu thương · " + previous.site.name + " · đã hồi 3 tim.", 3);
           break;
         }
@@ -1487,23 +1514,18 @@ function frame(ts: number) {
         )
           crossStreet(-1);
       }
-      const wait = world.fuelWait();
-      const rideLabel = world.rideLeft
-        ? "Xe Cúp · " + Math.ceil(world.rideLeft) + " s"
-        : wait
-          ? "Xăng · " + wait + " s"
-          : world.near()?.kind === "ride"
-            ? "Lên xe Cúp"
-            : "Xe Cúp";
-      if (by("ride-label").textContent !== rideLabel)
-        by("ride-label").textContent = rideLabel;
+      const fullStamina = world.stamina >= .998;
+      if (staminaBar.hidden !== fullStamina) staminaBar.hidden = fullStamina;
+      if (!fullStamina && staminaBar.value !== world.stamina) staminaBar.value = world.stamina;
+      const near = world.near();
+      updateRideControl(near);
       updateQuest();
       const target = cameraTarget();
       cam +=
         Math.abs(target - cam) > canvas.width
           ? target - cam
           : (target - cam) * (1 - Math.exp(-delta * 11));
-      hint(world.near());
+      hint(near);
       audio.tick(t, world.chapter, save.sound);
     }
     render();
@@ -1558,6 +1580,7 @@ stopSpecial = openIntro(special, {
   returning: save.started,
   hero: save.hero,
   controls: save.controls,
+  sound: save.sound,
   onStart: startStreet,
   onResume: startStreet,
 });

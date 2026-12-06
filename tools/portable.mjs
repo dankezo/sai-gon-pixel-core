@@ -38,6 +38,13 @@ const art = Object.fromEntries(
         readFileSync(join("dist/art", f)).toString("base64"),
     ]),
 );
+const places = Object.fromEntries(
+  readdirSync("dist/art/places").map((f) => [
+    f.slice(0, -5),
+    "data:image/webp;base64," +
+      readFileSync(join("dist/art/places", f)).toString("base64"),
+  ]),
+);
 const dining = Object.fromEntries(
   readdirSync("dist/art/dining")
     .filter((f) => f.endsWith(".mp4"))
@@ -63,8 +70,15 @@ html = html.replace(
   "<head>",
   "<head><script>window.saigonArt=" +
     JSON.stringify(art) +
+    ";window.saigonPlaces=" +
+    JSON.stringify(places) +
     ";window.saigonSounds=" +
     JSON.stringify(sounds) +
+    ";window.saigonPiano=" +
+    JSON.stringify(
+      "data:audio/mpeg;base64," +
+        readFileSync("dist/music/gio-ngang-bo-cat.mp3").toString("base64"),
+    ) +
     ";window.saigonJazz=" +
     JSON.stringify(music) +
     ";window.saigonDining=" +

@@ -7,9 +7,21 @@ from browser import OUT, URL, enter_street
 from street_acceptance import continue_save
 
 def trial(page):
+    page.add_init_script("""{
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function() {
+            if (this.src.endsWith('/sfx/cabin.mp3')) window.qaCabin = this;
+            return play.call(this);
+        };
+    }""")
     page.goto(URL,wait_until="networkidle")
     page.get_by_role("button",name="Vào vòng tập",exact=True).click()
     intro=page.locator(".sg-intro")
+    page.locator(".sg-cabin").wait_for()
+    page.wait_for_function("window.qaCabin?.currentTime > .1")
+    page.wait_for_timeout(450);page.screenshot(path=OUT/"chuyen-bay-den.png")
+    page.wait_for_selector('[data-mode="practice"]',timeout=18000)
+    assert page.evaluate("qaCabin.ended && qaCabin.duration > 4")
     page.keyboard.down("ArrowRight")
     page.wait_for_selector('[data-lesson="camera"]')
     page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Nhảy tại đây')",polling="raf")
@@ -80,12 +92,22 @@ def rescue(page):
     page.wait_for_function("window.__sg.world.hearts===0",timeout=9000)
     page.wait_for_function("window.__sg.world.mapId==='binhtay'",timeout=4000)
     assert page.evaluate("window.__sg.world.hearts===3 && window.__sg.save.stamps.includes('dinh')")
+    assert page.evaluate("__sg.world.delivery>1.5 && __sg.world.x===__sg.world.checkpoint")
+    page.wait_for_function("__sg.world.delivery<1.4 && __sg.world.delivery>.7")
+    page.screenshot(path=OUT/"xe-cuu-thuong-tra-khach.png")
+    page.wait_for_function("__sg.world.delivery===0")
+    assert page.evaluate("__sg.world.x===__sg.world.checkpoint")
 
 def lake_resume(page):
-    ids=["dinh","ducba","buudien","nhahat","nguyenhue","benthanh","bitexco","bason","landmark81","binhtay","thienhau","nharong"]
+    page.goto(URL,wait_until="networkidle");enter_street(page)
+    ids=page.evaluate("__sg.itinerary.map(m=>m.site.id)")
     continue_save(page,URL,chapter=4,unlocked=4,stamps=ids,hero="Trang")
     page.locator("#map-open").click()
     page.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
+    page.wait_for_function("document.querySelector('.lake-stage')?.dataset.step==='welcome'",timeout=12000)
+    assert page.locator(".lake-caption h2").inner_text()=="Trích"
+    page.get_by_role("button",name="Tiếp",exact=True).click()
+    assert page.locator(".lake-duet").get_attribute("data-speaker")=="hero"
     page.get_by_role("button",name="Ra bờ cát").click()
     page.screenshot(path=OUT/"ho-xe-chieu.png")
     page.get_by_role("button",name="Đi tới máy ảnh").click()

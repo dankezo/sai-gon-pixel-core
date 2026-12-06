@@ -164,7 +164,7 @@ def crossing(browser, url):
     assert rows.count()==6
     assert rows.nth(0).is_enabled() and rows.nth(1).is_enabled()
     assert rows.nth(2).is_disabled()
-    assert "2/3" in rows.first.inner_text()
+    assert "2/4" in rows.first.inner_text()
     seals=rows.locator("canvas.route-seal").evaluate_all("icons=>icons.map(c=>c.toDataURL())")
     assert len(seals)==len(set(seals))==6
     page.screenshot(path=OUT/"QA-so-dau.png")
@@ -327,6 +327,21 @@ def portable(browser):
                 (req.url.startswith("file:") and req.url.split("?")[0]!=html.as_uri()) else None)
         page.on("pageerror",lambda err:failures.append(str(err)))
         visit(page,url)
+        page.locator("#album").click()
+        page.locator(".passport-stamp").first.click()
+        page.wait_for_function("document.querySelector('.location-photo img')?.naturalWidth>200")
+        assert page.locator(".location-photo img").get_attribute("src").startswith("data:image/webp;")
+        audio_seconds = page.evaluate("""async () => {
+            const duration = src => new Promise((resolve,reject) => {
+                const audio = new Audio();
+                audio.onloadedmetadata = () => resolve(audio.duration);
+                audio.onerror = () => reject(new Error('Tệp âm thanh ngoại tuyến bị lỗi'));
+                audio.src = src;
+            });
+            return Promise.all([duration(window.saigonSounds.cabin),duration(window.saigonPiano)]);
+        }""")
+        assert audio_seconds[0]>4 and audio_seconds[1]>50,audio_seconds
+        page.locator("dialog[open] .close").click()
         pick_up_camera(page)
         photo_session(page,"ngoai-tuyen")
         for ch in range(5):
@@ -336,7 +351,8 @@ def portable(browser):
             assert state(page)["x"]>120
         assert not external and not failures,(external,failures)
         context.close()
-        return {"bytes":html.stat().st_size, "chapters":5, "externalRequests":external, "errors":failures}
+        return {"bytes":html.stat().st_size, "chapters":5, "externalRequests":external,
+                "audioSeconds":audio_seconds, "errors":failures}
 
 
 def thief(browser,url):
@@ -353,7 +369,7 @@ def ending(browser,url):
     from lakeside import play_lake
     page=browser.new_page()
     visit(page,url)
-    main=page.evaluate("__sg.itinerary.filter(m=>m.site.kind==='stamp').map(m=>m.site.id)")
+    main=page.evaluate("__sg.itinerary.map(m=>m.site.id)")
     continue_save(page,url,chapter=4,unlocked=4,stamps=main[:-1])
     page.locator("#map-open").click()
     assert page.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
@@ -364,7 +380,7 @@ def ending(browser,url):
     assert state(page)["save"]["finished"]
     assert "lakeside#buoi-chieu" in state(page)["save"]["photos"]
     page.close()
-    return {"stamps":12,"groupPhoto":True,"credits":True}
+    return {"stamps":len(main),"groupPhoto":True,"credits":True}
 
 
 def street_tasks(browser,url):

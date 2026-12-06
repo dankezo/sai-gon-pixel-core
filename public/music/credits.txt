@@ -3,3 +3,7 @@ Source: https://justinallanarnold.bandcamp.com/track/saigon-saturdays
 License: Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 Original recording, used as a loop with in-game volume control.
+
+Gió ngang bờ cát — nhạc piano gốc soạn cho cảnh hồ. Mẫu đàn Salamander Grand Piano V3 của Alexander Holm, CC BY 3.0, qua thư viện Tone.js. Đã đổi cao độ, sắp nốt, phối stereo và chuyển thành MP3.
+https://github.com/sfzinstruments/SalamanderGrandPiano
+https://creativecommons.org/licenses/by/3.0/

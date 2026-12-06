@@ -442,6 +442,7 @@ export function drawScene(
   t: number,
   spots: Spot[],
   playerX = cam + w * 0.37,
+  focusX?: number,
 ) {
   cam = Math.round(cam);
   ground = Math.round(ground);
@@ -594,6 +595,7 @@ export function drawScene(
       bridgeBanks(c, s.id, s.left, s.width, s.height, bank, w);
     }
     if (s.left > w || s.left + s.width < 0) continue;
+    const emphasis = focusX === undefined ? 0 : Math.max(0, 1 - Math.abs(playerX-focusX)/68);
     if (isVenue(s.id)) {
       venueFront(
         c,
@@ -607,6 +609,7 @@ export function drawScene(
         playerX,
         ch,
         lightAt(s.center + cam, ch, t),
+        emphasis,
       );
       continue;
     }
@@ -624,6 +627,7 @@ export function drawScene(
       exposure,
       playerX - cam,
       s.left + cam,
+      emphasis,
     );
   }
   if (quay) {

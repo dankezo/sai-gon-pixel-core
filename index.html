@@ -29,7 +29,7 @@
             <span id="chapter-no"></span>
             <h1 id="scene-label"></h1>
             <span id="hearts" aria-label="Tim còn lại"></span>
-            <div class="route-progress"><span id="fill"></span></div>
+            <progress id="stamina" aria-label="Thể lực" title="Thể lực" max="1" value="1" hidden></progress><div class="route-progress"><span id="fill"></span></div>
           </div>
           <div id="quest" hidden></div>
         </div>
@@ -41,30 +41,30 @@
             hidden
           >
             <i data-icon="camera"></i>
-          </button>
-          <button id="album" aria-label="Mở sổ bưu thiếp" title="Sổ bưu thiếp">
-            <i data-icon="bag"></i><span id="stamp-count"></span>
-          </button>
+          <kbd class="hud-key" aria-hidden="true">P</kbd></button>
+          <button id="album" aria-label="Mở sổ đóng dấu" title="Sổ đóng dấu (B)">
+            <i data-icon="mail"></i><span id="stamp-count"></span>
+          <kbd class="hud-key" aria-hidden="true">B</kbd></button>
           <button id="map-open" aria-label="Bản đồ" title="Bản đồ">
             <i data-icon="map"></i>
-          </button>
+          <kbd class="hud-key" aria-hidden="true">M</kbd></button>
           <button id="settings" aria-label="Cài đặt" title="Cài đặt">
             <i data-icon="gear"></i>
-          </button>
+          <kbd class="hud-key" aria-hidden="true">I</kbd></button>
           <button id="pause" aria-label="Tạm dừng" title="Tạm dừng (Esc)">
             <i data-icon="pause"></i>
-          </button>
+          <kbd class="hud-key" aria-hidden="true">Esc</kbd></button>
         </div>
         <div id="toast" role="status"></div>
       </div>
       <button id="ride-button" aria-label="Lên xe Cúp" title="Lên xe Cúp (R)">
-        <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span>
+        <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span><kbd id="ride-key" class="hud-key" aria-hidden="true">R</kbd>
       </button>
 
       <button id="context" hidden></button>
       <div id="keys">
         <span><kbd>← →</kbd> Di chuyển</span><span><kbd>Space</kbd> Nhảy</span
-        ><span><kbd>E</kbd> Tương tác</span>
+        ><span><kbd>E</kbd> Tương tác</span><span><kbd>Shift</kbd> Chạy</span>
       </div>
       <div id="touch" hidden>
         <div id="stick" hidden aria-label="Cần gạt di chuyển"></div>
@@ -76,7 +76,7 @@
           </button>
         </div>
         <div>
-          <button data-key="interact" aria-label="Tương tác">
+          <button data-key="sprint" aria-label="Giữ để chạy">»</button><button data-key="interact" aria-label="Tương tác">
             <i data-icon="stamp"></i></button
           ><button data-key="jump" aria-label="Nhảy">
             <i data-icon="jump"></i>

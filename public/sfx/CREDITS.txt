@@ -12,3 +12,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 Bùi Viện — Piano Drum Loop Disco Organic Melodic #001 at 120 bpm, bassimat, CC0 1.0. Bản MP3 dùng riêng trong màn phố đêm.
 https://freesound.org/people/bassimat/sounds/832692/
+
+Thông báo tiếp viên · lời tiếng Việt soạn cho game, tổng hợp tại máy bằng giọng VAIS1000 tiếng Việt của Piper. Nguồn ngữ liệu VAIS-1000, CC BY 4.0. Bản phát đã lọc dải tần để mô phỏng loa khoang máy bay.
+https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD
+https://creativecommons.org/licenses/by/4.0/

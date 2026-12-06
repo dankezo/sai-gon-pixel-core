@@ -3,10 +3,14 @@ import json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from browser import enter_street,OUT
+from street_acceptance import continue_save
 
 def measure(page,chapter,x,ride=False):
     page.evaluate("""([c,x,r])=>{const m=__sg.itinerary.find(m=>m.chapter===c && m.start<=x && m.end>x);__sg.setLocation(m.site.id);const w=__sg.world;w.x=x;
       if(r)w.ride();}""",[chapter,x,ride])
+    return walking_frames(page)
+
+def walking_frames(page):
     page.wait_for_timeout(350)
     page.keyboard.down("ArrowRight")
     try:
@@ -27,6 +31,13 @@ if __name__=="__main__":
             pg=b.new_page(viewport=dict(zip(('width','height'),size)),has_touch=mode=='mobile')
             pg.goto(sys.argv[1],wait_until='networkidle');enter_street(pg)
             result[mode]={label:measure(pg,*route) for label,route in [('trees',(0,110)),('river',(2,568,True)),('night',(1,2640))]}
+            continue_save(pg,sys.argv[1],finished=True,lakeStep="complete")
+            pg.locator("#map-open").click()
+            pg.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
+            pg.wait_for_selector(".lake-action:enabled",state="attached")
+            result[mode]["lakeside"]=walking_frames(pg)
+            pg.get_by_role("button",name="Xem buổi tối").click()
+            result[mode]["camp"]=walking_frames(pg)
             pg.close()
         b.close()
     print(json.dumps(result),flush=True)

@@ -1,3 +1,4 @@
+import { lightLandmark } from "./landmark-glow";
 import { lightPass } from "./light-pass";
 import type { LocationMap } from "./locations";
 import { loadPainting, lookup } from "./assets";
@@ -90,6 +91,7 @@ export function venueFront(
   player: number,
   chapter: number,
   exposure: number,
+  emphasis = 0,
 ) {
   const image = lookup("venue-" + (id === "buivien" ? "buffalo" : id));
   if (
@@ -111,6 +113,7 @@ export function venueFront(
     )
   )
     c.drawImage(image, x, base - height, width, height);
+  if (image) lightLandmark(c, image, x, base - height, width, height, emphasis, t);
   if (id !== "buivien") return;
   c.save();
   const stageX = x + width * 0.49,
@@ -138,7 +141,8 @@ export function venueFront(
   }
   const rhythm = [0, 1, 2, 3, 2, 1, 0, 3];
   for (let i = 0; i < 2; i++) {
-    const frame = rhythm[(Math.floor(t * 4) + i * 2) % rhythm.length];
+    const tick = Math.floor(Math.max(0, Number.isFinite(t) ? t : 0) * 4);
+    const frame = rhythm[(tick + i * 2) % rhythm.length];
     figure(
       c,
       (i ? "gold" : "dance") + frame,

@@ -69,8 +69,8 @@ def run(browser):
         assert page.locator("#ride-button").bounding_box()["height"]<100
         assert not page.locator("#ride-status").count()
         page.evaluate("__sg.world.rideLeft=0;__sg.save.rideLeft=0")
-    stamps=[m["id"] for m in route if m["kind"]=="stamp"]
-    assert len(stamps)==12
+    stamps=[m["id"] for m in route]
+    assert len(stamps)==20
     continue_save(page,url,unlocked=4,stamps=stamps[:-1]);page.locator("#map-open").click()
     assert page.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
     continue_save(page,url,unlocked=4,stamps=stamps,photos=[]);page.locator("#map-open").click()
@@ -84,7 +84,7 @@ def run(browser):
     assert page.locator(".lake-caption p").inner_text()=="Quá oke!"
     assert not errors,errors
     assert not missing,missing
-    print(json.dumps({"maps":20,"stamps":12,"selfieSlots":20,"hudSizes":4,"endingReplies":2,"pageErrors":errors,"missingFiles":missing},ensure_ascii=False))
+    print(json.dumps({"maps":20,"stamps":len(stamps),"selfieSlots":20,"hudSizes":4,"endingReplies":2,"pageErrors":errors,"missingFiles":missing},ensure_ascii=False))
     (OUT/"qa-dia-diem.json").write_text(json.dumps({"maps":20,"hudSizes":4,"photoSlots":20,"endingReplies":2,"errors":errors,"missing":missing}))
     page.close()
 
