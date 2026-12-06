@@ -28,7 +28,7 @@ html = html.replace(
 const art = Object.fromEntries(
   readdirSync("dist/art")
     .filter((f) =>
-      /^(actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
+      /^(lake-|actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
         f,
       ),
     )
@@ -38,8 +38,26 @@ const art = Object.fromEntries(
         readFileSync(join("dist/art", f)).toString("base64"),
     ]),
 );
+const dining = Object.fromEntries(
+  readdirSync("dist/art/dining")
+    .filter((f) => f.endsWith(".mp4"))
+    .map((f) => [
+      f.slice(0, -4),
+      "data:video/mp4;base64," +
+        readFileSync(join("dist/art/dining", f)).toString("base64"),
+    ]),
+);
+const music =
+  "data:audio/mpeg;base64," +
+  readFileSync("dist/music/saigon-saturdays.mp3").toString("base64");
 html = html.replace(
   "<head>",
-  "<head><script>window.saigonArt=" + JSON.stringify(art) + "</script>",
+  "<head><script>window.saigonArt=" +
+    JSON.stringify(art) +
+    ";window.saigonJazz=" +
+    JSON.stringify(music) +
+    ";window.saigonDining=" +
+    JSON.stringify(dining) +
+    "</script>",
 );
 writeFileSync("dist/choi-ngay.html", html);

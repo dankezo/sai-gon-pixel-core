@@ -1,0 +1,391 @@
+#special {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: #162b31;
+  color: #fff2d0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sg-intro,
+.lake-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sg-intro-scene,
+.lake-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+.sg-intro-desk {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: clamp(22px, 7vw, 130px);
+  background: linear-gradient(
+    90deg,
+    #142832f2 0%,
+    #162235bc 32%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+.sg-intro[data-mode="practice"] .sg-intro-desk {
+  display: none;
+}
+.sg-intro-landing {
+  max-width: 35rem;
+  pointer-events: auto;
+}
+.sg-intro-kicker,
+.lake-chapter {
+  font: normal clamp(17px, 2.1vw, 24px)/1 var(--pixel);
+  letter-spacing: 0.1em;
+  color: #ffcf81;
+}
+.sg-intro-title {
+  margin: 12px 0;
+  color: #ffedbb;
+  font: normal clamp(55px, 8.3vw, 124px)/0.77 var(--pixel);
+  text-shadow:
+    4px 4px #483141,
+    0 5px #483141;
+}
+.sg-intro-title span,
+.sg-intro-title strong {
+  display: block;
+  font-weight: normal;
+}
+.sg-intro-title strong {
+  color: #ffc269;
+}
+.sg-intro-lede,
+.sg-intro-detail {
+  line-height: 1.5;
+  max-width: 32ch;
+  margin: 18px 0;
+  color: #ffeace;
+}
+.sg-intro-setup {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+.sg-intro-choice-row,
+.sg-intro-heroes,
+.sg-intro-controls-choice,
+.sg-intro-actions,
+.sg-intro-camera-head,
+.sg-intro-camera-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sg-intro-field {
+  width: 90px;
+  font: 20px var(--pixel);
+  color: #ffdc9e;
+}
+.sg-intro button,
+.lake-stage button,
+#ride-button,
+.lake-stage a.download {
+  border: 0;
+  background: #24434a;
+  color: #ffefd1;
+  font: 22px/1 var(--pixel);
+  min-height: 44px;
+  padding: 7px 13px;
+  box-shadow: var(--steps), var(--bevel);
+  touch-action: manipulation;
+}
+.sg-intro button[aria-pressed="true"],
+.sg-intro .sg-intro-cta,
+.lake-stage .lake-action,
+#ride-button {
+  background: #ffc471;
+  color: #39283a;
+  box-shadow:
+    var(--steps),
+    inset 0 3px #ffe4a6,
+    inset 0 -4px #d08a52;
+}
+.sg-intro button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sg-intro .sg-intro-hero {
+  padding: 1px 8px 1px 1px;
+}
+.sg-intro-portrait {
+  display: inline-flex;
+  width: 37px;
+  height: 37px;
+  overflow: hidden;
+  background: #755244;
+}
+.sg-intro-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.sg-intro-location,
+.sg-intro-skip,
+.lake-back {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+.sg-intro-location {
+  font: 22px var(--pixel);
+  background: #183941df;
+  padding: 6px 11px;
+}
+.sg-intro-caption {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  max-width: min(52vw, 510px);
+  background: #17373de8;
+  border-left: 4px solid #ffca72;
+  padding: 12px 16px;
+}
+.sg-intro-caption h2 {
+  font: normal 30px/1 var(--pixel);
+  margin: 4px 0;
+}
+.sg-intro-detail {
+  max-width: 44ch;
+  margin: 4px 0;
+}
+.sg-intro-keys {
+  font: 18px var(--pixel);
+  color: #ffd081;
+}
+.sg-intro-task-button:not(:empty) {
+  margin-top: 10px;
+}
+.sg-intro-pad {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  pointer-events: none;
+}
+.sg-intro-pad > * {
+  pointer-events: auto;
+}
+.sg-intro-dpad,
+.sg-intro-tools {
+  display: flex;
+  gap: 10px;
+}
+.sg-intro-stick,
+#stick {
+  position: relative;
+  touch-action: none;
+  width: 90px;
+  height: 54px;
+  background: #1d383edb;
+  box-shadow: var(--steps);
+  border: 2px solid #efd291;
+  align-items: center;
+  justify-content: center;
+}
+.sg-intro-stick {
+  display: none;
+}
+.sg-intro-stick span {
+  height: 28px;
+  width: 28px;
+  background: #ffd185;
+  border: 4px solid #926742;
+}
+.sg-intro[data-controls="stick"] .sg-intro-stick {
+  display: flex;
+}
+.sg-intro[data-controls="stick"] .sg-intro-dpad {
+  display: none;
+}
+.sg-intro-finder {
+  background: #19363c;
+  color: #ffe5b3;
+  padding: 14px;
+  width: max-content;
+  max-width: 96vw;
+  overflow: auto;
+}
+.sg-intro-finder::backdrop {
+  background: #101b2eb5;
+}
+.sg-intro-view {
+  display: block;
+  max-width: 100%;
+  max-height: 58dvh;
+  margin: 8px auto;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+.sg-intro-camera-head {
+  justify-content: space-between;
+}
+.sg-intro-camera-actions {
+  justify-content: center;
+}
+#hearts {
+  color: #ffae91;
+  font-size: 17px;
+  letter-spacing: 3px;
+  grid-column: 2;
+  display: block;
+  margin: 3px 0;
+}
+#ride-button {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  font-size: 21px;
+}
+#quest {
+  position: absolute;
+  top: max(103px, calc(env(safe-area-inset-top) + 98px));
+  left: max(24px, env(safe-area-inset-left));
+  max-width: min(310px, 60vw);
+  color: #fff2c8;
+  background: #17333be8;
+  border-left: 3px solid #82c795;
+  padding: 5px 9px;
+  font: 19px/1.05 var(--pixel);
+  pointer-events: none;
+}
+#ride-status {
+  top: auto;
+  bottom: 75px;
+  left: auto;
+  right: 20px;
+}
+#touch #stick {
+  pointer-events: auto;
+  align-self: end;
+}
+.sg-intro [hidden] {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  #ride-button {
+    bottom: 82px;
+  }
+  #ride-status {
+    bottom: 136px;
+  }
+}
+@media (max-width: 650px) {
+  .sg-intro-desk {
+    align-items: end;
+    padding: 22px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+    background: linear-gradient(
+      0deg,
+      #10232afa 8%,
+      #162732db 42%,
+      transparent 83%
+    );
+  }
+  .sg-intro-title {
+    font-size: 68px;
+  }
+  .sg-intro-lede {
+    margin: 12px 0;
+  }
+  .sg-intro-setup {
+    margin: 12px 0;
+  }
+  .sg-intro-caption {
+    max-width: 63vw;
+    padding: 8px;
+  }
+  .sg-intro-caption h2 {
+    font-size: 24px;
+  }
+  .sg-intro-detail {
+    font-size: 13px;
+  }
+  .sg-intro-skip {
+    right: 8px;
+    font-size: 17px !important;
+  }
+  .sg-intro-field {
+    width: 77px;
+  }
+  .sg-intro button {
+    font-size: 20px;
+  }
+  #quest {
+    left: 10px;
+    top: 88px;
+    font-size: 16px;
+  }
+  #hud .location {
+    max-width: 40vw;
+  }
+  .hud-actions button {
+    min-width: 40px;
+  }
+}
+@media (max-height: 485px) and (orientation: landscape) {
+  .sg-intro-desk {
+    padding: 12px 5vw;
+  }
+  .sg-intro-title {
+    font-size: 60px;
+    margin: 8px 0;
+  }
+  .sg-intro-title span,
+  .sg-intro-title strong {
+    display: inline;
+  }
+  .sg-intro-title strong::before {
+    content: " ";
+  }
+  .sg-intro-setup {
+    margin: 10px 0;
+  }
+  .sg-intro-lede {
+    margin: 8px 0;
+    max-width: 46ch;
+  }
+  .sg-intro-kicker {
+    font-size: 17px;
+  }
+  .sg-intro-landing {
+    max-width: 70vw;
+  }
+  #quest {
+    top: 85px;
+  }
+}
+
+#ride-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#ride-button i {
+  display: flex;
+}
+#ride-button canvas {
+  width: 25px;
+  height: 25px;
+}

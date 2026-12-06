@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser import URL, OUT
+from browser import enter_street, URL, OUT
 
 
 def profile(engine):
@@ -20,6 +20,7 @@ def profile(engine):
         });
     """)
     page.goto(URL,wait_until="networkidle")
+    enter_street(page)
     page.wait_for_function("typeof window.__sg?.setChapter === 'function'")
     result=[]
     for chapter in range(5):

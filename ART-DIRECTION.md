@@ -22,7 +22,7 @@ Mỗi khung có một công trình làm điểm nhìn chính. Để khoảng m�
 
 16 tranh mẫu ứng với 14 địa danh và hai đoạn hẻm. Bản chơi ghép các lớp nền xa, mặt đường và cụm cảnh hai bên. Ở Dinh, khu vườn phía sau mặt đứng được dựng lại, còn khối dinh và lá cờ có thể di chuyển độc lập. Nguồn phục dựng nằm trong `tools/art-source`. Chạy `tools/scene-layers.py` để xuất mặt nạ và vị trí đặt mỗi lớp.
 
-Cây me và cây tán rộng phía trước người chơi có thân và ba cụm lá riêng. Khi người chơi đến gần chỗ đậu, chim rời cành. Ánh sáng lấy từ mặt cắt bóng cây do Blender tính trước và được đọc theo tọa độ phố ở từng khung. Bóng trên người đổi khi bước qua mép tán. Trình duyệt giữ bộ vẽ Canvas 2D; công cụ tính ánh sáng nằm ở `tools/bake-street-light.py`.
+Cây me và cây tán rộng phía trước người chơi có thân và ba cụm lá riêng. Khi người chơi đến gần chỗ đậu, chim rời cành. Ánh sáng lấy từ mặt cắt bóng cây do Blender tính trước và được đọc theo tọa độ phố ở từng khung. Bóng trên người đổi khi bước qua mép tán. Shader WebGL 2 chiếu sáng mặt tiền và nhân vật theo tọa độ phố, mặt nạ vật liệu và vị trí người chơi. Canvas 2D đảm nhiệm phần đổ màu khi trình duyệt thiếu WebGL 2.
 
 ## Pha 4 · Dáng người và ống kính
 
@@ -30,12 +30,12 @@ Dũng đội mũ xanh, mặc áo vàng đất. Trang buộc tóc cao, mặc áo 
 
 ## Pha 5 · Chơi trọn một phố
 
-Người mới vào thẳng Lê Duẩn. Máy ảnh trên bậc ghế mở khóa chụp tự sướng. Mỗi phố có họa tiết dấu riêng. Bước qua mép phố để sang màn, đi ngược để về phố liền trước, hoặc dùng sổ chọn một phố đã ghé. 12 dấu chính mở kết thúc; hai dấu thưởng, món ăn, ảnh và thử thách từng phố lưu riêng.
+Màn đầu cho chọn Dũng hoặc Trang, cách điều khiển cảm ứng và vòng tập ngay tại Lê Duẩn. Máy ảnh trên bậc ghế mở khóa chụp tự sướng. Mỗi phố có họa tiết dấu riêng. Bước qua mép phố để sang màn, đi ngược để về phố liền trước, hoặc dùng sổ chọn một phố đã ghé. Mười hai dấu chính mở bãi cát ven hồ. Ở đó, người chơi chụp ảnh nhóm bằng máy vỏ đồng và nằm võng trước khi nhận chứng nhận.
 
 ## Pha 6 · Thử thách và tư liệu
 
-Có thể nhờ bậc cao tránh chó, giằng túi với kẻ trộm bằng hai phím hướng, nhận ra món ăn qua cách người bán chuẩn bị, lái Cúp qua ba đèn ven sông hoặc căn ảnh mái Bến Nhà Rồng. Xe chạy được 20 giây. Mốc hồi xăng sau 60 giây được lưu theo đồng hồ thực và tiếp tục có hiệu lực sau khi đóng trang. Mỗi địa danh có một đoạn đọc về lịch sử, đặc điểm nhận diện, cùng nguồn tư liệu trong sổ.
+Có thể nhờ bậc cao tránh chó, nhảy né cú lao của kẻ trộm, nhận ra món ăn qua cách người bán chuẩn bị, lái Cúp qua ba đèn ven sông hoặc căn ảnh mái Bến Nhà Rồng. Va chạm làm mất một trong ba tim. Khi hết tim, xe cứu thương đưa người chơi về đầu phố trước. Món ăn có đoạn phim góc nhìn thứ nhất và nhận dấu khi xem xong hoặc chọn bỏ qua. Xe chạy được 20 giây. Mốc hồi xăng sau 60 giây được lưu theo đồng hồ thực và tiếp tục có hiệu lực sau khi đóng trang. Mỗi địa danh có một đoạn đọc về lịch sử, đặc điểm nhận diện, cùng nguồn tư liệu trong sổ.
 
 ## Pha 7 · Kiểm thử qua thao tác chơi
 
-`npm test` kiểm quy tắc vật lý, nhặt máy, đối đầu, món ăn và các mốc xăng. Sau `npm run build`, phục vụ thư mục `dist` bằng HTTP. Các kịch bản trong `tests` nhận URL bản đóng gói có tham số `?qa`. `journey.py` dùng phím để đi trọn năm phố. `street_acceptance.py` kiểm quay lại, hai nhân vật chụp ảnh, hồi xăng sau khi đóng tab, thắng một lần, đọc sổ cũ và mở bản HTML ngoại tuyến. `browser.py`, `storage.py` và `performance.py` lần lượt kiểm trình duyệt, lỗi bộ nhớ và chi phí dựng khung. Số liệu cảm ứng mô phỏng được báo riêng với trải nghiệm trên điện thoại thật.
+`npm test` kiểm quy tắc vật lý, nhặt máy, đối đầu, món ăn và các mốc xăng. Sau `npm run build`, phục vụ thư mục `dist` bằng HTTP. Các kịch bản trong `tests` nhận URL bản đóng gói có tham số `?qa`. `journey.py` dùng phím để đi trọn năm phố. `street_acceptance.py` kiểm quay lại, hai nhân vật chụp ảnh, hồi xăng sau khi đóng tab, đi hết cảnh kết, đọc sổ cũ và mở bản HTML ngoại tuyến. `browser.py`, `storage.py` và `performance.py` lần lượt kiểm trình duyệt, lỗi bộ nhớ và chi phí dựng khung. `story.py` kiểm vòng tập, cần gạt, cảnh ăn, cứu thương và mở lại buổi chiều đã lưu. Số liệu cảm ứng mô phỏng được báo riêng với trải nghiệm trên điện thoại thật.

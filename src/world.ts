@@ -296,8 +296,8 @@ export const streetChallenges = [
   },
   {
     id: "market-bag",
-    name: "Chiếc túi ở Chợ Lớn",
-    hint: "Đến đoạn hẻm sau kệ phở. Giật lại quai túi bằng cách bấm trái, phải luân phiên.",
+    name: "Né cú giật túi",
+    hint: "Sau kệ phở, chú ý kẻ bịt mặt khom vai lấy đà. Canh lúc hắn lao tới để nhảy qua hoặc vượt bằng xe Cúp.",
   },
   {
     id: "roof-photo",
@@ -1067,6 +1067,14 @@ function pigment(ctx: Ctx, colour: string, points: [number, number][]) {
     }
   }
 }
+function interactionLight(ctx: Ctx, x: number, y: number, t: number) {
+  const b = Math.round(Math.sin(t * 2.6));
+  rect(ctx, x - 1, y + b - 4, 3, 1, "#f6f0cb");
+  rect(ctx, x - 2, y + b - 3, 5, 2, "#e1ddad");
+  rect(ctx, x - 1, y + b - 3, 3, 3, "#428b67");
+  rect(ctx, x, y + b - 3, 1, 1, "#b5f1a4");
+  rect(ctx, x, y + b, 1, 1, "#345c54");
+}
 
 const houndFrames = new Map<string, HTMLCanvasElement>();
 function hound(
@@ -1281,15 +1289,18 @@ function taxi(ctx: Ctx, x: number, ambulance = false) {
 }
 
 export type StreetEvent =
+  | "hurt"
   | "bark"
-  | "struggle"
-  | "savedBag"
-  | "lostBag"
+  | "thiefWarning"
+  | "dodgedThief"
   | "ram"
   | "fuel"
   | "rescue"
   | "riverLights";
 export class World {
+  readonly maxHearts = 3;
+  hearts = 3;
+  lastHit: "dog" | "thief" | "car" | "scooter" | "gap" | null = null;
   chapter: number;
   hero: Hero;
   outfit = 0;
@@ -1300,7 +1311,6 @@ export class World {
   vx = 0;
   vy = 0;
   grounded = true;
-  checkpointX: number;
   facing = 1;
   rideLeft = 0;
   fuelReadyAt = 0;
@@ -1308,13 +1318,15 @@ export class World {
   collectedSecrets = new Set<string>();
   private pickups: Spot[] = [];
   stamped: readonly string[] = [];
-  struggle: { progress: number; next: number; elapsed: number } | null = null;
   private events: StreetEvent[] = [];
-  private lastDir = 0;
   private thiefSpent = false;
-  private thiefAlert = 0;
-  private delayLeft = 0;
+  private thiefPhase: "waiting" | "warning" | "dash" = "waiting";
+  private thiefX = 0;
+  private thiefDir = -1;
+  private thiefTimer = 0;
+  private thiefHit = false;
   private rescueLeft = 0;
+  private hurtFlash = 0;
   private rammedPass = -1;
   private dogX: number;
   private dogDir = -1;
@@ -1334,20 +1346,18 @@ export class World {
   private lift = 0;
   private grace = 0;
   private jumpHeld = false;
-  private visitedCheckpoints = new Set<number>();
   private gap: { left: number; right: number } | undefined;
   private crossing: number;
   constructor(chapter: number, hero: Hero, spawnX = 116) {
     this.chapter = Math.max(0, Math.min(4, Math.trunc(chapter) || 0));
     this.hero = hero;
     this.length = ends[this.chapter];
-    this.checkpointX = Math.max(16, Math.min(this.length - 18, spawnX || 116));
-    this.x = this.checkpointX;
-    this.visitedCheckpoints.add(this.checkpointX);
+    this.x = Math.max(16, Math.min(this.length - 18, spawnX || 116));
     const c = this.chapter;
     this.dogHome = [1304, 893, 1123, 1114, 1741][c];
     this.dogX = this.dogHome;
     this.thiefHome = c === 3 ? 1260 : c === 1 ? 1580 : Infinity;
+    this.thiefX = this.thiefHome;
     sites[c].forEach(([id, name, note, kind], i) =>
       this.spots.push({
         id,
@@ -1483,6 +1493,7 @@ export class World {
     this.crossing = c === 3 ? 1465 : 582;
   }
   near(): Spot | undefined {
+    if (this.hearts <= 0 || this.hurtFlash > 0.3) return;
     let best: Spot | undefined,
       min = Infinity;
     for (const s of this.spots) {
@@ -1525,12 +1536,7 @@ export class World {
     return Math.max(0, Math.ceil((this.fuelReadyAt - now) / 1000));
   }
   ride(now = Date.now()) {
-    if (
-      this.near()?.kind !== "ride" ||
-      this.rideLeft > 0 ||
-      this.fuelWait(now) ||
-      this.struggle
-    )
+    if (this.near()?.kind !== "ride" || this.rideLeft > 0 || this.fuelWait(now))
       return false;
     this.rideLeft = 20;
     this.lampCount = 0;
@@ -1545,9 +1551,6 @@ export class World {
   takeEvents() {
     return this.events.splice(0);
   }
-  delay(seconds: number) {
-    this.delayLeft = Math.max(this.delayLeft, seconds);
-  }
   private vehicle() {
     const pass = Math.floor(this.elapsed / 5.8);
     const phase = this.elapsed - pass * 5.8;
@@ -1558,40 +1561,67 @@ export class World {
       position: this.crossing - 52 + Math.max(0, phase - 1.5) * 65,
     };
   }
-  private respawn(now: number) {
-    for (const point of this.visitedCheckpoints) {
-      if (Math.abs(point - this.x) < Math.abs(this.checkpointX - this.x))
-        this.checkpointX = point;
+  private injure(cause: NonNullable<World["lastHit"]>, now: number) {
+    if (this.hearts <= 0 || (this.grace > 0 && cause !== "gap")) return;
+    this.lastHit = cause;
+    this.hearts--;
+    if (cause === "gap" && this.gap) {
+      this.x =
+        Math.abs(this.x - this.gap.left) < Math.abs(this.x - this.gap.right)
+          ? this.gap.left - 10
+          : this.gap.right + 10;
+      this.y = 0;
+      this.grounded = true;
     }
-    this.x = this.checkpointX;
-    this.y = 0;
     this.vx = 0;
     this.vy = 0;
-    this.grounded = true;
     if (this.rideLeft) this.park(now);
     this.buffer = 0;
     this.jumpHeld = false;
-    this.grace = 1.2;
-    this.rescueLeft = 1;
-    this.dogRest = 6 + Math.abs(this.dogHome - this.checkpointX) / 120;
+    this.grace = 1.65;
+    this.hurtFlash = cause === "dog" ? 0.84 : cause === "thief" ? 0.68 : 0.55;
+    this.dogRest = 2.5;
     this.dogActive = false;
-    this.dogX = this.dogHome;
-    this.events.push("rescue");
-    this.resets++;
-  }
-  private updateStruggle(dt: number, dir: number) {
-    const s = this.struggle!;
-    s.elapsed += dt;
-    s.progress -= dt * (0.095 + s.elapsed * 0.012);
-    if (dir && dir !== this.lastDir && dir === s.next) {
-      s.progress += 0.135;
-      s.next = -dir;
+    if (this.hearts === 0) {
+      this.rescueLeft = 1.5;
+      this.resets++;
     }
-    this.lastDir = dir;
-    if (s.progress >= 1 || s.progress <= 0) {
-      this.events.push(s.progress >= 1 ? "savedBag" : "lostBag");
-      this.struggle = null;
-      this.grace = 1.1;
+    this.events.push("hurt");
+  }
+  private sweepThief(dt: number, now: number) {
+    if (this.thiefSpent || !Number.isFinite(this.thiefHome)) return;
+    if (this.thiefPhase === "waiting") {
+      if (Math.abs(this.x - this.thiefHome) > 92) return;
+      this.thiefDir = this.x <= this.thiefHome ? -1 : 1;
+      this.thiefPhase = "warning";
+      this.thiefTimer = 0.48;
+      this.events.push("thiefWarning");
+      return;
+    }
+    this.thiefTimer -= dt;
+    if (this.thiefPhase === "warning") {
+      if (this.thiefTimer > 0) return;
+      this.thiefPhase = "dash";
+      this.thiefTimer = 1.45;
+    }
+    const oldX = this.thiefX;
+    this.thiefX += this.thiefDir * 156 * dt;
+    // Sweep between positions to avoid skipping contact at a lower render rate.
+    const overlaps =
+      this.x >= Math.min(oldX, this.thiefX) - 11 &&
+      this.x <= Math.max(oldX, this.thiefX) + 11;
+    if (!this.thiefHit && overlaps && this.y > -15 && this.grace <= 0) {
+      if (this.rideLeft) {
+        this.events.push("ram", "dodgedThief");
+        this.thiefSpent = true;
+        return;
+      }
+      this.thiefHit = true;
+      this.injure("thief", now);
+    }
+    if (this.thiefTimer <= 0) {
+      this.thiefSpent = true;
+      if (!this.thiefHit) this.events.push("dodgedThief");
     }
   }
   private streetEncounters(dt: number, now: number) {
@@ -1618,45 +1648,27 @@ export class World {
         );
         this.events.push("ram");
       } else {
-        this.respawn(now);
+        this.injure("dog", now);
         return;
       }
     }
-    if (!this.thiefSpent && Math.abs(this.x - this.thiefHome) < 64)
-      this.thiefAlert += dt;
-    if (
-      !this.thiefSpent &&
-      this.thiefAlert > 0.24 &&
-      Math.abs(this.x - this.thiefHome) < 15 &&
-      this.y > -12 &&
-      this.grace <= 0
-    ) {
-      this.thiefSpent = true;
-      if (this.rideLeft) this.events.push("ram");
-      else {
-        this.vx = 0;
-        this.struggle = {
-          progress: 0.45,
-          next: this.lastDir >= 0 ? -1 : 1,
-          elapsed: 0,
-        };
-        this.events.push("struggle");
-      }
-    }
+    this.sweepThief(dt, now);
   }
   step(dt: number, input: Input, now = Date.now()) {
     const delta = Math.max(0, Math.min(dt, 1 / 20));
     this.elapsed += delta;
-    this.rescueLeft = Math.max(0, this.rescueLeft - delta);
-    if (this.struggle) {
-      this.updateStruggle(delta, Math.sign(input.dir));
+    this.hurtFlash = Math.max(0, this.hurtFlash - delta);
+    if (this.hearts <= 0) {
+      if (this.rescueLeft > 0) {
+        this.rescueLeft = Math.max(0, this.rescueLeft - delta);
+        if (this.rescueLeft === 0) this.events.push("rescue");
+      }
       return;
     }
-    if (this.delayLeft > 0) {
-      this.delayLeft = Math.max(0, this.delayLeft - delta);
+    if (this.hurtFlash > 0.32) {
+      this.sweepThief(delta, now);
       return;
     }
-    this.lastDir = Math.sign(input.dir);
     this.grace = Math.max(0, this.grace - delta);
     if (this.rideLeft > 0) {
       if (this.rideLeft <= delta + 1e-8) this.park(now);
@@ -1739,21 +1751,10 @@ export class World {
         this.grounded = true;
       }
     }
-    for (const s of this.spots) {
-      if (
-        (s.kind === "stamp" || s.kind === "bonus") &&
-        this.grounded &&
-        this.y === 0 &&
-        Math.abs(this.x - s.x) < 24
-      ) {
-        this.checkpointX = s.x;
-        this.visitedCheckpoints.add(s.x);
-      }
-    }
     this.collectOnContact();
     const vehicle = this.vehicle();
     if (this.y > 78) {
-      this.respawn(now);
+      this.injure("gap", now);
       return;
     }
     if (
@@ -1769,7 +1770,7 @@ export class World {
         this.rammedPass = vehicle.pass;
         this.events.push("ram");
       } else {
-        this.respawn(now);
+        this.injure(vehicle.car ? "car" : "scooter", now);
         return;
       }
     }
@@ -1798,8 +1799,8 @@ export class World {
     };
     if (!this.dogRest && Math.abs(this.x - this.dogX) < 175)
       badge(this.dogX, 42);
-    if (!this.thiefSpent && Math.abs(this.x - this.thiefHome) < 150)
-      badge(this.thiefHome, 53);
+    if (!this.thiefSpent && Math.abs(this.x - this.thiefX) < 150)
+      badge(this.thiefX, 53);
     const traffic = this.vehicle();
     if (
       this.chapter > 0 &&
@@ -2078,6 +2079,7 @@ export class World {
       if (!visible(s.x)) continue;
       if (s.kind === "camera") {
         if (!this.hasCamera) {
+          interactionLight(ctx, s.x, s.y - 18, time);
           groundShadow(ctx, s.x, s.y, 15, 2, this.chapter);
           const y = s.y - 12;
           rect(ctx, s.x - 9, s.y - 2, 17, 2, "#665348");
@@ -2128,6 +2130,7 @@ export class World {
           time,
           night,
         );
+        interactionLight(ctx, s.x + 18, s.y + counterLane - 46, time + 0.5);
         continue;
       }
       if (s.kind === "secret") {
@@ -2144,6 +2147,7 @@ export class World {
         if (!this.rideLeft) {
           groundShadow(ctx, s.x, -4, 30, 4, this.chapter);
           riderBike(ctx, s.x, -4, "#65a295");
+          if (!this.fuelWait()) interactionLight(ctx, s.x + 7, -27, time + 1.3);
         }
         continue;
       }
@@ -2193,14 +2197,33 @@ export class World {
     }
     if (
       Number.isFinite(this.thiefHome) &&
-      visible(this.thiefHome, 45) &&
-      (!this.thiefSpent || this.struggle)
+      visible(this.thiefX, 45) &&
+      !this.thiefSpent
     ) {
-      const x = this.thiefHome,
-        dir = this.x < x ? -1 : 1;
+      const x = this.thiefX,
+        arc =
+          this.thiefPhase === "dash"
+            ? Math.sin(Math.PI * (1 - this.thiefTimer / 1.45)) * 7
+            : 0,
+        dir =
+          this.thiefPhase === "waiting" ? (this.x < x ? -1 : 1) : this.thiefDir;
       groundShadow(ctx, x, -3, 12, 4, this.chapter);
       ctx.save();
-      ctx.translate(x, -3);
+      ctx.translate(x, -3 + arc);
+      if (this.thiefPhase === "dash") {
+        ctx.save();
+        ctx.scale(dir, 1);
+        for (let i = 0; i < 3; i++)
+          rect(
+            ctx,
+            -19 - i * 3,
+            -25 + i * 7,
+            8 + i * 3,
+            1,
+            i === 1 ? "#a6a8ab" : "#e1cba6",
+          );
+        ctx.restore();
+      }
       ctx.scale(0.92, 0.92);
       ctx.translate(-x, 0);
       person(
@@ -2210,7 +2233,11 @@ export class World {
         time,
         dir,
         "Dũng",
-        this.thiefAlert > 0.1 ? "lift" : "idle",
+        this.thiefPhase === "dash"
+          ? "walk"
+          : this.thiefPhase === "warning"
+            ? "lift"
+            : "idle",
         true,
       );
       ctx.save();
@@ -2282,7 +2309,21 @@ export class World {
         Math.max(0, surface - this.y),
       );
     }
-    if (this.grace <= 0 || Math.floor(this.grace * 12) % 2 === 0) {
+    {
+      ctx.save();
+      if (this.hearts > 0 && this.grace > 0 && Math.floor(this.grace * 10) % 2)
+        ctx.globalAlpha = 0.74;
+      if (
+        this.lastHit === "dog" &&
+        this.hurtFlash > 0.19 &&
+        this.hurtFlash < 0.61
+      ) {
+        ctx.translate(this.x, this.y - 3);
+        ctx.scale(this.facing, 1);
+        ctx.rotate(-1.1);
+        ctx.scale(this.facing, 1);
+        ctx.translate(-this.x, -this.y);
+      }
       person(
         ctx,
         this.x,
@@ -2292,20 +2333,22 @@ export class World {
         this.hero,
         riding
           ? "bike"
-          : this.grounded
-            ? this.landing > 0
-              ? "land"
-              : Math.abs(this.vx) > 6
-                ? "walk"
-                : "idle"
-            : this.lift > 0
-              ? "lift"
-              : this.vy < 0
-                ? "jump"
-                : "fall",
+          : this.hearts === 0 || this.hurtFlash > 0.27
+            ? "land"
+            : this.grounded
+              ? this.landing > 0
+                ? "land"
+                : Math.abs(this.vx) > 6
+                  ? "walk"
+                  : "idle"
+              : this.lift > 0
+                ? "lift"
+                : this.vy < 0
+                  ? "jump"
+                  : "fall",
         false,
         this.outfit,
-        this.landing,
+        this.hearts === 0 ? 3 : this.hurtFlash > 0.27 ? 2 : this.landing,
       );
       if (riding) {
         ctx.save();
@@ -2314,24 +2357,46 @@ export class World {
         riderBike(ctx, 0, 0, "#519585", Math.abs(this.vx) > 1 ? time : 0);
         ctx.restore();
       }
+      ctx.restore();
     }
-    if (this.struggle) {
-      const x = Math.round(this.x) - 17,
-        y = Math.round(this.y) - 46;
-      rect(ctx, x, y, 34, 6, "#713d39");
-      rect(ctx, x + 1, y + 1, 32, 4, "#ecd9af");
-      rect(
-        ctx,
-        x + 2,
-        y + 2,
-        Math.round(this.struggle.progress * 30),
-        2,
-        "#457459",
+    if (this.lastHit === "dog" && this.hurtFlash > 0.6) {
+      const phase = (0.84 - this.hurtFlash) / 0.24;
+      for (let i = 0; i < 7; i++) {
+        const angle = i * 2.4 + phase * 1.8;
+        const x = this.x + Math.cos(angle) * (7 + phase * 9),
+          y = this.y - 11 + Math.sin(angle) * 7;
+        rect(ctx, x - 4, y - 3, 9, 6, "#9a7564");
+        rect(ctx, x - 4, y - 4, 8, 6, i % 2 ? "#e2c4a0" : "#ffe0ae");
+        rect(ctx, x - 2, y - 5, 5, 1, "#fff0c1");
+      }
+    } else if (this.lastHit === "dog" && this.hurtFlash > 0.11) {
+      for (let i = 0; i < 3; i++) {
+        const phase = time * 7 + i * 2.09,
+          x = this.x + Math.cos(phase) * 11,
+          y = this.y - 20 + Math.sin(phase) * 3;
+        rect(ctx, x - 2, y, 5, 1, "#fff3ac");
+        rect(ctx, x, y - 2, 1, 5, "#ffd564");
+      }
+    } else if (this.lastHit === "thief" && this.hurtFlash > 0.08) {
+      const x = Math.round(this.x + 8),
+        y = Math.round(this.y - 52 - this.hurtFlash * 2);
+      const rows = ["###", "#.#", "..#", ".##", ".#.", "...", ".#."];
+      rows.forEach((row, j) =>
+        [...row].forEach((c, i) => {
+          if (c === "#") {
+            rect(ctx, x + i * 2 + 1, y + j * 2 + 1, 2, 2, INK);
+            rect(ctx, x + i * 2, y + j * 2, 2, 2, "#ffe69b");
+          }
+        }),
       );
-      for (const bar of [9, 17, 25]) rect(ctx, x + bar, y + 1, 1, 1, "#906749");
+    } else if (this.hurtFlash > 0.08) {
+      rect(ctx, this.x - 3, this.y - 47, 3, 3, "#ffd5a5");
+      rect(ctx, this.x + 1, this.y - 47, 3, 3, "#ffd5a5");
+      rect(ctx, this.x - 3, this.y - 44, 7, 2, "#d16b55");
+      rect(ctx, this.x - 1, this.y - 42, 3, 2, "#a44841");
     }
-    if (this.rescueLeft > 0 && visible(this.checkpointX, 120)) {
-      const x = this.checkpointX - 48 + (1 - this.rescueLeft) * 74;
+    if (this.rescueLeft > 0 && visible(this.x, 120)) {
+      const x = this.x - 68 + (1.5 - this.rescueLeft) * 44;
       groundShadow(ctx, x, 32, 55, 5, this.chapter);
       ctx.save();
       ctx.translate(x, 32);

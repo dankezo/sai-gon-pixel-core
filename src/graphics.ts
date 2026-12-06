@@ -15,6 +15,18 @@ const sprites: Record<string, string[]> = {
     "#rooooooooor##",
     ".############.",
   ],
+  bike: [
+    "..........##..",
+    ".........#yy#.",
+    "..####....#w..",
+    "..#ss#####yw..",
+    "....#ggg#y#w..",
+    ".####gbby##ww.",
+    "#yooybbbbooyw#",
+    "#o##oyyyoo##o#",
+    ".#bb#....#bb#.",
+    "..##......##..",
+  ],
   camera: [
     "....####......",
     "..##wwww#..##.",

@@ -302,6 +302,90 @@ function quayFootings(
     c.restore();
   }
 }
+function theatrePlinth(
+  c: Context,
+  x: number,
+  w: number,
+  h: number,
+  bottom: number,
+) {
+  // The wings terminate one storey above the bottom of the entrance stair.
+  // Extend their stone footing down to the forecourt. A silhouette shadow
+  // alone leaves a visible gap beneath both pilasters.
+  const rise = Math.max(6, Math.round(h * 0.14));
+  const top = bottom - rise;
+  const bands = ["#a47b78", "#97726e", "#b38c7d", "#856765"];
+  for (const [a, b] of [
+    [0.015, 0.195],
+    [0.808, 0.988],
+  ]) {
+    const left = Math.round(x + a * w),
+      width = Math.ceil((b - a) * w);
+    c.fillStyle = "#99716d";
+    c.fillRect(left, top, width, rise);
+    for (let row = 0; row < rise; row += 4) {
+      c.fillStyle = bands[Math.floor(row / 4) % 4];
+      c.fillRect(left, top + row, width, 1);
+      c.fillStyle = "#745c60";
+      for (let i = 5 + (row % 8 ? 8 : 0); i < width; i += 17)
+        c.fillRect(left + i, top + row, 1, 3);
+    }
+    c.fillStyle = "#d6ae95";
+    c.fillRect(left - 1, bottom - 4, width + 2, 2);
+    c.fillStyle = "#64555a";
+    c.fillRect(left - 2, bottom - 2, width + 4, 2);
+  }
+}
+function forecourt(
+  c: Context,
+  id: string,
+  x: number,
+  w: number,
+  base: number,
+  ch: number,
+) {
+  const colors = [
+    ["#c09e85", "#e3c09a", "#967c70", "#756d64"],
+    ["#af8183", "#dcaa93", "#8d686d", "#6b515a"],
+    ["#615d79", "#94849a", "#514c68", "#383750"],
+    ["#c39a77", "#e0b68e", "#a37c6a", "#7f6055"],
+    ["#ae8892", "#d9aa9d", "#866572", "#644e5c"],
+  ][ch];
+  const theater = id === "nhahat";
+  const height = theater ? 13 : 7;
+  const pad = theater ? 12 : 5;
+  c.save();
+  for (let j = 0; j < height; j++) {
+    const near = (j + 1) / height,
+      left = Math.round(x - near * pad),
+      width = Math.ceil(w + near * pad * 2);
+    c.fillStyle =
+      j === 0 ? colors[3] : j === height - 1 ? colors[2] : colors[0];
+    c.fillRect(left, base + j, width, 1);
+    if (j === Math.floor(height * 0.4) || j === height - 2) {
+      c.fillStyle = colors[1];
+      c.fillRect(left, base + j, width, 1);
+    } else if (j > 0) {
+      const slabs = Math.max(2, Math.round(w / 23));
+      for (let i = 1; i < slabs; i++) {
+        c.fillStyle = colors[2];
+        c.fillRect(left + Math.round((width * i) / slabs), base + j, 1, 1);
+      }
+    }
+  }
+  // The entrance has a sloped approach which meets the paving where the
+  // final riser lands. The step edges recede toward the double doors.
+  if (theater) {
+    for (let j = 0; j < 8; j++) {
+      const stepX = x + w * 0.188 - j * 0.9,
+        span = w * 0.625 + j * 1.8;
+      c.fillStyle =
+        j % 3 === 0 ? colors[3] : j % 3 === 1 ? colors[1] : colors[0];
+      c.fillRect(Math.round(stepX), base + j, Math.ceil(span), 1);
+    }
+  }
+  c.restore();
+}
 export function drawScene(
   c: Context,
   w: number,
@@ -311,12 +395,18 @@ export function drawScene(
   ch: number,
   t: number,
   spots: Spot[],
+  playerX = cam + w * 0.37,
 ) {
   cam = Math.round(cam);
   ground = Math.round(ground);
-  const quay = ch === 2 || ch === 4,
+  // The last route leaves the river after Cầu Mống and turns inland toward
+  // Tân Định. Its church and adjoining shops share the inland street plane.
+  const bend = Math.min(1, Math.max(0, (1850 - playerX) / 470));
+  const waterDepth =
+    ch === 4 ? 35 * bend * bend * (3 - 2 * bend) : ch === 2 ? 35 : 0;
+  const quay = waterDepth >= 1,
     base = ground - 32,
-    bank = base - (quay ? 35 : 0);
+    bank = base - Math.round(waterDepth);
   const available = Math.min(
     bank - 10,
     spots.length === 1 ? bank * 0.9 : Math.min(222, w * 1.25),
@@ -374,9 +464,8 @@ export function drawScene(
       bridgeBanks(c, s.id, s.left, s.width, s.height, bank, w);
     }
     if (s.left > w || s.left + s.width < 0) continue;
-    const exposure =
-      lightAt(s.center + cam, ch, t) *
-      (0.68 + 0.28 * Math.sin(t * 0.45 + s.center * 0.011 + cam * 0.00946));
+    if (s.id === "nhahat") theatrePlinth(c, s.left, s.width, s.height, bank);
+    const exposure = lightAt(s.center + cam, ch, t);
     drawFacade(
       c,
       s.id,
@@ -387,10 +476,32 @@ export function drawScene(
       ch,
       t,
       exposure,
+      playerX - cam,
+      s.left + cam,
     );
   }
   if (quay) {
+    // A firm strip of the far shore continues behind the water. Bridges
+    // already have their own open channel, deck and structural abutments.
+    for (const s of sites) {
+      if (
+        s.id === "bason" ||
+        s.id === "caumong" ||
+        s.left > w ||
+        s.left + s.width < 0
+      )
+        continue;
+      c.fillStyle = ch === 2 ? "#3d4359" : "#8b6c74";
+      c.fillRect(s.left - 12, bank - 3, s.width + 24, 3);
+      c.fillStyle = ch === 2 ? "#a49a96" : "#d4a28b";
+      c.fillRect(s.left - 12, bank - 3, s.width + 24, 1);
+    }
+    c.save();
+    c.beginPath();
+    c.rect(0, bank, w, base - bank);
+    c.clip();
     river(c, w, bank, cam, t, ch);
+    c.restore();
     for (const s of sites) {
       if (s.id === "bason" || s.id === "caumong")
         quayFootings(c, s.id, s.left, s.width, s.height, bank);
@@ -407,23 +518,37 @@ export function drawScene(
   c.fillStyle = palettes[ch][5];
   c.fillRect(0, base - 3, w, 4);
   if (quay) {
+    c.save();
+    c.globalAlpha = Math.min(1, waterDepth / 12);
     c.fillRect(0, base - 16, w, 2);
     for (let x = -(cam % 22); x < w; x += 22) c.fillRect(x, base - 16, 2, 16);
+    c.restore();
   }
   if (!quay) {
     for (let i = Math.floor((cam - 125) / 151); i * 151 < cam + w; i++) {
       const x = i * 151 + 32 - cam;
+      if (
+        sites.some(
+          (s) =>
+            x + 105 > s.center - s.width * 0.26 &&
+            x < s.center + s.width * 0.26,
+        )
+      )
+        continue;
       const bed = lookup("garden-" + (Math.abs(i + ch) % 3));
       if (bed) c.drawImage(bed, x, base - 11, 105, 13);
     }
   }
   street(c, w, h, cam, ground, ch, t);
   for (const s of sites) {
+    if (s.left > w + 16 || s.left + s.width < -16) continue;
+    if (!quay) forecourt(c, s.id, s.left, s.width, base, ch);
     const reach =
       7 + Math.round(Math.sin(t * 0.37 + s.center * 0.008 + cam * 0.00688) * 2);
     c.fillStyle = "#3d2b5329";
-    for (let k = 0; k < reach; k++)
-      c.fillRect(s.left + k * 2, base + k, s.width, 1);
+    if (!quay)
+      for (let k = 0; k < reach / 2; k++)
+        c.fillRect(s.left + k * 2, base + k, s.width, 1);
   }
   castTreeShadows(c, lookup, w, cam, ground, ch);
   streetLight(c, w, h, cam, ground, ch, t);

@@ -1,5 +1,6 @@
 import projection from "./canopy-light.json";
 import outlines from "./scene-planes.json";
+import { lightPass } from "./light-pass";
 
 type Context = CanvasRenderingContext2D;
 type Pictures = (key: string) => HTMLImageElement | undefined;
@@ -138,6 +139,33 @@ export function lightAt(x: number, chapter: number, time = 0) {
   return light;
 }
 
+let exposureStrip:
+  | { canvas: HTMLCanvasElement; ctx: Context; pixels: ImageData }
+  | undefined;
+function sampleExposure(
+  width: number,
+  camera: number,
+  chapter: number,
+  time: number,
+) {
+  const count = Math.ceil(width / 6) + 1;
+  if (!exposureStrip || exposureStrip.canvas.width !== count) {
+    const canvas = document.createElement("canvas");
+    canvas.width = count;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d")!;
+    exposureStrip = { canvas, ctx, pixels: ctx.createImageData(count, 1) };
+  }
+  const { canvas, ctx, pixels } = exposureStrip;
+  for (let i = 0; i < count; i++) {
+    pixels.data[i * 4] = Math.round(
+      255 * lightAt(camera + (width * i) / (count - 1), chapter, time),
+    );
+    pixels.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
 export function shadeEntities(
   ctx: Context,
   width: number,
@@ -146,7 +174,27 @@ export function shadeEntities(
   ground: number,
   chapter: number,
   time: number,
+  playerX = camera + width * 0.37,
 ) {
+  if (
+    lightPass(
+      ctx,
+      ctx.canvas,
+      sampleExposure(width, camera, chapter, time),
+      0,
+      0,
+      width,
+      height,
+      camera,
+      playerX - camera,
+      ground,
+      chapter,
+      time,
+      lightAt(playerX, chapter, time),
+      true,
+    )
+  )
+    return;
   // The gradient slopes from the face down to the feet. It is sampled in
   // world coordinates, so a stationary figure never changes hue as the camera catches up.
   const range = Math.ceil(width / 8) * 8;

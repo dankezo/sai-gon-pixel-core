@@ -7,7 +7,7 @@ hướng, giằng túi, trả lời món ăn, xuống phố và đóng dấu.
 import json
 from time import monotonic
 from playwright.sync_api import sync_playwright
-from browser import URL, OUT, native_frame
+from browser import enter_street, URL, OUT, native_frame
 
 DISHES = [
     "Đồ chua", "Cà phê", "Sườn nướng", "Nước cốt dừa", "Sả cây",
@@ -31,16 +31,23 @@ def drive(page, target):
     deadline = monotonic() + 40
     start = monotonic()
     snapshot = {}
+    retry_ledge=False
     try:
         while monotonic()<deadline:
-            snapshot = page.evaluate("""target=>{
+            snapshot = page.evaluate("""([target,retry])=>{
                 const w=window.__sg.world,near=w.near(), dx=target.x-w.x;
-                const dir=Math.sign(dx), high=target.y<0, ledge=target.kind==="secret";
+                let dir=Math.sign(dx); const high=target.y<0, ledge=target.kind==="secret";
                 const forward=w.platforms.some(p=>p.y<w.y-2 && p.left-w.x>=-2 && p.left-w.x<24);
                 const stuck=w.platforms.some(p=>p.style==="crate" && w.y>p.y &&
                     Math.abs(w.x-(dir>0?p.left-3:p.right+3))<4);
                 const crate=w.platforms.filter(p=>p.style==="crate" && p.left<target.x).at(-1);
                 const fromCrate=crate ? w.x-crate.left : 0;
+                if(ledge && crate){
+                    if(w.grounded && w.y===0 && fromCrate>33) retry=true;
+                    if(fromCrate<14 && (w.y<=crate.y || fromCrate< -42))retry=false;
+                    if(retry)dir=-1;
+                }
+                const backJump=ledge && retry && crate && w.y===0 && fromCrate>=35 && fromCrate<=74;
                 const lead=w.rideLeft>0?18:0;
                 const lift=ledge && dir>0 && crate && (
                     (w.y===0 && fromCrate>=-43-lead && fromCrate<=-21-lead) ||
@@ -49,17 +56,18 @@ def drive(page, target):
                 const picked=target.kind==="camera"?w.hasCamera:ledge?w.collectedSecrets.has(target.id):false;
                 const dog=w.dogActive && Math.abs(w.x-w.dogX)<32 && !w.rideLeft;
                 const gap=(w.chapter===2||w.chapter===4) && dir>0 && w.x>928 && w.x<954;
-                return {chapter:w.chapter,x:w.x,y:w.y,ground:w.grounded,dir,dx,near:near?.id,
-                        struggle:w.struggle?.next,done:target.kind==="position" ? Math.abs(dx)<5 :
+                return {retry,chapter:w.chapter,x:w.x,y:w.y,ground:w.grounded,dir,dx,near:near?.id,
+                        done:target.kind==="position" ? Math.abs(dx)<5 :
                             picked || target.kind!=="edge" && near?.id===target.id && (!high || Math.abs(w.y-target.y)<3),
-                        jump:w.grounded && (stuck||lift||dog||gap||(forward && !ledge)),resets:w.resets};
-            }""",target)
+                        jump:w.grounded && (backJump||stuck||lift||dog||gap||(forward && !ledge)),resets:w.resets};
+            }""",[target,retry_ledge])
+            retry_ledge=snapshot["retry"]
             if snapshot["chapter"]!=chapter:
                 assert target["kind"]=="edge",snapshot
                 break
             if snapshot["done"]:
                 break
-            direction = snapshot.get("struggle") or snapshot["dir"]
+            direction = snapshot["dir"]
             need = set()
             if direction!=0:
                 need.add("ArrowRight" if direction>0 else "ArrowLeft")
@@ -82,6 +90,7 @@ def drive(page, target):
 def play(page):
     report = {}
     page.goto(URL,wait_until="networkidle")
+    enter_street(page)
     page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
     for chapter in range(5):
         assert page.evaluate("window.__sg.world.chapter")==chapter
@@ -97,6 +106,7 @@ def play(page):
             if spot["kind"]=="food":
                 index=int(spot["id"].split("-")[-1])
                 page.get_by_role("button",name=DISHES[chapter*2+index],exact=True).click()
+                page.get_by_role("button",name="Bỏ qua cảnh").click()
             page.wait_for_timeout(110)
             if page.get_by_text("Người con Sài thành",exact=True).is_visible():
                 page.screenshot(path=OUT/"QA-chien-thang.png")
@@ -108,6 +118,10 @@ def play(page):
         if chapter<4:
             edge={"kind":"edge","id":"edge","x":page.evaluate("window.__sg.world.length"),"y":0}
             report[f"edge-{chapter}"]=drive(page,edge)
+    page.locator("#map-open").click()
+    page.get_by_role("button",name="Bờ hồ lúc xế chiều",exact=False).click()
+    from lakeside import play_lake
+    play_lake(page,OUT)
     return report
 
 

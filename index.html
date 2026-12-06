@@ -24,6 +24,7 @@
           <span id="chapter-seal" aria-hidden="true"></span>
           <span id="chapter-no"></span>
           <h1 id="scene-label"></h1>
+          <span id="hearts" aria-label="Tim còn lại"></span>
           <div class="route-progress"><span id="fill"></span></div>
         </div>
         <div class="hud-actions">
@@ -38,6 +39,9 @@
           <button id="album" aria-label="Mở sổ bưu thiếp" title="Sổ bưu thiếp">
             <i data-icon="bag"></i><span id="stamp-count"></span>
           </button>
+          <button id="map-open" aria-label="Bản đồ" title="Bản đồ">
+            <i data-icon="map"></i>
+          </button>
           <button id="settings" aria-label="Cài đặt" title="Cài đặt">
             <i data-icon="gear"></i>
           </button>
@@ -47,6 +51,10 @@
         </div>
       </div>
       <div id="toast" role="status"></div>
+      <button id="ride-button" aria-label="Lên xe Cúp" title="Lên xe Cúp (R)">
+        <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span>
+      </button>
+      <div id="quest"></div>
       <div id="ride-status" hidden></div>
       <div id="struggle" role="status" hidden></div>
       <button id="context" hidden></button>
@@ -55,7 +63,8 @@
         ><span><kbd>E</kbd> Tương tác</span>
       </div>
       <div id="touch" hidden>
-        <div>
+        <div id="stick" hidden aria-label="Cần gạt di chuyển"></div>
+        <div id="arrows">
           <button data-key="left" aria-label="Đi trái">
             <i data-icon="left"></i></button
           ><button data-key="right" aria-label="Đi phải">
@@ -71,6 +80,7 @@
         </div>
       </div>
     </main>
+    <section id="special" hidden></section>
     <dialog id="modal"><div id="modal-inner"></div></dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>

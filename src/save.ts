@@ -1,5 +1,21 @@
+export const lakeSteps = [
+  "arrival",
+  "camera",
+  "framing",
+  "hammock",
+  "sleep",
+  "night",
+  "certificate",
+  "credits",
+  "complete",
+] as const;
+export type LakeStep = (typeof lakeSteps)[number];
 export interface Save {
   version: 1;
+  hearts: number;
+  controls: "buttons" | "stick";
+  atLake: boolean;
+  lakeStep: LakeStep;
   outfit: boolean;
   chapter: number;
   unlocked: number;
@@ -23,6 +39,10 @@ const key = "sgpix.postcards.v1";
 export function load(): Save {
   const defaults: Save = {
     version: 1,
+    hearts: 3,
+    controls: "buttons",
+    atLake: false,
+    lakeStep: "arrival",
     outfit: false,
     chapter: 0,
     unlocked: 0,
@@ -72,6 +92,12 @@ export function load(): Save {
     for (const k of ["chapter", "unlocked"] as const)
       if (Number.isInteger(v[k])) defaults[k] = Math.min(4, Math.max(0, v[k]));
     defaults.chapter = Math.min(defaults.chapter, defaults.unlocked);
+    defaults.controls = v.controls === "stick" ? "stick" : "buttons";
+    defaults.hearts = Number.isInteger(v.hearts)
+      ? Math.max(0, Math.min(3, v.hearts))
+      : 3;
+    defaults.atLake = v.atLake === true;
+    if (lakeSteps.includes(v.lakeStep)) defaults.lakeStep = v.lakeStep;
     defaults.hero = v.hero === "Trang" ? "Trang" : "Dũng";
     defaults.x = Number.isFinite(v.x) ? Math.max(0, v.x) : 116;
     defaults.rideLeft = Number.isFinite(v.rideLeft)

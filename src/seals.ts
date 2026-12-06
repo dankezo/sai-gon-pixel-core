@@ -1,5 +1,12 @@
 import { drawMapSeal } from "./world";
-const pigments = ["#825133", "#a4493e", "#42667d", "#456a49", "#8e4e67"];
+const pigments = [
+  "#825133",
+  "#a4493e",
+  "#42667d",
+  "#456a49",
+  "#8e4e67",
+  "#a0653b",
+];
 export function drawSeal(
   g: CanvasRenderingContext2D,
   n: number,
@@ -7,7 +14,23 @@ export function drawSeal(
   y: number,
   color = pigments[n],
 ) {
-  drawMapSeal(g, n, x, y, color);
+  if (n === 5) {
+    const palm = [
+      "..##.##....",
+      ".##.#.##.##",
+      "...###...##",
+      ".##.##.....",
+      "....#......",
+      "...##...##.",
+      "..#######..",
+    ];
+    g.fillStyle = color;
+    palm.forEach((row, j) =>
+      [...row].forEach((mark, i) => {
+        if (mark === "#") g.fillRect(x + i, y + j, 1, 1);
+      }),
+    );
+  } else drawMapSeal(g, n, x, y, color);
 }
 export function sealIcon(ch: number) {
   const el = document.createElement("canvas");

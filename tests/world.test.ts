@@ -85,7 +85,7 @@ test("Lệnh nhảy sau mép bậc và ngay trước khi đáp đều được t
   buf.step(dt, { dir: 0, jump: true, pressed: false });
   assert.ok(buf.vy < 0);
 });
-test("Khe nước có thể nhảy qua, rớt thì trở về mốc", () => {
+test("Khe nước có thể nhảy qua, rớt thì mất một tim và lên bờ gần nhất", () => {
   const run = new World(2, "Dũng", 927);
   for (let t = 0; t < 65; t++)
     run.step(dt, { dir: 1, jump: t >= 12, pressed: t === 12 });
@@ -94,8 +94,9 @@ test("Khe nước có thể nhảy qua, rớt thì trở về mốc", () => {
   const fall = new World(2, "Trang", 222);
   fall.x = 970;
   for (let t = 0; t < 80; t++) fall.step(dt, idle);
-  assert.equal(fall.resets, 1);
-  assert.equal(fall.x, 222);
+  assert.equal(fall.resets, 0);
+  assert.equal(fall.hearts, 2);
+  assert.equal(fall.x, 944);
   assert.equal(fall.y, 0);
 });
 test("Xe cúp được kích hoạt từ chỗ để xe và nhanh hơn chạy bộ", () => {
@@ -145,8 +146,10 @@ test("Nhặt máy ảnh trên bậc, chụp lại ở cùng bậc không cấp m
 test("Chó cắn dưới đất, bậc cao an toàn, xe Cúp đẩy chó ra khỏi lối", () => {
   const ground = new World(3, "Dũng", 1114);
   ground.step(dt, idle);
-  assert.equal(ground.resets, 1);
-  assert.ok(ground.takeEvents().includes("rescue"));
+  assert.equal(ground.resets, 0);
+  assert.equal(ground.hearts, 2);
+  assert.equal(ground.x, 1114);
+  assert.ok(ground.takeEvents().includes("hurt"));
   const high = new World(3, "Dũng", 1049);
   high.y = -26;
   for (let i = 0; i < 360; i++) high.step(dt, idle);
@@ -159,37 +162,33 @@ test("Chó cắn dưới đất, bậc cao an toàn, xe Cúp đẩy chó ra kh�
   assert.equal(ride.resets, 0);
   assert.ok(ride.takeEvents().includes("ram"));
 });
-test("Kẻ trộm báo trước, nhấn luân phiên thắng còn giữ nguyên phím sẽ mất túi", () => {
-  const arrive = () => {
-    const w = new World(3, "Trang", 1260);
-    w.step(dt, idle);
-    assert.equal(w.struggle, null);
-    for (let i = 0; i < 17; i++) w.step(dt, idle);
-    assert.ok(w.takeEvents().includes("struggle"));
-    return w;
-  };
-  const win = arrive();
-  for (let i = 0; i < 90 && win.struggle; i++) {
-    const dir = i % 7 === 0 ? win.struggle.next : 0;
-    win.step(dt, { ...idle, dir });
-  }
-  assert.ok(win.takeEvents().includes("savedBag"));
-  assert.equal(win.struggle, null);
-  const lose = arrive();
-  for (let i = 0; i < 500; i++) lose.step(dt, { ...idle, dir: -1 });
-  assert.ok(lose.takeEvents().includes("lostBag"));
-  assert.equal(lose.struggle, null);
+test("Cướp báo trước rồi chạy lướt qua, có thể nhảy né hoặc húc bằng Cúp", () => {
+  const hit = new World(3, "Trang", 1220);
+  hit.step(dt, idle);
+  assert.deepEqual(hit.takeEvents(), ["thiefWarning"]);
+  for (let i = 0; i < 30; i++) hit.step(dt, idle);
+  assert.equal(hit.hearts, 3);
+  for (let i = 0; i < 130; i++) hit.step(dt, idle);
+  assert.equal(hit.hearts, 2);
+  assert.equal(hit.lastHit, "thief");
+  assert.equal(hit.x, 1220);
+  assert.deepEqual(hit.takeEvents(), ["hurt"]);
+  const evade = new World(3, "Dũng", 1220);
+  for (let i = 0; i < 135; i++)
+    evade.step(dt, { ...idle, pressed: i === 34, jump: i >= 34 && i < 64 });
+  assert.equal(evade.hearts, 3);
+  assert.deepEqual(evade.takeEvents(), ["thiefWarning", "dodgedThief"]);
   const ride = new World(3, "Trang", 568);
   ride.ride();
-  ride.x = 1260;
-  for (let i = 0; i < 30; i++) ride.step(dt, idle);
-  assert.equal(ride.struggle, null);
-  assert.ok(ride.takeEvents().includes("ram"));
+  ride.x = 1220;
+  for (let i = 0; i < 140; i++) ride.step(dt, idle);
+  assert.equal(ride.hearts, 3);
+  assert.deepEqual(ride.takeEvents(), ["thiefWarning", "ram", "dodgedThief"]);
 });
-test("Va xe máy khi đang lái thì qua được, ô tô vẫn buộc quay về mốc", () => {
+test("Xe Cúp vượt xe máy, ô tô làm mất một tim và dừng xe tại chỗ", () => {
   for (const [seconds, event] of [
     [2.3, "ram"],
-    [13.9, "rescue"],
+    [13.9, "hurt"],
   ] as const) {
     const w = new World(1, "Trang", 568);
     w.x = 300;
@@ -199,8 +198,27 @@ test("Va xe máy khi đang lái thì qua được, ô tô vẫn buộc quay về
     w.x = 582;
     w.step(dt, idle);
     assert.ok(w.takeEvents().includes(event));
-    assert.equal(w.resets, Number(event === "rescue"));
+    assert.equal(w.resets, 0);
+    assert.equal(w.hearts, event === "hurt" ? 2 : 3);
+    assert.equal(w.x, 582);
   }
+});
+test("Ba lần chó cắn mới gọi xe cứu thương, sau đó chỉ phát một lần chuyển phố", () => {
+  const w = new World(3, "Trang", 1114);
+  w.step(dt, idle);
+  assert.equal(w.hearts, 2);
+  assert.equal(w.x, 1114);
+  for (let i = 0; i < 45; i++) w.step(dt, idle);
+  assert.equal(w.hearts, 2);
+  for (let i = 0; i < 400 && w.hearts > 0; i++) w.step(dt, idle);
+  assert.equal(w.hearts, 0);
+  const atZero = w.takeEvents();
+  assert.equal(atZero.filter((e) => e === "hurt").length, 3);
+  assert.ok(!atZero.includes("rescue"));
+  for (let i = 0; i < 150; i++) w.step(dt, { ...idle, dir: 1 });
+  assert.deepEqual(w.takeEvents(), ["rescue"]);
+  assert.equal(w.x, 1114);
+  assert.equal(w.resets, 1);
 });
 test("Mười quầy nhận diện theo dụng cụ và món ăn; có quầy nằm trên lối cao", () => {
   const foods = Array.from(
@@ -242,7 +260,7 @@ test("Đi xuyên năm chương bằng điều khiển thật, chạm được m�
       const takeoff =
         w.grounded &&
         (ahead || ((c === 2 || c === 4) && w.x > 927 && w.x < 954));
-      w.step(dt, { dir: w.struggle?.next ?? 1, jump: true, pressed: takeoff });
+      w.step(dt, { dir: 1, jump: true, pressed: takeoff });
       const s = w.near();
       if (s) touched.add(s.id);
     }

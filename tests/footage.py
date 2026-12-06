@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser import URL, OUT, select_character, native_frame
+from browser import enter_street, URL, OUT, select_character, native_frame
 
 
 def film(url, label):
@@ -27,6 +27,7 @@ def film(url, label):
           }
         """)
         page.goto(url,wait_until="networkidle")
+        enter_street(page)
         page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
         page.keyboard.press("ArrowLeft")
         page.wait_for_function("window.trackBus?.stream.getAudioTracks().length > 0")

@@ -10,7 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
-from browser import OUT
+from browser import enter_street, OUT
 from journey import close_modal, drive
 
 
@@ -58,6 +58,7 @@ def capture(engine,url,label,size):
         page.add_init_script(TRACE)
         response=page.goto(url,wait_until='networkidle')
         assert response.ok
+        enter_street(page)
         page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
         src=page.locator('script[type=module]').first.get_attribute('src')
         bundle=sha256(page.request.get(urljoin(url,src)).body()).hexdigest()

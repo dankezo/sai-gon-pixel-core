@@ -15,6 +15,13 @@ OUT = Path(__file__).resolve().parents[1] / "evidence"
 OUT.mkdir(exist_ok=True)
 
 
+def enter_street(page):
+    if page.locator(".sg-intro-landing").count():
+        panel=page.locator(".sg-intro-landing")
+        resume=panel.get_by_role("button",name="Tiếp tục hành trình",exact=True)
+        (resume if resume.count() else panel.get_by_role("button",name="Vào phố ngay",exact=True)).click()
+
+
 def dimensions(page):
     return page.evaluate("""() => ({
         viewport: innerWidth,
@@ -81,6 +88,7 @@ def run_case(engine, width, height, dpr, touch):
         result["titleLayout"] = dimensions(page)
         if width in (390,1440) and engine.name == "chromium":
             page.screenshot(path=OUT/f"{key}-title.png")
+        enter_street(page)
         page.wait_for_function("window.__sg?.world && !document.querySelector(\'dialog\').open")
         page.wait_for_timeout(350)
         result["gameLayout"] = dimensions(page)

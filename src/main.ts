@@ -1,3 +1,8 @@
+import { create as makeStick } from "nipplejs";
+import { openIntro } from "./intro";
+import { openDining } from "./dining";
+import { openLake } from "./lake";
+import { musicCredit } from "./music-credit";
 import "./style.css";
 import "./pixel.css";
 import { drawStreetLife, installTraffic } from "./streetlife";
@@ -66,6 +71,10 @@ let world = new World(save.chapter, save.hero, save.x),
   storageWarning = false;
 let objectUrls: string[] = [];
 const held = new Set<string>();
+const special = by("special");
+let stopSpecial: (() => void) | undefined, stopDining: (() => void) | undefined;
+let streetStarted = false;
+let joystick: ReturnType<typeof makeStick> | undefined;
 let pressed = false;
 function clearInput() {
   held.clear();
@@ -73,6 +82,9 @@ function clearInput() {
   accum = 0;
 }
 function saveNow() {
+  if (!streetStarted) return;
+  save.x = world.x;
+  save.hearts = world.hearts;
   save.camera = world.hasCamera;
   save.rideLeft = world.rideLeft;
   save.fuelReadyAt = world.fuelReadyAt;
@@ -115,12 +127,19 @@ function button(label: string, cb: () => void, style = "secondary") {
   b.onclick = cb;
   return b;
 }
+function stopMeal() {
+  stopDining?.();
+  stopDining = undefined;
+  if (!save.atLake) audio.duck(false);
+}
 function close() {
+  stopMeal();
   dialog.close();
   clearInput();
   canvas.focus({ preventScroll: true });
 }
 function modal(kicker: string, title: string, body = "") {
+  stopMeal();
   clearInput();
   objectUrls.forEach(URL.revokeObjectURL);
   objectUrls = [];
@@ -162,6 +181,10 @@ function actions(...buttons: HTMLElement[]) {
 function sync() {
   const n = world.chapter;
   by("camera").hidden = !world.hasCamera;
+  by("hearts").textContent =
+    "♥".repeat(world.hearts) + "♡".repeat(3 - world.hearts);
+  by("hearts").setAttribute("aria-label", world.hearts + " trên 3 tim");
+  updateQuest();
   by("chapter-seal").replaceChildren(sealIcon(n));
   by("chapter-no").textContent =
     "CHƯƠNG 0" + (n + 1) + "   ·   " + chapters[n].time;
@@ -194,10 +217,43 @@ function fit() {
     matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
   by("touch").hidden = !touch;
   by("keys").hidden = touch;
+  const stickMode = touch && save.controls === "stick";
+  by("stick").hidden = !stickMode;
+  by("arrows").hidden = stickMode;
+  if (stickMode && !joystick) {
+    joystick = makeStick({
+      zone: by("stick"),
+      mode: "static",
+      size: 55,
+      position: { left: "50%", top: "50%" },
+      color: "#ffcc81",
+      lockX: true,
+    });
+    joystick.on("move", (event) => {
+      held.delete("left");
+      held.delete("right");
+      const dx = event.data.vector.x;
+      if (Math.abs(dx) > 0.18 && !dialog.open && special.hidden)
+        held.add(dx < 0 ? "left" : "right");
+    });
+    joystick.on("end", () => {
+      held.delete("left");
+      held.delete("right");
+    });
+  } else if (!stickMode && joystick) {
+    joystick.destroy();
+    joystick = undefined;
+  }
 }
 new ResizeObserver(fit).observe(stage);
-function enter(n: number, x = 116) {
+function enter(
+  n: number,
+  x = 116,
+  hearts = n === world.chapter ? world.hearts : 3,
+) {
+  streetStarted = true;
   world = new World(n, save.hero, x);
+  world.hearts = Math.max(1, Math.min(3, hearts));
   world.hasCamera = save.camera;
   world.collectedSecrets = new Set(save.secrets);
   world.rideLeft = save.rideLeft;
@@ -205,7 +261,7 @@ function enter(n: number, x = 116) {
   world.outfit = Number(save.outfit);
   save.unlocked = Math.max(save.unlocked, n);
   save.chapter = n;
-  save.x = world.checkpointX;
+  save.x = world.x;
   save.started = true;
   cam = Math.max(0, world.x - canvas.width * 0.34);
   world.stamped = save.stamps;
@@ -346,6 +402,27 @@ function map() {
     row.disabled = i > save.unlocked;
     panel.append(row);
   });
+  const lake = button(
+    "Bờ hồ lúc xế chiều · " +
+      (canVisitLake() ? "Đến bãi cát" : "Cần đủ 12 dấu"),
+    () => visitLake(),
+    "row-btn",
+  );
+  const seal = sealIcon(5),
+    thumb = document.createElement("span");
+  seal.classList.add("route-seal");
+  thumb.className = "route-thumb";
+  lake.prepend(thumb, seal);
+  lake.disabled = !canVisitLake();
+  if (!lake.disabled)
+    void loadPainting("lake-camp")
+      .then((img) => {
+        const preview = img.cloneNode() as HTMLImageElement;
+        preview.alt = "";
+        thumb.append(preview);
+      })
+      .catch(() => {});
+  panel.append(lake);
 }
 function album() {
   modal("SỔ BƯU THIẾP", "Album Sài Gòn");
@@ -374,7 +451,16 @@ function album() {
           ? all.filter((s) => s.kind === "secret")
           : save.photos
               .flatMap((id) => {
-                const site = all.find((s) => s.id === id.split("#")[0]);
+                const site = id.startsWith("lakeside#")
+                  ? {
+                      id,
+                      name: "Bữa ấy bên hồ",
+                      note: "Tấm ảnh chụp cùng sáu người bạn.",
+                      kind: "bonus" as const,
+                      x: 0,
+                      y: 0,
+                    }
+                  : all.find((s) => s.id === id.split("#")[0]);
                 return site ? [{ ...site, id }] : [];
               })
               .reverse();
@@ -453,6 +539,7 @@ function options() {
     input.checked = save[key];
     input.onchange = () => {
       save[key] = input.checked;
+      if (key === "music") audio.setMusic(save.music);
       saveNow();
     };
     row.append(input);
@@ -473,43 +560,136 @@ function options() {
   );
   clothes.disabled = !save.secrets.length;
   panel.append(clothes);
+  panel.append(
+    button(
+      save.controls === "stick"
+        ? "Cảm ứng · Cần gạt"
+        : "Cảm ứng · Nút trái / phải",
+      () => {
+        save.controls = save.controls === "stick" ? "buttons" : "stick";
+        saveNow();
+        fit();
+        options();
+      },
+    ),
+    musicCredit(),
+  );
   actions(button("Xong", close, "primary"), button("Menu", pause));
 }
-function end() {
-  save.finished = true;
+function canVisitLake() {
+  return totalStamps() === mainIds.length;
+}
+function leaveSpecial() {
+  stopSpecial?.();
+  stopSpecial = undefined;
+  special.hidden = true;
+  stage.inert = false;
+  clearInput();
+  last = 0;
+  audio.duck(false);
+}
+function visitLake() {
+  if (!canVisitLake()) return;
+  close();
+  leaveSpecial();
+  save.atLake = true;
   saveNow();
-  modal(
-    "GIẤY CHỨNG NHẬN",
-    "Người con Sài thành",
-    save.hero +
-      " đã đi qua 5 chương và đóng đủ 12 dấu chính. Những bức ảnh và bưu thiếp của bạn đã nằm trong album.",
+  stage.inert = true;
+  special.hidden = false;
+  audio.duck(true);
+  stopSpecial = openLake(special, save, {
+    persist: saveNow,
+    hum: () => audio.hum(),
+    chime: () => {
+      if (save.sound) audio.stamp();
+    },
+    leave: () => {
+      leaveSpecial();
+      save.atLake = false;
+      saveNow();
+      sync();
+      map();
+      if (save.lakeStep === "complete")
+        panel.append(
+          button("Sống lại buổi chiều", () => {
+            save.lakeStep = "arrival";
+            visitLake();
+          }),
+        );
+    },
+  });
+}
+function rideButton() {
+  if (world.rideLeft > 0) {
+    say("Xe đang chạy · giữ trái hoặc phải để lái.");
+    return;
+  }
+  if (world.fuelWait()) {
+    say("Xe đang đổ xăng · " + world.fuelWait() + " giây.");
+    return;
+  }
+  if (world.ride()) {
+    saveNow();
+    say("Đã lên xe Cúp · giữ hướng để lái trong 20 giây.");
+    return;
+  }
+  const bike = world.spots.find((s) => s.kind === "ride")!;
+  say(
+    (world.x < bike.x ? "Đi sang phải →" : "← Đi sang trái") +
+      " tới chiếc Cúp xanh rồi bấm Lên xe.",
+    4,
   );
-  const seals = document.createElement("div");
-  seals.className = "seal-strip";
-  for (let i = 0; i < 5; i++)
-    for (const site of landmarks(i).filter((s) => s.kind === "stamp"))
-      seals.append(cardPicture(i, site));
-  panel.append(seals);
-  actions(button("Xem album", album, "primary"), button("Đi tiếp", close));
+}
+function updateQuest() {
+  const s = world.spots.find((item) => item.kind === "camera");
+  let text = "";
+  if (!world.hasCamera)
+    text = s
+      ? (s.x < world.x ? "← " : "") +
+        "Máy ảnh trên ghế" +
+        (s.x >= world.x ? " →" : "") +
+        " · nhảy để nhặt"
+      : "Máy ảnh ở phố Lê Duẩn · mở bản đồ";
+  else if (!save.photos.length) text = "Chụp selfie đầu tiên · mở máy ảnh";
+  else if (!save.challenges.includes(streetChallenges[world.chapter].id))
+    text = streetChallenges[world.chapter].name;
+  else if (canVisitLake()) text = "Đã hẹn ở bờ hồ · mở bản đồ";
+  const q = by("quest");
+  q.hidden = !text;
+  if (q.textContent !== text) q.textContent = text;
+}
+function eat(s: Spot) {
+  modal("GÓC NHÌN THỨ NHẤT", s.name);
+  audio.duck(true);
+  stopDining = openDining(
+    panel,
+    s.id,
+    () => {
+      const fresh = !save.foods.includes(s.id);
+      if (fresh) {
+        save.foods.push(s.id);
+        if (s.id === "food-1-0") awardChallenge(1);
+        if (save.sound) audio.stamp();
+      }
+      close();
+      saveNow();
+      sync();
+      say(fresh ? "Đã đóng dấu món · " + s.name : s.name);
+    },
+    { muted: !save.sound },
+  );
 }
 function interact() {
   if (dialog.open) return;
   const s = world.near();
   if (!s) return;
   if (s.kind === "ride") {
-    if (world.ride()) {
-      saveNow();
-      say("Xe Cúp · 20 giây. Giữ hướng để lái!");
-    } else
-      say(
-        world.rideLeft > 0
-          ? "Xe đang chạy."
-          : "Đang đổ xăng · " + Math.ceil(world.fuelWait()) + " giây.",
-      );
+    rideButton();
     return;
   }
   if (s.kind === "exit") {
     if (world.chapter < 4) crossStreet(1);
+    else if (canVisitLake()) visitLake();
     else map();
     return;
   }
@@ -522,7 +702,7 @@ function interact() {
     actions(
       ...order.choices.map((name, i) =>
         button(name, () => {
-          if (i === order.correct) collect(s);
+          if (i === order.correct) eat(s);
           else
             reply.textContent =
               "Cô bán hàng lắc đầu. Thử nhìn lại nguyên liệu trên quầy nhé.";
@@ -531,7 +711,8 @@ function interact() {
     );
     return;
   }
-  collect(s);
+  if (s.kind === "food") eat(s);
+  else collect(s);
 }
 function crossStreet(direction: number) {
   const n = world.chapter + direction;
@@ -554,10 +735,6 @@ function collect(s: Spot) {
     if (save.sound) audio.stamp();
     saveNow();
     sync();
-    if (!save.finished && totalStamps() === mainIds.length) {
-      end();
-      return;
-    }
   }
   modal(
     s.kind === "food"
@@ -572,7 +749,9 @@ function collect(s: Spot) {
   );
   panel.querySelector("p")?.before(cardPicture(world.chapter, s));
   if (sources[s.id]) panel.append(sourceLink(s.id));
-  actions(button("Đi tiếp", close, "primary"));
+  actions(button(s.kind === "secret" ? "Đã đọc" : "Đi tiếp", close, "primary"));
+  if (canVisitLake() && s.kind === "stamp")
+    panel.querySelector(".actions")!.append(button("Ra bờ hồ", visitLake));
   if (s.kind === "stamp" || s.kind === "bonus")
     panel.querySelector(".actions")!.append(
       button(world.hasCamera ? "Chụp ảnh" : "Tìm máy ảnh", () => {
@@ -638,6 +817,7 @@ async function photo() {
           try {
             await storePhoto(id, blob);
             save.photos.push(id);
+            updateQuest();
             saveNow();
             if (preview.isConnected && dialog.open) close();
             if (
@@ -681,12 +861,14 @@ async function photo() {
   }
 }
 function key(code: string, down: boolean) {
-  if (dialog.open) return;
+  if (dialog.open || !special.hidden) return;
   if (down) {
     if (!held.has(code)) {
       if (code === "jump") pressed = true;
       if (code === "interact") interact();
-      if (code === "photo") photo();
+      if (code === "photo") void photo();
+      if (code === "ride") rideButton();
+      if (code === "map") map();
       if (code === "pause") pause();
       if (code === "album") album();
     }
@@ -704,9 +886,18 @@ const codes: Record<string, string> = {
   KeyP: "photo",
   Escape: "pause",
   KeyB: "album",
+  KeyR: "ride",
+  KeyM: "map",
 };
 addEventListener("keydown", (e) => {
-  if (dialog.open || !codes[e.code] || e.ctrlKey || e.metaKey) return;
+  if (
+    dialog.open ||
+    !special.hidden ||
+    !codes[e.code] ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return;
   e.preventDefault();
   if (!e.repeat) key(codes[e.code], true);
   by("keys").classList.add("learned");
@@ -716,6 +907,7 @@ addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   clearInput();
   last = 0;
+  audio.setMusic(save.music);
   if (document.hidden) saveNow();
 });
 for (const b of by("touch").querySelectorAll<HTMLButtonElement>("button")) {
@@ -734,8 +926,10 @@ window.addEventListener("pagehide", saveNow);
 by("pause").onclick = pause;
 by("album").onclick = album;
 by("settings").onclick = options;
+by("ride-button").onclick = rideButton;
+by("map-open").onclick = map;
 function enableAudio() {
-  audio.begin();
+  audio.begin(save.music);
   window.removeEventListener("pointerdown", enableAudio);
   window.removeEventListener("keydown", enableAudio);
 }
@@ -756,6 +950,7 @@ function render() {
     world.chapter,
     save.motion ? t : 0,
     landmarks(world.chapter),
+    world.x,
   );
   if (figures.width !== canvas.width || figures.height !== canvas.height) {
     figures.width = canvas.width;
@@ -779,6 +974,7 @@ function render() {
     ground,
     world.chapter,
     save.motion ? t : 0,
+    world.x,
   );
   ctx.drawImage(figures, 0, 0);
   drawForeground(
@@ -817,12 +1013,10 @@ function hint(s: Spot | undefined) {
 function frame(ts: number) {
   const delta = last ? Math.max(0, Math.min((ts - last) / 1000, 0.08)) : 0;
   last = ts;
-  if (!dialog.open && !document.hidden) {
+  if (special.hidden && !dialog.open && !document.hidden) {
     t += delta;
     {
       accum += delta;
-      const previous = world.resets,
-        cp = world.checkpointX;
       while (accum >= 1 / 60) {
         world.step(1 / 60, {
           dir: Number(held.has("right")) - Number(held.has("left")),
@@ -835,38 +1029,41 @@ function frame(ts: number) {
       for (const item of world.takePickups()) {
         if (item.kind === "camera") {
           awardChallenge(0);
+          if (save.sound) audio.stamp();
           say("Đã nhặt máy ảnh · Bấm P hoặc chạm máy ảnh để chụp.", 4);
         } else {
-          if (!save.secrets.includes(item.id)) save.secrets.push(item.id);
-          say("Đã cất bưu thiếp · " + item.name);
+          if (!save.secrets.includes(item.id)) collect(item);
         }
-        if (save.sound) audio.stamp();
         saveNow();
         sync();
       }
       for (const event of world.takeEvents()) {
-        if (event === "lostBag") {
-          if (save.stamps.length && !save.finished) {
-            const index = Math.floor(Math.random() * save.stamps.length);
-            const [lost] = save.stamps.splice(index, 1);
-            say(
-              "Rơi dấu " +
-                catalogue.flat().find((s) => s.id === lost)?.name +
-                ". Quay lại để đóng lại.",
-              4,
-            );
-          } else {
-            world.delay(4);
-            say("Dây túi bị tuột · dừng 4 giây để buộc lại.");
-          }
+        if (event === "hurt") {
           saveNow();
           sync();
+          const msg =
+            world.lastHit === "dog"
+              ? "Chó vồ · choáng một chút"
+              : world.lastHit === "thief"
+                ? "Vèo! Ai vừa sượt qua túi mình?"
+                : "Va chạm · nghỉ một nhịp";
+          say(world.hearts ? msg : "Xe cứu thương đang đến…", 1.5);
         }
+        if (event === "rescue") {
+          const dest = Math.max(0, world.chapter - 1);
+          enter(dest, 116, 3);
+          say(
+            "Xe cứu thương đưa bạn về " +
+              chapters[dest].short +
+              " · đã hồi 3 tim.",
+            4,
+          );
+          break;
+        }
+        if (event === "thiefWarning")
+          say("Coi chừng! Kẻ giật túi đang lấy đà.", 1.5);
         if (event === "riverLights") awardChallenge(2);
-        if (event === "savedBag") {
-          if (world.chapter === 3) awardChallenge(3);
-          else say("Giữ được túi dấu!");
-        }
+        if (event === "dodgedThief" && world.chapter === 3) awardChallenge(3);
         if (event === "bark") say("Chó đang đuổi · nhảy lên bậc!");
         if (event === "ram") say("Đã vượt chướng ngại!");
         if (event === "fuel") {
@@ -878,20 +1075,14 @@ function frame(ts: number) {
         if (world.chapter < 4) crossStreet(1);
         else if (!held.has("last-edge")) {
           held.add("last-edge");
-          say("Đã tới cuối tuyến · mở sổ để trở về phố còn thiếu dấu.", 4);
+          if (canVisitLake()) visitLake();
+          else say("Mở bản đồ để trở về phố còn thiếu dấu.", 4);
         }
       } else {
         held.delete("last-edge");
         if (world.x <= 12 && held.has("left") && world.chapter > 0)
           crossStreet(-1);
       }
-      const struggle = by("struggle");
-      struggle.hidden = !world.struggle;
-      if (world.struggle)
-        struggle.textContent =
-          "Giữ túi · bấm luân phiên  ←  →   " +
-          Math.round(world.struggle.progress * 100) +
-          "%";
       const fuel = by("ride-status"),
         wait = world.fuelWait();
       fuel.hidden = !world.rideLeft && !wait;
@@ -900,12 +1091,14 @@ function frame(ts: number) {
         : "Đổ xăng · " + wait + " s";
       if (!fuel.hidden && fuel.textContent !== fuelText)
         fuel.textContent = fuelText;
-      if (cp !== world.checkpointX) {
-        save.x = world.checkpointX;
-        saveNow();
-      }
-      if (world.resets !== previous)
-        say("Về điểm nghỉ. Sổ dấu vẫn ở trong túi.");
+      updateQuest();
+      const rideLabel = world.rideLeft
+        ? "Đang lái"
+        : world.near()?.kind === "ride"
+          ? "Lên xe Cúp"
+          : "Xe Cúp";
+      if (by("ride-label").textContent !== rideLabel)
+        by("ride-label").textContent = rideLabel;
       const target = Math.max(
         0,
         Math.min(world.length - canvas.width, world.x - canvas.width * 0.37),
@@ -915,7 +1108,7 @@ function frame(ts: number) {
           ? target - cam
           : (target - cam) * (1 - Math.exp(-delta * 11));
       hint(world.near());
-      audio.tick(t, world.chapter, save.music, save.sound);
+      audio.tick(t, world.chapter, save.sound);
     }
     render();
   }
@@ -939,6 +1132,23 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("qa"))
       render,
     },
   });
-enter(save.chapter, save.x);
-render();
+function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
+  leaveSpecial();
+  save.hero = hero;
+  save.controls = controls;
+  if (save.hearts === 0) enter(Math.max(0, save.chapter - 1), 116, 3);
+  else enter(save.chapter, save.x, save.hearts);
+  if (save.atLake && canVisitLake()) visitLake();
+}
+fit();
+stage.inert = true;
+special.hidden = false;
+stopSpecial = openIntro(special, {
+  returning: save.started,
+  hero: save.hero,
+  controls: save.controls,
+  onStart: startStreet,
+  onResume: startStreet,
+});
+
 requestAnimationFrame(frame);

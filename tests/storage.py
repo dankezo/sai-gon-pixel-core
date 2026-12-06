@@ -2,7 +2,7 @@
 
 import json
 from playwright.sync_api import sync_playwright
-from browser import URL, OUT
+from browser import enter_street, URL, OUT
 from journey import close_modal
 from street_acceptance import pick_up_camera, visit, walk
 
@@ -31,9 +31,9 @@ if __name__ == "__main__":
         take(page)
         page.wait_for_function("window.__sg.save.photos.length>0")
         take(page)
-        page.wait_for_timeout(100)
-        assert page.evaluate("new Set(window.__sg.save.photos).size") == 2
+        page.wait_for_function("new Set(window.__sg.save.photos).size===2")
         page.reload()
+        enter_street(page)
         page.locator("#album").click()
         page.get_by_role("button",name="Ảnh chụp").click()
         page.wait_for_function("document.querySelector('.entry img')?.naturalWidth>0")

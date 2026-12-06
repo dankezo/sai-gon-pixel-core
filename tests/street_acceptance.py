@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 from playwright.sync_api import sync_playwright
 
-from browser import OUT
+from browser import enter_street, OUT
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4173/?qa"
 LABEL = sys.argv[2] if len(sys.argv) > 2 else "release"
@@ -33,6 +33,7 @@ def state(page):
 def visit(page, url):
     response = page.goto(url, wait_until="networkidle")
     assert response is None or response.ok, url
+    enter_street(page)
     page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
     page.wait_for_timeout(250)
 
@@ -99,6 +100,7 @@ def inspect_old_save(browser, url):
     }""", old)
     seed_on_next_load(page,old)
     page.reload(wait_until="networkidle")
+    enter_street(page)
     p = state(page)
     for field in ("chapter","unlocked","stamps","photos","foods","secrets","hero"):
         assert p["save"][field] == old[field], (field, p["save"])
@@ -118,6 +120,7 @@ def continue_save(page, url, **overrides):
     save.update(overrides)
     seed_on_next_load(page,save)
     page.reload(wait_until="networkidle")
+    enter_street(page)
     page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
     return state(page)
 
@@ -156,14 +159,14 @@ def crossing(browser, url):
     assert back["x"] > back["length"]-180, "Đi ngược mép phố phải trở về đầu nối"
     leave_at_edge(page,1)
     page.locator("#album").click()
-    page.get_by_role("button",name="Bản đồ",exact=False).click()
+    page.locator("dialog[open]").get_by_role("button",name="Bản đồ",exact=False).click()
     rows=page.locator(".row-btn")
-    assert rows.count()==5
+    assert rows.count()==6
     assert rows.nth(0).is_enabled() and rows.nth(1).is_enabled()
     assert rows.nth(2).is_disabled()
     assert "2/3" in rows.first.inner_text()
     seals=rows.locator("canvas.route-seal").evaluate_all("icons=>icons.map(c=>c.toDataURL())")
-    assert len(seals)==len(set(seals))==5
+    assert len(seals)==len(set(seals))==6
     page.screenshot(path=OUT/"QA-so-dau.png")
     rows.first.click()
     page.get_by_role("button",name="Đến chương này").click()
@@ -295,6 +298,7 @@ def refuel(browser,url):
     resumed.keyboard.press("e")
     assert state(resumed)["ride"]==0
     resumed.reload(wait_until="networkidle")
+    enter_street(resumed)
     resumed.clock.set_fixed_time(wall_time(ready-1))
     resumed.keyboard.press("e")
     assert state(resumed)["ride"]==0
@@ -335,72 +339,33 @@ def portable(browser):
 
 def thief(browser,url):
     page=browser.new_page(viewport={"width":1024,"height":640})
-    ledger={}
-    for outcome in ("trống túi","giữ túi","mất dấu"):
-        carried=[] if outcome=="trống túi" else ["dinh"]
-        continue_save(page,url,chapter=3,unlocked=3,x=1210,stamps=carried)
-        page.keyboard.down("ArrowRight")
-        try:
-            page.wait_for_function("window.__sg.world.struggle!==null", timeout=3500,polling="raf")
-        finally:
-            page.keyboard.up("ArrowRight")
-        if outcome=="giữ túi":
-            page.screenshot(path=OUT/"QA-ke-trom.png")
-            for _ in range(12):
-                direction=page.evaluate("window.__sg.world.struggle?.next ?? 0")
-                if not direction: break
-                key="ArrowLeft" if direction<0 else "ArrowRight"
-                page.keyboard.down(key)
-                page.wait_for_timeout(60)
-                page.keyboard.up(key)
-        page.wait_for_function("!window.__sg.world.struggle", timeout=7500)
-        page.wait_for_timeout(45)
-        result=state(page)
-        if outcome=="giữ túi":
-            assert result["save"]["stamps"]==["dinh"]
-        else:
-            assert result["save"]["stamps"]==[]
-        if outcome=="trống túi":
-            assert 2.6 < page.evaluate("window.__sg.world.delayLeft") <=5
-        ledger[outcome]=result["save"]["stamps"]
-    # Return to the original landmark and recover a stolen stamp via its own interaction.
-    page.locator("#album").click()
-    page.get_by_role("button",name="Bản đồ",exact=False).click()
-    page.locator(".row-btn").first.click()
-    page.get_by_role("button",name="Đến chương này").click()
-    walk(page,206)
-    page.keyboard.press("e")
-    page.wait_for_function("window.__sg.save.stamps.includes('dinh')")
+    continue_save(page,url,chapter=3,unlocked=3,x=1250,stamps=["dinh"])
+    initial=state(page)
+    page.wait_for_function("window.__sg.world.lastHit==='thief' && window.__sg.world.hearts===2",timeout=8000)
+    assert state(page)["x"]==initial["x"] and state(page)["save"]["stamps"]==["dinh"]
     page.close()
-    return ledger
+    return {"heartsAfterDash":2,"stampsPreserved":True}
 
 
 def ending(browser,url):
-    main=["dinh","ducba","buudien","nhahat","nguyenhue","benthanh","bitexco","bason","landmark81","binhtay","thienhau","nharong"]
+    from lakeside import play_lake
     page=browser.new_page()
-    continue_save(page,url,chapter=4,unlocked=4,x=2262,stamps=main[1:])
-    page.keyboard.down("ArrowRight"); page.wait_for_timeout(600); page.keyboard.up("ArrowRight")
-    incomplete=state(page)
-    assert incomplete["x"] >= incomplete["length"]-15
-    assert not incomplete["modal"] and not incomplete["save"]["finished"]
-    page.locator("#album").click()
-    page.get_by_role("button",name="Bản đồ",exact=False).click()
-    page.locator(".row-btn").first.click()
-    page.get_by_role("button",name="Đến chương này").click()
-    walk(page,206)
-    page.keyboard.press("e")
-    page.get_by_text("Người con Sài thành", exact=True).wait_for()
-    page.screenshot(path=OUT/"QA-du-dau.png")
-    dismiss(page)
-    page.keyboard.press("e")
-    page.wait_for_timeout(100)
-    assert not page.get_by_text("Người con Sài thành",exact=True).is_visible()
-    page.reload(wait_until="networkidle")
-    actual=state(page)["save"]
-    assert actual["finished"] and set(actual["stamps"])==set(main)
+    visit(page,url)
+    main=[]
+    for chapter in range(5):
+        page.evaluate("ch=>window.__sg.setChapter(ch)",chapter)
+        main+=page.evaluate("window.__sg.world.spots.filter(s=>s.kind==='stamp').map(s=>s.id)")
+    continue_save(page,url,chapter=4,unlocked=4,stamps=main[:-1])
+    page.locator("#map-open").click()
+    assert page.get_by_role("button",name="Bờ hồ lúc xế chiều").is_disabled()
+    continue_save(page,url,chapter=4,unlocked=4,stamps=main)
+    page.locator("#map-open").click()
+    page.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
+    play_lake(page,OUT)
+    assert state(page)["save"]["finished"]
+    assert "lakeside#buoi-chieu" in state(page)["save"]["photos"]
     page.close()
-    return {"lastStreetIncomplete":11,"restoredStamps":len(actual["stamps"]),
-            "bonusRequired":False,"replayedCertificate":False}
+    return {"stamps":12,"groupPhoto":True,"credits":True}
 
 
 def street_tasks(browser,url):

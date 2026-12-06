@@ -1,5 +1,6 @@
 import manifest from "./facades.json";
 import { loadPainting } from "./assets";
+import { lightPass } from "./light-pass";
 type Context = CanvasRenderingContext2D;
 type Plan = {
   width: number;
@@ -10,6 +11,7 @@ type Plan = {
 const plans: Record<string, Plan> = manifest;
 type Structure = {
   base: HTMLCanvasElement;
+  material: HTMLImageElement;
   sunlight: HTMLCanvasElement;
   glass: HTMLCanvasElement;
   flag?: HTMLCanvasElement;
@@ -34,6 +36,7 @@ export function loadFacade(id: string) {
       const { width, height, parts } = plans[id];
       const building: Structure = {
         base: surface(width, height),
+        material,
         sunlight: surface(width, height),
         glass: surface(width, height),
       };
@@ -96,11 +99,28 @@ export function drawFacade(
   ch: number,
   t: number,
   light: number,
+  actorX = x + w * 0.5,
+  streetX = x,
 ) {
   const b = buildings.get(id);
   if (!b) return;
   g.save();
-  g.drawImage(b.base, x, y, w, h);
+  const gpu = lightPass(
+    g,
+    b.base,
+    b.material,
+    x,
+    y,
+    w,
+    h,
+    streetX,
+    actorX,
+    y + h,
+    ch,
+    t,
+    light,
+  );
+  if (!gpu) g.drawImage(b.base, x, y, w, h);
   if (b.flag) {
     const [, , , , , dx, dy] = plans[id].parts[0].map(Number);
     const scale = w / b.base.width;
@@ -121,11 +141,61 @@ export function drawFacade(
         );
     }
   }
-  g.globalAlpha = 0.19 + 0.65 * light;
-  g.drawImage(b.sunlight, x, y, w, h);
-  g.globalAlpha =
-    (ch === 2 ? 0.36 : ch === 1 ? 0.24 : 0.075) *
-    (0.73 + 0.27 * Math.sin(t * 0.87 + x * 0.004));
-  g.drawImage(b.glass, x, y, w, h);
+  if (!gpu) {
+    g.globalAlpha = 0.19 + 0.65 * light;
+    g.drawImage(b.sunlight, x, y, w, h);
+    g.globalAlpha =
+      (ch === 2 ? 0.36 : ch === 1 ? 0.24 : 0.075) *
+      (0.73 + 0.27 * Math.sin(t * 0.87 + x * 0.004));
+    g.drawImage(b.glass, x, y, w, h);
+  }
+  g.globalAlpha = 1;
+  if (id === "dinh") {
+    const fx = x + w * 0.5,
+      fy = y + h * 0.985;
+    for (let n = 0; n < 13; n++) {
+      const u = (t * 0.89 + n / 7) % 1;
+      const dx = (n % 2 ? 1 : -1) * u * w * 0.023;
+      const dy = 4 * u * (1 - u) * h * (n % 3 ? 0.082 : 0.118);
+      g.fillStyle = n % 3 ? "#e4efcf" : "#9bd9c6";
+      g.fillRect(Math.round(fx + dx), Math.round(fy - dy), 1, 2);
+    }
+  } else if (id === "thienhau") {
+    for (let i = 0; i < 11; i++) {
+      const u = (t * 0.18 + i / 11) % 1;
+      g.fillStyle = `rgba(231,209,187,${(1 - u) * 0.5})`;
+      g.fillRect(
+        Math.round(x + w * 0.5 + Math.sin(u * 8 + t) * 2 * u),
+        Math.round(y + h * (0.88 - 0.28 * u)),
+        1 + Math.round(u),
+        2,
+      );
+    }
+  } else if (id === "benthanh" || id === "binhtay") {
+    const cx = x + w * (id === "benthanh" ? 0.5 : 0.501),
+      cy = y + h * (id === "benthanh" ? 0.365 : 0.345);
+    const radius = h * (id === "benthanh" ? 0.047 : 0.043),
+      angle = t * 0.012 - 0.88;
+    g.strokeStyle = "#58423c";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(Math.round(cx), Math.round(cy));
+    g.lineTo(
+      Math.round(cx + Math.sin(angle) * radius),
+      Math.round(cy - Math.cos(angle) * radius),
+    );
+    g.stroke();
+  } else if (id === "bitexco" || id === "landmark81" || id === "bason") {
+    const pulse = Math.pow(Math.max(0, Math.sin(t * 2.2)), 8);
+    g.fillStyle = `rgba(255,109,89,${0.19 + pulse * 0.81})`;
+    g.fillRect(
+      Math.round(
+        x + w * (id === "landmark81" ? 0.51 : id === "bason" ? 0.706 : 0.28),
+      ),
+      Math.round(y + 1),
+      2,
+      1,
+    );
+  }
   g.restore();
 }
