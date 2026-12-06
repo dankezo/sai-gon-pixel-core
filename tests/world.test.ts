@@ -138,18 +138,18 @@ test("Nhặt máy ảnh trên bậc, chụp lại ở cùng bậc không cấp m
   assert.equal(w.takeCamera(), false);
 });
 test("Chó cắn dưới đất, bậc cao an toàn, xe Cúp đẩy chó ra khỏi lối", () => {
-  const ground = new World(3, "Dũng", 988);
+  const ground = new World(3, "Dũng", 1114);
   ground.step(dt, idle);
   assert.equal(ground.resets, 1);
   assert.ok(ground.takeEvents().includes("rescue"));
-  const high = new World(3, "Dũng", 988);
-  high.y = -41;
+  const high = new World(3, "Dũng", 1049);
+  high.y = -26;
   for (let i = 0; i < 360; i++) high.step(dt, idle);
   assert.equal(high.resets, 0);
-  assert.equal(high.y, -41);
+  assert.equal(high.y, -26);
   const ride = new World(3, "Dũng", 568);
   ride.ride();
-  ride.x = 988;
+  ride.x = 1114;
   ride.step(dt, idle);
   assert.equal(ride.resets, 0);
   assert.ok(ride.takeEvents().includes("ram"));

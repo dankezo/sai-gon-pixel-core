@@ -1,4 +1,4 @@
-import { drawScene, lightAt, loadPainting } from "./art";
+import { drawScene, loadScene, lightAt, loadPainting } from "./art";
 import type { Hero, Spot } from "./world";
 
 type Eye = [number, number, number, number, number];
@@ -50,7 +50,7 @@ export async function viewfinder(
   motion: boolean,
 ) {
   const [, face] = await Promise.all([
-    loadPainting(site.id),
+    loadScene(site.id),
     loadPainting(portraitId(hero)),
   ]);
   const portraits = [0, 0.5, 1].map((closed) => {
@@ -103,12 +103,11 @@ export async function viewfinder(
       g,
       w + border * 2,
       h + border * 2,
-      site.x - w * 0.38 - pan * 100,
+      site.x - (w + border * 2) * (side < 0 ? .63 : .37) - pan * 100,
       h * 0.9,
       chapter,
       t,
       stops,
-      site.x,
     );
     g.restore();
     const height = Math.round(

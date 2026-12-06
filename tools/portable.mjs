@@ -15,11 +15,23 @@ html = html.replace(
 html = html.replace(
   /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/,
   (_, path) =>
-    "<style>" + readFileSync(join("dist", path), "utf8") + "</style>",
+    "<style>" +
+    readFileSync(join("dist", path), "utf8").replace(
+      /url\(([^)]*\.woff2)\)/g,
+      (_, url) =>
+        "url(data:font/woff2;base64," +
+        readFileSync(join("dist/assets", url)).toString("base64") +
+        ")",
+    ) +
+    "</style>",
 );
 const art = Object.fromEntries(
   readdirSync("dist/art")
-    .filter((f) => f.endsWith(".webp"))
+    .filter((f) =>
+      /^(actors-|traffic-|portrait-|tree|tamarind|house-|cloud-|facade-|skyline-|garden-).*\.webp$/.test(
+        f,
+      ),
+    )
     .map((f) => [
       f.slice(0, -5),
       "data:image/webp;base64," +

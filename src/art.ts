@@ -1,193 +1,177 @@
-import blueprints from "./scene-planes.json";
-import { castTreeShadows, streetCanopy } from "./canopy";
-export { shadeEntities, lightAt } from "./canopy";
-type Spot = { x: number; id: string };
+import { streetLight, castTreeShadows, streetCanopy, lightAt } from "./canopy";
+import { loadPainting, lookup } from "./assets";
+import { loadFacade, dimensions, drawFacade } from "./facades";
+import { street } from "./street";
+export { loadPainting, lightAt };
+export { shadeEntities } from "./canopy";
 type Context = CanvasRenderingContext2D;
-type Plan = { width: number; height: number; planes: Record<string, number[]> };
-const planes: Record<string, Plan> = blueprints;
-const loaded = new Map<string, Promise<HTMLImageElement>>();
-const images = new Map<string, HTMLImageElement>();
-const embedded = (window as Window & { saigonArt?: Record<string, string> })
-  .saigonArt;
-export function loadPainting(id: string) {
-  let pending = loaded.get(id);
-  if (!pending) {
-    const picture = new Image();
-    pending = new Promise<HTMLImageElement>((resolve, reject) => {
-      picture.onload = () => {
-        images.set(id, picture);
-        resolve(picture);
-      };
-      picture.onerror = () => {
-        loaded.delete(id);
-        reject(new Error("Không tải được tranh " + id));
-      };
-      picture.src =
-        embedded?.[id] ?? new URL("art/" + id + ".webp", document.baseURI).href;
-    });
-    loaded.set(id, pending);
-  }
-  return pending;
+type Spot = { id: string; x: number };
+const palettes = [
+  ["#3d9cd8", "#9bdde5", "#ffe3ae", "#85adbb", "#5c8d99", "#365e56"],
+  ["#645894", "#e69190", "#ffcc88", "#ac7183", "#795872", "#413c56"],
+  ["#13204a", "#354780", "#bc748b", "#484071", "#262e58", "#151e3a"],
+  ["#50a1b3", "#b6dacd", "#ffd695", "#92999c", "#708480", "#465849"],
+  ["#7267a9", "#ec9089", "#ffcf8a", "#ad7785", "#6a587b", "#463c60"],
+];
+const layers = [
+  "cloud-0",
+  "cloud-1",
+  "cloud-2",
+  "cloud-3",
+  ...Array.from({ length: 6 }, (_, i) => "house-" + i),
+];
+export function loadScene(id: string) {
+  const background = ["bitexco", "bason", "landmark81"].includes(id)
+    ? ["skyline-night"]
+    : ["garden-0", "garden-1", "garden-2"];
+  return Promise.all([
+    loadFacade(id),
+    ...layers.map(loadPainting),
+    ...background.map(loadPainting),
+  ]);
 }
-const paths = new WeakMap<Spot[], Spot[]>();
-function anchors(ch: number, spots: Spot[]) {
-  const cached = paths.get(spots);
-  if (cached) return cached;
-  if (spots.length === 1) return spots;
-  const result = spots.slice();
-  if (ch === 0) result.push({ x: 625, id: "hem" }, { x: 1535, id: "hem" });
-  if (ch === 3) result.push({ x: 980, id: "hemcho" });
-  result.sort((a, b) => a.x - b.x);
-  paths.set(spots, result);
-  return result;
-}
-const previousImages = new WeakMap<Context, HTMLImageElement>();
-const retries = new Map<string, number>();
-function requestPainting(id: string) {
-  if (images.has(id)) return;
-  if ((retries.get(id) ?? 0) > performance.now()) return;
-  void loadPainting(id).catch(() => retries.set(id, performance.now() + 3500));
-}
-function lookup(id: string) {
-  const picture = images.get(id);
-  if (!picture) requestPainting(id);
-  return picture;
-}
-function requestScene(id: string) {
-  const plan = planes[id];
-  if (!plan) {
-    requestPainting(id);
-    return;
-  }
-  requestPainting(id + "-far");
-  for (const name of Object.keys(plan.planes)) requestPainting(id + "-" + name);
-}
-function layer(
+function sky(
   c: Context,
-  id: string,
-  key: string,
-  x: number,
-  y: number,
-  scale: number,
-  dx = 0,
-  dy = 0,
-) {
-  const bounds = planes[id]?.planes[key];
-  if (!bounds) return;
-  const im = images.get(id + "-" + key);
-  if (!im) return;
-  c.drawImage(
-    im,
-    Math.round(x + bounds[0] * scale + dx),
-    Math.round(y + bounds[1] * scale + dy),
-    Math.ceil(bounds[2] * scale),
-    Math.ceil(bounds[3] * scale),
-  );
-}
-function drawPlate(
-  c: Context,
-  p: HTMLImageElement,
   w: number,
-  h: number,
+  base: number,
   cam: number,
-  ground: number,
-  anchor: number,
-  id: string,
-  time: number,
+  ch: number,
+  t: number,
 ) {
-  // The scenery drifts behind the pavement. Overscan preserves the full viewport while panning.
-  const scale = Math.max((w * 1.13) / p.width, (h * 1.04) / p.height);
-  const width = Math.ceil(p.width * scale),
-    height = Math.ceil(p.height * scale);
-  const pan = Math.max(
-    -(width - w) / 2,
-    Math.min((width - w) / 2, (anchor - cam - w * 0.37) * 0.28),
-  );
-  const x = Math.round((w - width) / 2 + pan);
-  const baseline = h * (h > w ? 0.85 : 0.9);
-  const y = Math.round(
-    Math.max(
-      h - height,
-      Math.min(0, (h - height) * 0.62 + (ground - baseline) * 0.32),
-    ),
-  );
-  const plan = planes[id];
-  const ready =
-    plan && Object.keys(plan.planes).every((key) => images.has(id + "-" + key));
-  const far = ready ? images.get(id + "-far") : undefined;
-  c.drawImage(far ?? p, x, y, width, height);
-  const drift =
-    Math.max(-8, Math.min(8, (anchor - cam - w * 0.37) * 0.07)) * scale;
-  if (far) {
-    layer(c, id, "palace", x, y, scale, drift * 0.4);
-    const flag = plan.planes.flag;
-    if (flag) {
-      const cloth = images.get(id + "-flag")!;
-      for (let u = 0; u < flag[2]; u += 2) {
-        const sw = Math.min(2, flag[2] - u);
-        const dy = time
-          ? ((Math.sin(time * 5.6 - u * 0.16) * u) / flag[2]) * 1.9
-          : 0;
-        const a = Math.round(x + (flag[0] + u) * scale + drift * 0.4);
-        const b = Math.round(x + (flag[0] + u + sw) * scale + drift * 0.4);
-        if (b > a)
-          c.drawImage(
-            cloth,
-            u,
-            0,
-            sw,
-            cloth.height,
-            a,
-            Math.round(y + flag[1] * scale + dy),
-            b - a,
-            Math.ceil(flag[3] * scale),
-          );
-      }
-    }
-    layer(c, id, "walk", x, y, scale, drift * 0.9);
-    const wind = time ? Math.sin(time * 0.82 + anchor * 0.018) * 0.8 : 0;
-    layer(c, id, "left", x, y, scale, drift + wind);
-    layer(c, id, "right", x, y, scale, drift - wind * 0.68);
+  const colors = palettes[ch];
+  const grad = c.createLinearGradient(0, 0, 0, base);
+  grad.addColorStop(0, colors[0]);
+  grad.addColorStop(0.55, colors[1]);
+  grad.addColorStop(1, colors[2]);
+  c.fillStyle = grad;
+  c.fillRect(0, 0, w, base + 1);
+  const sun = Math.round(w * 0.74 - cam * 0.043),
+    sy = Math.round(base * 0.31);
+  const halo = c.createRadialGradient(sun, sy, 9, sun, sy, 82);
+  halo.addColorStop(0, ch === 2 ? "#bdd6ff59" : "#fff4bfaa");
+  halo.addColorStop(1, "#fff7be00");
+  c.fillStyle = halo;
+  c.fillRect(sun - 83, sy - 83, 166, 166);
+  c.fillStyle = ch === 2 ? "#fff4ce" : "#fffbd8";
+  for (let y = -11; y <= 11; y++) {
+    const r = Math.round(Math.sqrt(128 - y * y));
+    c.fillRect(sun - r, sy + y, r * 2, 1);
   }
-  if (!time) return;
-  if (["bitexco", "bason", "landmark81", "caumong", "nharong"].includes(id)) {
-    // Refract only narrow water strips between the far bank and the quay.
-    const upper = id === "caumong" ? 0.68 : 0.76,
-      lower = id === "caumong" ? 0.81 : 0.835;
-    const start = Math.ceil(p.height * upper),
-      end = Math.floor(p.height * lower);
-    for (let sy = start; sy < end; sy += 3) {
-      const ripple = Math.sin(time * 1.8 + sy * 0.64) * 1.3;
-      const sx = Math.floor(p.width * 0.22),
-        sw = Math.ceil(p.width * 0.56);
+  for (let layer = 0; layer < 2; layer++) {
+    const offset =
+      Math.round(cam * (0.08 + 0.1 * layer) - t * (1.6 + layer * 1.7)) +
+      layer * 113;
+    const step = layer ? 227 : 158;
+    c.globalAlpha =
+      ch === 2 ? 0.12 : ch === 1 || ch === 4 ? 0.54 : layer ? 0.91 : 0.6;
+    for (
+      let i = Math.floor(offset / step) - 1;
+      i < (offset + w) / step + 1;
+      i++
+    ) {
+      const index = (((i + layer * 2) % 4) + 4) % 4,
+        cloud = lookup("cloud-" + index);
+      if (!cloud) continue;
+      const width = step + index * 14,
+        height = Math.round((width * cloud.height) / cloud.width);
       c.drawImage(
-        p,
-        sx,
-        sy,
-        sw,
-        2,
-        Math.round(x + sx * scale + ripple),
-        Math.round(y + sy * scale),
-        Math.ceil(sw * scale),
-        Math.max(1, Math.round(2 * scale)),
+        cloud,
+        i * step - offset,
+        Math.round(base * (layer ? 0.62 : 0.39)) - height + index * 12,
+        width,
+        height,
       );
     }
   }
-  if (id === "dinh") {
-    // Water arcs and droplets, anchored to the fountain inside the painting.
-    const fx = x + width * 0.506,
-      fy = y + height * 0.732;
-    c.save();
-    c.globalAlpha = 0.68;
-    c.fillStyle = "#e6fbec";
-    for (let i = 0; i < 16; i++) {
-      const u = (time * 1.15 + i / 8) % 1,
-        side = i % 2 ? 1 : -1;
-      const dx = width * 0.022 * u * side,
-        dy = -height * 0.06 * 4 * u * (1 - u);
-      c.fillRect(Math.round(fx + dx), Math.round(fy + dy), 1, 2);
+  c.globalAlpha = 1;
+  if (ch === 2) {
+    const strip = lookup("skyline-night");
+    if (strip) {
+      for (let layer = 0; layer < 2; layer++) {
+        const width = layer ? 518 : 710,
+          height = Math.round((width * strip.height) / strip.width);
+        c.globalAlpha = layer ? 0.86 : 0.48;
+        for (
+          let x =
+            -Math.round(cam * (layer ? 0.45 : 0.29) + layer * 210) % width;
+          x < w;
+          x += width
+        )
+          c.drawImage(strip, x, base - height, width, height);
+      }
+      c.globalAlpha = 1;
+      return;
     }
-    c.restore();
+  }
+  for (let layer = 0; layer < 2; layer++) {
+    const offset = Math.round(cam * (0.29 + 0.16 * layer)),
+      step = layer ? 23 : 16;
+    for (
+      let i = Math.floor(offset / step) - 1;
+      i < (offset + w) / step + 1;
+      i++
+    ) {
+      const x = i * step - offset,
+        seed = Math.abs(Math.round(Math.sin(i * 73 + layer * 12) * 773));
+      const height = (layer ? 23 : 44) + (seed % (ch === 2 ? 78 : 48));
+      const y = base - height;
+      c.fillStyle = colors[layer + 3];
+      c.fillRect(x, y, step + 1, height);
+      c.fillRect(x + 3, y - 4, step - 9, 5);
+      if (seed % 3 === 0) c.fillRect(x + 5, y - 12, 1, 9);
+      c.fillStyle = ch === 2 ? "#f3ae74" : "#ffe5c5";
+      c.globalAlpha = ch === 2 ? 0.67 : 0.31;
+      c.fillRect(x, y, 3, height);
+      for (let row = 0; row < height - 6; row += 5) {
+        if ((row + seed) % 4 === 0) continue;
+        c.fillRect(x + 5, y + row + 3, seed % 2 ? step - 7 : 4, 1);
+        if (seed % 2 === 0) c.fillRect(x + 11, y + row + 3, 3, 1);
+      }
+      c.globalAlpha = 1;
+    }
+  }
+}
+function river(
+  c: Context,
+  w: number,
+  y: number,
+  cam: number,
+  t: number,
+  ch: number,
+) {
+  const grad = c.createLinearGradient(0, y, 0, y + 37);
+  grad.addColorStop(0, ch === 2 ? "#544576" : "#d68b89");
+  grad.addColorStop(1, ch === 2 ? "#182e55" : "#585b81");
+  c.fillStyle = grad;
+  c.fillRect(0, y, w, 37);
+  // Reflect the actual waterfront in short strips displaced by ripples.
+  const { e, f } = c.getTransform();
+  c.globalAlpha = 0.61;
+  for (let row = 0; row < 35; row++) {
+    const shift = Math.round(Math.sin(t * 1.9 + row * 2.34) * (1 + row * 0.1));
+    c.drawImage(
+      c.canvas,
+      0,
+      Math.round(y + f) - 2 - row * 2,
+      c.canvas.width,
+      1,
+      shift - e,
+      y + row,
+      c.canvas.width,
+      1,
+    );
+  }
+  c.globalAlpha = 1;
+  for (let i = 0; i < w / 3; i++) {
+    const x =
+      Math.round(
+        (((i * 73 + Math.sin(i + t * 1.6) * 3 - cam * 0.52) % (w + 24)) +
+          w +
+          24) %
+          (w + 24),
+      ) - 12;
+    c.fillStyle = i % 3 ? "#ffc87977" : "#acf0ff66";
+    c.fillRect(x, y + ((i * 13) % 35), 2 + (i % 9), 1);
   }
 }
 export function drawScene(
@@ -197,57 +181,137 @@ export function drawScene(
   cam: number,
   ground: number,
   ch: number,
-  time: number,
+  t: number,
   spots: Spot[],
-  focus = cam + w * 0.5,
 ) {
-  const stops = anchors(ch, spots);
-  let index = 0;
-  while (
-    index < stops.length - 1 &&
-    focus > (stops[index].x + stops[index + 1].x) / 2
-  )
-    index++;
-  const current = stops[index];
-  if (!current) return;
-  requestPainting(current.id);
-  requestScene(current.id);
-  const base = images.get(current.id);
-  if (base) previousImages.set(c, base);
-  const lastImage = previousImages.get(c);
-  if (base || lastImage)
-    drawPlate(
-      c,
-      (base ?? lastImage)!,
-      w,
-      h,
-      cam,
-      ground,
-      current.x,
-      current.id,
-      time,
-    );
-  else {
-    c.fillStyle = "#247e81";
-    c.fillRect(0, 0, w, h);
+  cam = Math.round(cam);
+  ground = Math.round(ground);
+  const quay = ch === 2 || ch === 4,
+    base = ground - 32,
+    bank = base - (quay ? 35 : 0);
+  const available = Math.min(
+    bank - 10,
+    spots.length === 1 ? bank * 0.9 : Math.min(222, w * 1.25),
+  );
+  const sites = spots.map((s) => {
+    const size = dimensions(s.id, available);
+    const center = Math.round(s.x * 0.86) - Math.round(cam * 0.86 - w * 0.07);
+    return {
+      ...size,
+      id: s.id,
+      center,
+      left: center - Math.floor(size.width / 2),
+    };
+  });
+  c.save();
+  sky(c, w, bank, cam, ch, t);
+  if (!quay) {
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, w, base);
+    c.clip();
+    for (
+      let i = Math.floor((cam * 0.62) / 34) - 2;
+      i < (w + cam * 0.62) / 34 + 1;
+      i++
+    ) {
+      const img = lookup("tree" + ch + "-top");
+      if (img)
+        c.drawImage(
+          img,
+          i * 34 - Math.round(cam * 0.62),
+          base - 53 + (Math.abs(i * 17) % 22),
+          56,
+          65,
+        );
+    }
+    c.restore();
   }
-  for (const next of [stops[index - 1], stops[index + 1]]) {
-    if (!next) continue;
-    const boundary = (current.x + next.x) / 2;
-    if (Math.abs(focus - boundary) < 230) {
-      requestPainting(next.id);
-      requestScene(next.id);
+  const offset = Math.round(cam * 0.86 - w * 0.07);
+  for (let i = Math.floor(offset / 88) - 1; i < (offset + w) / 88; i++) {
+    const x = i * 88 - offset;
+    if (sites.some((s) => x < s.left + s.width + 8 && x + 88 > s.left - 8))
+      continue;
+    if (quay && ch === 2) continue;
+    const house = lookup("house-" + (Math.abs(i * 5 + ch) % 6));
+    if (!house) continue;
+    const height = Math.round(
+      (111 + (Math.abs(i * 37) % 38)) * Math.min(1, available / 175),
+    );
+    c.drawImage(house, x, bank - height, 98, height);
+  }
+  for (const s of sites) {
+    if (s.left > w || s.left + s.width < 0) continue;
+    const exposure =
+      lightAt(s.center + cam, ch, t) *
+      (0.68 + 0.28 * Math.sin(t * 0.45 + s.center * 0.011 + cam * 0.00946));
+    drawFacade(
+      c,
+      s.id,
+      s.left,
+      bank - s.height,
+      s.width,
+      s.height,
+      ch,
+      t,
+      exposure,
+    );
+  }
+  if (quay) river(c, w, bank, cam, t, ch);
+  const haze = c.createLinearGradient(0, base - 110, 0, base);
+  haze.addColorStop(0, ch === 2 ? "#131c4000" : "#fff0bd00");
+  haze.addColorStop(
+    1,
+    ["#ffdda64f", "#d8888859", "#37558748", "#ffc68c42", "#a16b905a"][ch],
+  );
+  c.fillStyle = haze;
+  c.fillRect(0, 0, w, base);
+  c.fillStyle = palettes[ch][5];
+  c.fillRect(0, base - 3, w, 4);
+  if (quay) {
+    c.fillRect(0, base - 16, w, 2);
+    for (let x = -(cam % 22); x < w; x += 22) c.fillRect(x, base - 16, 2, 16);
+  }
+  if (!quay) {
+    for (let i = Math.floor((cam - 125) / 151); i * 151 < cam + w; i++) {
+      const x = i * 151 + 32 - cam;
+      const bed = lookup("garden-" + (Math.abs(i + ch) % 3));
+      if (bed) c.drawImage(bed, x, base - 11, 105, 13);
     }
-    const amount = Math.max(0, 1 - Math.abs(focus - boundary) / 48) * 0.5;
-    const other = images.get(next.id);
-    if (amount && other && base) {
-      c.save();
-      c.globalAlpha = amount;
-      drawPlate(c, other, w, h, cam, ground, next.x, next.id, time);
-      c.restore();
-    }
+  }
+  street(c, w, h, cam, ground, ch, t);
+  for (const s of sites) {
+    const reach =
+      7 + Math.round(Math.sin(t * 0.37 + s.center * 0.008 + cam * 0.00688) * 2);
+    c.fillStyle = "#3d2b5329";
+    for (let k = 0; k < reach; k++)
+      c.fillRect(s.left + k * 2, base + k, s.width, 1);
   }
   castTreeShadows(c, lookup, w, cam, ground, ch);
+  streetLight(c, w, h, cam, ground, ch, t);
+  c.restore();
+}
+export function drawAir(
+  c: Context,
+  w: number,
+  h: number,
+  _ground: number,
+  cam: number,
+  ch: number,
+  t: number,
+) {
+  c.fillStyle = palettes[ch][5];
+  for (let i = 0; i < 5; i++) {
+    const x =
+      Math.floor(
+        (((t * 17 + i * 13 - cam * 0.32) % (w + 135)) + w + 135) % (w + 135),
+      ) - 65;
+    const y = Math.round(h * 0.17 + Math.sin(i * 7 + t * 0.6) * 7 + i * 2),
+      flap = Math.round(Math.sin(t * 8 + i) * 1.25);
+    c.fillRect(x, y, 3, 1);
+    c.fillRect(x - 2, y + flap, 2, 1);
+    c.fillRect(x + 3, y + flap, 2, 1);
+  }
 }
 export function drawForeground(
   c: Context,
@@ -260,39 +324,4 @@ export function drawForeground(
   playerX: number,
 ) {
   streetCanopy(c, lookup, w, cam, ground, ch, time, playerX);
-}
-export function drawAir(
-  c: Context,
-  w: number,
-  h: number,
-  ground: number,
-  cam: number,
-  ch: number,
-  t: number,
-) {
-  c.save();
-  const night = ch === 2,
-    wind = night ? 3 : 6;
-  for (let i = 0; i < 26; i++) {
-    const span = w + 50;
-    const x =
-      ((((i * 173 + t * (wind + (i % 3)) - cam * (0.4 + (i % 4) * 0.24)) %
-        span) +
-        span) %
-        span) -
-      15;
-    const y =
-      (i * 61 + t * (1 + (i % 2)) + Math.sin(t * 0.9 + i) * 4) % (ground - 8);
-    c.globalAlpha = 0.28 + 0.23 * (1 + Math.sin(t + i));
-    c.fillStyle = night ? "#ffe1a1" : i % 4 ? "#fff3bd" : "#e8a66c";
-    c.fillRect(Math.round(x), Math.round(y), i % 4 === 0 ? 2 : 1, 1);
-  }
-  for (let i = 0; i < 8; i++) {
-    const x = ((((i * 149 - cam * 0.75) % (w + 13)) + (w + 13)) % (w + 13)) - 7,
-      y = ground + (h - ground) * (0.25 + (i % 3) * 0.22);
-    c.globalAlpha = Math.max(0, Math.sin(t * 1.3 + i * 3)) * 0.36;
-    c.fillStyle = night ? "#ffd89a" : "#fff4d2";
-    c.fillRect(Math.round(x), Math.round(y), 4 + (i % 4), 1);
-  }
-  c.restore();
 }

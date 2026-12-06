@@ -441,7 +441,14 @@ function vehicle(
     }
     frames.set(key, c);
   }
-  g.drawImage(c, Math.round(x) - 42, Math.round(y) - 64);
+  const px = Math.round(x),
+    py = Math.round(y);
+  g.save();
+  g.fillStyle = "#201d3388";
+  g.fillRect(px - 19, py - 1, 38, 2);
+  g.fillRect(px - 15, py - 2, 30, 4);
+  g.drawImage(c, px - 32, py - 49, 69, 54);
+  g.restore();
 }
 export function drawStreetLife(
   g: G,
@@ -453,22 +460,20 @@ export function drawStreetLife(
 ) {
   const night = ch === 1 || ch === 2 || ch === 4;
   // Traffic in this lower lane is scenic; its wheels stay below the walkable curb.
-  const cycleX =
-    ((((time * 12 + 47 + Math.round(ch * 113) - cam * 0.93) % (w + 460)) +
-      (w + 460)) %
-      (w + 460)) -
-    3;
-  if (cycleX < w + 38 && !night) {
-    box(g, cycleX - 32, ground + 25, 57, 2, "#28323b");
-    vehicle(g, cycleX, ground + 23, time, "flowers", false);
-  }
-  const riderX =
-    ((((time * 62 + Math.round(w * 0.81) + ch * 83 - cam * 0.94) % (w + 400)) +
-      (w + 400)) %
-      (w + 400)) -
-    20;
-  if (riderX < w + 30) {
-    box(g, riderX - 25, ground + 24, 50, 2, "#27313d");
-    vehicle(g, riderX, ground + 22, time, "scooter", night);
+  // Keep pairs in a common traffic stream, including on the return trip.
+  const speed = night ? 53 : 29;
+  const distance = Math.round(time * speed) - cam + ch * 113;
+  const period = night ? 650 : 835;
+  for (
+    let n = Math.floor((-distance - 450) / period);
+    n * period + distance < w + 50;
+    n++
+  ) {
+    const x = n * period + distance;
+    if (!night && x > -45 && x < w + 45)
+      vehicle(g, x, ground + 51, time, "flowers", false);
+    const rider = x + 365;
+    if (rider > -45 && rider < w + 45)
+      vehicle(g, rider, ground + 42, time, "scooter", night);
   }
 }

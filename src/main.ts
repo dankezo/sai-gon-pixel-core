@@ -1,8 +1,10 @@
 import "./style.css";
+import "./pixel.css";
 import { drawStreetLife, installTraffic } from "./streetlife";
 import { cardPicture, sourceLink, sources, history } from "./postcards";
 import {
   drawScene,
+  loadScene,
   drawAir,
   drawForeground,
   shadeEntities,
@@ -16,9 +18,9 @@ import {
   type Spot,
 } from "./world";
 import { portraitId, viewfinder } from "./selfie";
-import { drawSeal, sealIcon } from "./seals";
+import { sealIcon } from "./seals";
 import { chapters } from "./chapters";
-import { decorate } from "./graphics";
+import { decorate, icon } from "./graphics";
 import { load, persist, getPhoto, storePhoto } from "./save";
 import { CityAudio } from "./audio";
 const by = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -55,7 +57,6 @@ const totalStamps = () =>
   mainIds.filter((id) => save.stamps.includes(id)).length;
 let world = new World(save.chapter, save.hero, save.x),
   cam = 0,
-  camLift = 0,
   t = 0,
   accum = 0,
   last = 0,
@@ -91,9 +92,25 @@ function awardChallenge(chapter: number) {
   saveNow();
   say("Đã hoàn thành · " + name, 4);
 }
+const actionIcons: Record<string, string> = {
+  "Tiếp tục": "play",
+  "Đi tiếp": "play",
+  "Mở album": "bag",
+  "Xem album": "bag",
+  "Bản đồ": "map",
+  "Cài đặt": "gear",
+  "Bản đồ · về phố đã ghé": "map",
+  "Dấu phố": "stamp",
+  "Món ăn": "food",
+  "Bưu thiếp": "mail",
+  "Ảnh chụp": "camera",
+  "Chụp ảnh": "camera",
+  "×": "close",
+};
 function button(label: string, cb: () => void, style = "secondary") {
   const b = document.createElement("button");
-  b.textContent = label;
+  if (label !== "×") b.textContent = label;
+  if (actionIcons[label]) b.prepend(icon(actionIcons[label]));
   b.className = style;
   b.onclick = cb;
   return b;
@@ -108,6 +125,9 @@ function modal(kicker: string, title: string, body = "") {
   objectUrls.forEach(URL.revokeObjectURL);
   objectUrls = [];
   panel.replaceChildren();
+  dialog.scrollTop = 0;
+  dialog.setAttribute("aria-label", title);
+  panel.dataset.page = title;
   dialog.classList.remove("viewfinder");
   panel.classList.toggle("stamped", kicker === "ĐÃ ĐÓNG DẤU");
   const top = document.createElement("div");
@@ -115,6 +135,7 @@ function modal(kicker: string, title: string, body = "") {
   top.textContent = kicker;
   const h = document.createElement("h2");
   h.textContent = title;
+  if (actionIcons[title]) h.prepend(icon(actionIcons[title]));
   panel.append(top, h, button("×", close, "close"));
   panel.querySelector(".close")!.setAttribute("aria-label", "Đóng");
   if (body) {
@@ -186,7 +207,11 @@ function enter(n: number, x = 116) {
   save.x = world.checkpointX;
   save.started = true;
   cam = Math.max(0, world.x - canvas.width * 0.34);
-  camLift = 0;
+  world.stamped = save.stamps;
+  for (const site of landmarks(n))
+    void loadScene(site.id).catch(() =>
+      say("Không tải được cảnh phố. Kiểm tra kết nối."),
+    );
 
   clearInput();
   close();
@@ -286,6 +311,7 @@ function routeInfo(n: number) {
       ),
     );
   else actions(button("Đóng", close));
+  panel.querySelector(".actions")!.append(button("Về bản đồ", map));
 }
 function map() {
   modal(
@@ -306,15 +332,7 @@ function map() {
     thumb.className = "route-thumb";
     badge.classList.add("route-seal");
     row.prepend(thumb, badge);
-    if (i <= save.unlocked)
-      void loadPainting(stops[0].id)
-        .then((img) => {
-          if (!row.isConnected) return;
-          const photo = img.cloneNode() as HTMLImageElement;
-          photo.alt = "";
-          thumb.append(photo);
-        })
-        .catch(() => {});
+    if (i <= save.unlocked) thumb.append(cardPicture(i, stops[0]));
     row.setAttribute(
       "aria-label",
       ch.name +
@@ -367,7 +385,17 @@ function album() {
         : tab === "Bưu thiếp"
           ? save.secrets
           : save.photos;
+  let previousChapter = -1;
   for (const s of data) {
+    const chapter = catalogue.findIndex((group) => group.includes(s));
+    if (chapter >= 0 && chapter > save.unlocked) continue;
+    if (chapter >= 0 && chapter !== previousChapter) {
+      const heading = document.createElement("h3");
+      heading.textContent = chapters[chapter].short;
+      heading.prepend(sealIcon(chapter));
+      list.append(heading);
+      previousChapter = chapter;
+    }
     const got = ids.includes(s.id),
       item = document.createElement("div");
     item.className = "entry" + (got ? "" : " empty");
@@ -418,6 +446,7 @@ function options() {
     const row = document.createElement("label");
     row.className = "setting";
     row.textContent = label;
+    row.prepend(icon(key));
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = save[key];
@@ -443,7 +472,7 @@ function options() {
   );
   clothes.disabled = !save.secrets.length;
   panel.append(clothes);
-  actions(button("Xong", close, "primary"));
+  actions(button("Xong", close, "primary"), button("Menu", pause));
 }
 function end() {
   save.finished = true;
@@ -667,6 +696,7 @@ function key(code: string, down: boolean) {
       if (code === "interact") interact();
       if (code === "photo") photo();
       if (code === "pause") pause();
+      if (code === "album") album();
     }
     held.add(code);
   } else held.delete(code);
@@ -681,6 +711,7 @@ const codes: Record<string, string> = {
   KeyE: "interact",
   KeyP: "photo",
   Escape: "pause",
+  KeyB: "album",
 };
 addEventListener("keydown", (e) => {
   if (dialog.open || !codes[e.code] || e.ctrlKey || e.metaKey) return;
@@ -710,6 +741,7 @@ by("camera").onclick = photo;
 window.addEventListener("pagehide", saveNow);
 by("pause").onclick = pause;
 by("album").onclick = album;
+by("settings").onclick = options;
 function enableAudio() {
   audio.begin();
   window.removeEventListener("pointerdown", enableAudio);
@@ -718,10 +750,10 @@ function enableAudio() {
 window.addEventListener("pointerdown", enableAudio);
 window.addEventListener("keydown", enableAudio);
 by("context").onclick = interact;
-function render(clean = false) {
-  const ground =
-    Math.round(canvas.height * (canvas.height > canvas.width ? 0.85 : 0.9)) +
-    Math.round(camLift);
+function render() {
+  const ground = Math.round(
+    canvas.height * (canvas.height > canvas.width ? 0.8 : 0.81),
+  );
   ctx.imageSmoothingEnabled = false;
   drawScene(
     ctx,
@@ -732,7 +764,6 @@ function render(clean = false) {
     world.chapter,
     save.motion ? t : 0,
     landmarks(world.chapter),
-    world.x,
   );
   if (figures.width !== canvas.width || figures.height !== canvas.height) {
     figures.width = canvas.width;
@@ -740,14 +771,6 @@ function render(clean = false) {
   }
   figureCtx.imageSmoothingEnabled = false;
   figureCtx.clearRect(0, 0, figures.width, figures.height);
-  drawStreetLife(
-    figureCtx,
-    canvas.width,
-    Math.round(cam),
-    ground,
-    world.chapter,
-    save.motion ? t : 0,
-  );
   world.draw(
     figureCtx,
     canvas.width,
@@ -756,14 +779,6 @@ function render(clean = false) {
     ground,
     t,
   );
-  // Cast silhouettes from the actual poses onto the ground plane.
-  ctx.save();
-  ctx.translate(-ground * 0.65, ground * 1.17);
-  ctx.transform(1, 0, 0.65, -0.17, 0, 0);
-  ctx.globalAlpha = world.chapter === 2 ? 0.18 : 0.28;
-  ctx.filter = "brightness(.21) sepia(.6)";
-  ctx.drawImage(figures, 0, 0);
-  ctx.restore();
   shadeEntities(
     figureCtx,
     canvas.width,
@@ -787,21 +802,14 @@ function render(clean = false) {
   if (save.motion)
     drawAir(ctx, canvas.width, canvas.height, ground, cam, world.chapter, t);
 
-  if (!clean)
-    for (const spot of landmarks(world.chapter)) {
-      if (save.stamps.includes(spot.id) || Math.abs(spot.x - world.x) < 30)
-        continue;
-      const x = spot.x - Math.round(cam),
-        y = ground - 37 + (save.motion ? Math.round(Math.sin(t * 4) * 2) : 0);
-      ctx.fillStyle = "#151b26";
-      ctx.fillRect(x - 8, y, 16, 12);
-      ctx.fillRect(x - 3, y + 12, 6, 2);
-      ctx.fillRect(x - 1, y + 14, 2, 2);
-      ctx.fillStyle = spot.kind === "bonus" ? "#9bede6" : "#ffce4b";
-      ctx.fillRect(x - 7, y + 1, 14, 10);
-      ctx.fillStyle = "#952d25";
-      drawSeal(ctx, world.chapter, x - 5, y + 2, "#854830");
-    }
+  drawStreetLife(
+    ctx,
+    canvas.width,
+    Math.round(cam),
+    ground,
+    world.chapter,
+    save.motion ? t : 0,
+  );
 }
 function hint(s: Spot | undefined) {
   const id = s?.id ?? "";
@@ -901,8 +909,6 @@ function frame(ts: number) {
         Math.abs(target - cam) > canvas.width
           ? target - cam
           : (target - cam) * (1 - Math.exp(-delta * 11));
-      camLift +=
-        (Math.max(0, -world.y - 45) - camLift) * (1 - Math.exp(-delta * 6));
       hint(world.near());
       audio.tick(t, world.chapter, save.music, save.sound);
     }

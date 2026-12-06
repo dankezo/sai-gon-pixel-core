@@ -162,8 +162,8 @@ def crossing(browser, url):
     assert rows.nth(0).is_enabled() and rows.nth(1).is_enabled()
     assert rows.nth(2).is_disabled()
     assert "2/3" in rows.first.inner_text()
-    seals=rows.locator("canvas").evaluate_all("icons=>icons.map(c=>c.toDataURL())")
-    assert len(set(seals))==5
+    seals=rows.locator("canvas.route-seal").evaluate_all("icons=>icons.map(c=>c.toDataURL())")
+    assert len(seals)==len(set(seals))==5
     page.screenshot(path=OUT/"QA-so-dau.png")
     rows.first.click()
     page.get_by_role("button",name="Đến chương này").click()

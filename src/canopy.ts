@@ -14,36 +14,36 @@ type Tree = { x: number; metres: number };
 // foreground briefly covers a moving figure but leaves each landmark legible.
 const trees: Tree[][] = [
   [
-    [151, 33],
-    [462, 26],
+    [25, 32],
+    [527, 26],
     [916, 34],
-    [1370, 30],
-    [1766, 37],
-    [2128, 27],
+    [1330, 30],
+    [1830, 33],
+    [2070, 27],
   ],
   [
     [76, 34],
     [656, 34],
     [1237, 37],
-    [1788, 31],
+    [1872, 31],
   ],
   [
     [71, 31],
-    [822, 31],
-    [1584, 36],
+    [643, 29],
+    [1430, 30],
     [2250, 29],
   ],
   [
     [77, 35],
     [641, 30],
-    [1344, 33],
+    [1608, 30],
     [1910, 36],
   ],
   [
     [74, 33],
-    [610, 31],
-    [1229, 35],
-    [1840, 29],
+    [634, 28],
+    [1320, 31],
+    [1928, 26],
     [2234, 34],
   ],
 ].map((street) => street.map(([x, metres]) => ({ x, metres })));
@@ -55,11 +55,71 @@ const paint = [
   { shade: [56, 46, 81], sun: [255, 181, 133] },
 ];
 
+// Bands of light drift with the cloud cover. A ray is sampled at its
+// intersection with the pavement, even when it falls across a roof first.
+function sunPatch(x: number, t: number) {
+  return Math.pow(Math.max(0, Math.cos((x + t * 3.1) / 42)), 4);
+}
+export function streetLight(
+  ctx: Context,
+  w: number,
+  h: number,
+  cam: number,
+  ground: number,
+  ch: number,
+  t: number,
+) {
+  ctx.save();
+  if (ch === 2) {
+    for (const lamp of [1150, 1320, 1490]) {
+      const x = lamp - cam;
+      if (x < -60 || x > w + 60) continue;
+      const glow = ctx.createRadialGradient(
+        x,
+        ground - 49,
+        1,
+        x,
+        ground - 49,
+        55,
+      );
+      glow.addColorStop(0, "#ffce8277");
+      glow.addColorStop(0.3, "#ffbb6133");
+      glow.addColorStop(1, "#ffb76a00");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 55, ground - 104, 110, 110);
+    }
+  } else {
+    const slope = 0.38;
+    const start = -Math.ceil(h * slope);
+    const gradient = ctx.createLinearGradient(
+      start,
+      ground,
+      start + (w - start) / (1 + slope * slope),
+      ground + ((w - start) * slope) / (1 + slope * slope),
+    );
+    for (let x = start; x <= w; x += 5) {
+      const power = sunPatch(cam + x, t);
+      gradient.addColorStop(
+        (x - start) / (w - start),
+        "rgba(255,224,139," + power * 0.18 + ")",
+      );
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.restore();
+}
 export function lightAt(x: number, chapter: number, time = 0) {
   const night = chapter === 2;
   let light = night
-    ? 0.25 + 0.75 * Math.pow(Math.max(0, Math.cos((x - 200) / 42)), 3)
-    : 1;
+    ? 0.38 +
+      0.62 *
+        Math.max(
+          ...[1150, 1320, 1490].map((lamp) =>
+            Math.exp(-((x - lamp) ** 2) / 850),
+          ),
+        )
+    : 0.79 + 0.21 * sunPatch(x, time);
   for (const tree of trees[chapter] ?? []) {
     const u =
       ((x - tree.x) / tree.metres - projection.min) /
@@ -99,11 +159,11 @@ export function shadeEntities(
   const palette = paint[chapter];
   for (let x = 0; x <= range; x += 8) {
     const sun = lightAt(camera + x, chapter, time);
-    const intensity = (1 - sun) * 0.54 + sun * (chapter === 2 ? 0.31 : 0.15);
+    const intensity = (1 - sun) * 0.32 + sun * (chapter === 2 ? 0.2 : 0.065);
     const tint = palette.shade.map((value, i) =>
       Math.round(
-        ((1 - sun) * 0.54 * value +
-          sun * (chapter === 2 ? 0.31 : 0.15) * palette.sun[i]) /
+        ((1 - sun) * 0.32 * value +
+          sun * (chapter === 2 ? 0.2 : 0.065) * palette.sun[i]) /
           intensity,
       ),
     );
@@ -218,7 +278,7 @@ export function streetCanopy(
     const scale = tree.metres / 56;
     // The roots stay locked to the kerb when the camera lifts during a jump.
     const root = tree.x - cam,
-      top = Math.round(ground + 15 - asset.height * scale);
+      top = Math.round(ground + 4 - asset.height * scale);
     const mirrored = (index + ch) % 4 > 1;
     const edge = root - (mirrored ? asset.width - anchor : anchor) * scale;
     if (edge + asset.width * scale < -110 || edge > w + 110) continue;
@@ -242,7 +302,12 @@ export function streetCanopy(
         Math.ceil(height * scale),
       );
     };
+    ctx.globalAlpha = Math.min(
+      1,
+      0.16 + Math.max(0, Math.abs(playerX - tree.x) - 10) / 32,
+    );
     draw("wood", 0);
+    ctx.globalAlpha = 1;
     draw("west", 1.45);
     draw("top", 0.7);
     draw("east", 1.1);
