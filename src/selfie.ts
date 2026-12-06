@@ -122,6 +122,28 @@ const eyes: Record<Hero, Eye[]> = {
 export const portraitId = (hero: Hero) =>
   "portrait-" + (hero === "Trang" ? "trang" : "dung");
 
+export const poses = ["Tự nhiên", "Vẫy tay", "Thả tim"] as const;
+const suffixes = ["", "-wave", "-heart"] as const;
+export const poseId = (hero: Hero, index: number) => portraitId(hero) + suffixes[index];
+export const loadFaces = (hero: Hero) => Promise.all(poses.map((_, i) => loadPainting(poseId(hero, i))));
+const gestureEyes: Record<Hero, Eye[][]> = {
+  Dũng: [[[110,57,7,2.8,-.08],[139,54,7,2.8,-.08]], [[115,58,7,2.8,-.08],[143,55,7,2.8,-.08]]],
+  Trang: [[[118,69,7,3,-.18],[147,60,6,3,-.3]], [[120,73,7,3,-.18],[150,64,6,3,-.3]]],
+};
+export function poseButton(change: (pose: number) => void) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "pose-choice";
+  let index = 0;
+  const label = () => {
+    button.textContent = "Dáng · " + poses[index];
+    button.setAttribute("aria-label", "Đổi dáng chụp, hiện tại " + poses[index]);
+  };
+  label();
+  button.onclick = () => { index = (index + 1) % poses.length; change(index); label(); };
+  return button;
+}
+
 function eyelid(g: CanvasRenderingContext2D, eye: Eye, closure: number) {
   const [x, y, rx, ry, angle] = eye;
   g.save();
@@ -155,17 +177,17 @@ export async function viewfinder(
   worldX: number,
   motion: boolean,
 ) {
-  const [, face] = await Promise.all([
+  const [, faces] = await Promise.all([
     loadScene(site.id),
-    loadPainting(portraitId(hero)),
+    loadFaces(hero),
   ]);
-  const portraits = [0, 0.5, 1].map((closed) => {
+  const portraits = faces.map((face, pose) => [0, 0.5, 1].map((closed) => {
     const c = document.createElement("canvas");
     c.width = face.width;
     c.height = face.height;
     const g = c.getContext("2d")!;
     g.drawImage(face, 0, 0);
-    if (closed) for (const eye of eyes[hero]) eyelid(g, eye, closed);
+    if (closed) for (const eye of (pose ? gestureEyes[hero][pose - 1] : eyes[hero])) eyelid(g, eye, closed);
     const shade = 1 - lightAt(worldX, chapter);
     g.globalCompositeOperation = "source-atop";
     g.fillStyle =
@@ -174,7 +196,8 @@ export async function viewfinder(
         : "rgba(67,80,109," + (0.04 + shade * 0.23) + ")";
     g.fillRect(0, 0, c.width, c.height);
     return c;
-  });
+  }));
+  let pose = 0;
   let pan = 0,
     tilt = 0,
     side = -1,
@@ -221,6 +244,7 @@ export async function viewfinder(
     const height = Math.round(
       Math.min(h * (tall ? 0.49 : 0.72), w * (tall ? 0.69 : 0.44)) * size,
     );
+    const face = faces[pose];
     const width = Math.round((height * face.width) / face.height);
     // The painted forearm exits at the left edge of the portrait master.
     const travel = w * 0.065,
@@ -230,7 +254,7 @@ export async function viewfinder(
     g.translate((side < 0 ? -bleed : w + bleed) + pan * travel, 0);
     if (side > 0) g.scale(-1, 1);
     g.drawImage(
-      portraits[frame],
+      portraits[pose][frame],
       0,
       Math.round(y - breath),
       width,
@@ -287,6 +311,7 @@ export async function viewfinder(
   }
   requestAnimationFrame(animate);
   return {
+    setPose(index: number) { pose = index; draw(performance.now()); },
     shift: (amount: number) => move(amount, 0),
     flip() {
       side *= -1;

@@ -355,7 +355,7 @@ function scooter(g: G, t: number, night: boolean) {
   g.restore();
 }
 const frames = new Map<string, HTMLCanvasElement>();
-type Traffic = "flowers" | "scooter";
+type Traffic = "flowers" | "scooter" | "bus" | "cargo" | "taxi";
 const paintedTraffic = new Map<Traffic, HTMLImageElement>();
 export function installTraffic(type: Traffic, image: HTMLImageElement) {
   if (paintedTraffic.get(type) === image) return;
@@ -367,7 +367,7 @@ function vehicle(
   x: number,
   y: number,
   t: number,
-  type: Traffic,
+  type: "flowers" | "scooter",
   night: boolean,
 ) {
   const tick = Math.floor(t * 12) % 24,
@@ -451,40 +451,71 @@ function vehicle(
   g.drawImage(c, px - 32, py - 49, 69, 54);
   g.restore();
 }
-export function drawStreetLife(
-  g: G,
-  w: number,
-  cam: number,
-  ground: number,
-  ch: number,
-  time: number,
-) {
+// Each stream has a stable order in world coordinates, even when the camera turns back.
+const farStream: Traffic[] = ["scooter", "taxi", "cargo", "scooter", "bus", "taxi"];
+const nearStream: Traffic[] = ["flowers", "scooter", "cargo", "taxi", "scooter", "bus", "flowers"];
+function passers(left: number, right: number, chapter: number, time: number,
+  visit: (type: Traffic, x: number, far: boolean) => void) {
+  const night = chapter === 1 || chapter === 2 || chapter === 4;
+  for (const far of [true, false]) {
+    const spacing = far ? 358 : 425;
+    const stream = far ? farStream : nearStream;
+    const origin = (far ? -1 : 1) * Math.round(time * (far ? 47 : 32) * (night ? 1.12 : 1))
+      + chapter * 109 + (far ? 81 : 273);
+    const first = Math.ceil((left - origin) / spacing);
+    for (let n = first; n * spacing + origin <= right; n++) {
+      const index = ((n + chapter) % stream.length + stream.length) % stream.length;
+      visit(stream[index], n * spacing + origin, far);
+    }
+  }
+}
+export function nearestMotor(listener: number, chapter: number, time: number) {
+  let level = 0, pan = 0;
+  passers(listener-220, listener+220, chapter, time, (type,x,far) => {
+    if (type === "flowers") return;
+    const offset = x-listener;
+    const strength = (1-Math.abs(offset)/220)*(far ? .69 : .94)*(type === "taxi" ? .72 : 1);
+    if (strength > level) { level = strength; pan = Math.max(-1,Math.min(1,offset/145)); }
+  });
+  return { level, pan };
+}
+const bodies: Record<"bus" | "cargo" | "taxi",number> = {bus:115,cargo:59,taxi:68};
+const bodyCache = new Map<string, HTMLCanvasElement>();
+function streetBody(g: G, type: keyof typeof bodies, night: boolean, time: number) {
+  const image = paintedTraffic.get(type);
+  if (!image) return;
+  const key = type + (night ? "-night" : "-day");
+  let body = bodyCache.get(key);
+  if (!body) {
+    body = document.createElement("canvas");
+    body.width = bodies[type]; body.height = Math.round(body.width*image.height/image.width);
+    const d = body.getContext("2d")!;
+    d.drawImage(image,0,0,body.width,body.height);
+    if (night) {
+      d.globalCompositeOperation = "source-atop"; d.fillStyle = "#4542734a";
+      d.fillRect(0,0,body.width,body.height);
+    }
+    bodyCache.set(key,body);
+  }
+  const x = -Math.round(body.width/2), h = body.height;
+  box(g,x+3,-1,body.width-5,2,"#26223378");
+  g.drawImage(body,x,-h);
+  // The door and cabin catch the street lamps as the wheels turn.
+  if (night) box(g,x+body.width-3,-Math.round(h*.24),2,1,"#ffe6a1");
+  const rims = type==="cargo" ? [.25,.90] : type==="bus" ? [.22,.68] : [.21,.81];
+  for (const hub of rims) {
+    const radius = type==="cargo" ? 3 : 2;
+    box(g,x+hub*body.width+Math.sin(time*8)*radius,-h*.15+Math.cos(time*8)*radius,1,1,"#ccb793");
+  }
+}
+export function drawStreetLife(g: G,w: number,cam: number,ground: number,ch: number,time: number) {
   const night = ch === 1 || ch === 2 || ch === 4;
-  // Traffic in this lower lane is scenic; its wheels stay below the walkable curb.
-  // Keep pairs in a common traffic stream, including on the return trip.
-  const speed = night ? 53 : 29;
-  const distance = Math.round(time * speed) - cam + ch * 113;
-  const period = night ? 650 : 835;
-  for (
-    let n = Math.floor((-distance - 450) / period);
-    n * period + distance < w + 50;
-    n++
-  ) {
-    const x = n * period + distance;
-    if (!night && x > -45 && x < w + 45)
-      vehicle(g, x, ground + 51, time, "flowers", false);
-    // Xe ở làn xa chạy ngược chiều và nhỏ hơn theo phối cảnh.
-    const rider = x + 365;
-    if (rider > -45 && rider < w + 45)
-      vehicle(g, rider, ground + 42, time, "scooter", night);
-  }
-  const reverse = Math.round(time*(night ? 41 : 24)) + cam - ch*67;
-  const spacing = night ? 592 : 948;
-  for (let n=Math.ceil((reverse-45)/spacing);n*spacing-reverse<w+45;n++) {
-    const at=n*spacing-reverse;
-    g.save();g.translate(at,ground+34);g.scale(-.72,.72);
-    vehicle(g,0,0,time+.63,"scooter",night);
+  passers(cam-70,cam+w+70,ch,time,(type,worldX,far) => {
+    g.save();
+    g.translate(Math.round(worldX-cam),ground+(far ? 39 : 56));
+    if (far) g.scale(-.82,.82);
+    if (type === "flowers" || type === "scooter") vehicle(g,0,0,time,type,night);
+    else streetBody(g,type,night,time);
     g.restore();
-  }
-
+  });
 }

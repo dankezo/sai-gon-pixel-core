@@ -23,7 +23,7 @@ def run(browser,url):
     pg.evaluate("""()=>{const w=__sg.world; w.x=w.photoX; w.grace=8}""")
     lens=pg.locator("#context.lens-hit")
     lens.wait_for()
-    assert lens.inner_text()=="" and lens.get_attribute("aria-label")=="Chụp selfie"
+    assert lens.inner_text()=="Selfie" and lens.get_attribute("aria-label")=="Chụp selfie"
     lens.tap()
     right=pg.get_by_role("button",name="Căn sang phải")
     right.wait_for()
@@ -82,6 +82,12 @@ def run(browser,url):
     r=back.bounding_box()
     assert r["width"]<145 and r["height"]<65 and r["y"]>700,r
     assert pg.locator(".lake-canvas").evaluate("c=>document.elementFromPoint(innerWidth*.3,innerHeight*.75)===c")
+    pg.set_viewport_size({"width":1280,"height":720})
+    pg.wait_for_timeout(120)
+    wide=back.bounding_box()
+    assert wide["x"]<40 and wide["y"]>620 and wide["width"]<145 and wide["height"]<65,wide
+    assert pg.locator(".lake-canvas").evaluate("c=>document.elementFromPoint(innerWidth*.3,innerHeight*.75)===c")
+    pg.screenshot(path=OUT/"ho-loi-ve-pho-ngang.png")
     back.tap()
     pg.get_by_role("dialog",name="Bản đồ hành trình").wait_for()
     assert not errors,errors

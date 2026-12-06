@@ -427,3 +427,15 @@
 .sg-sign-reader{pointer-events:auto}
 
 @media(pointer:fine) and (hover:hover){.sg-intro-pad{display:none}}
+
+.sg-sign-reader[open]{position:absolute;inset:auto auto max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));margin:0;z-index:5;max-height:75%;overflow:auto}
+.sg-guide-art{width:82px;height:auto;float:right;margin:0 0 4px 10px;image-rendering:pixelated}
+
+.sg-lesson-icon{display:inline-block;vertical-align:-2px;margin-right:6px}
+.sg-lesson-icon .pixel-icon{width:22px;height:22px}
+.sg-trial-help{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:3;max-width:min(300px,76vw);color:#fff0cc;background:#203d42;border:2px solid #38474a;box-shadow:inset 0 2px #537473,2px 3px #222c34;pointer-events:auto}
+.sg-trial-help summary{cursor:pointer;display:grid;place-items:center;list-style:none;color:#ffdf95;min-width:40px;min-height:38px;font:23px/1 var(--pixel)}
+.sg-trial-help summary::-webkit-details-marker{display:none}
+.sg-trial-help[open] summary{float:right;font-size:0}.sg-trial-help[open] summary::after{content:"×";font:24px var(--pixel)}
+.sg-trial-help .sg-intro-detail{padding:8px 2px 8px 12px;font-size:14px}
+@media(pointer:coarse){.sg-trial-help{bottom:calc(max(82px,env(safe-area-inset-bottom)) + 12px)}}

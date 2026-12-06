@@ -36,7 +36,7 @@ export function holdScene(name: string) {
           cover.hidden = true;
           previous.hidden = true;
           previous.width = previous.height = 1;
-        }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250);
+        }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 390);
       }));
     },
     failed(again: () => void) {

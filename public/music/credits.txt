@@ -1,9 +1,29 @@
+Nhạc piano trên phố — Kevin MacLeod (incompetech.com)
+Giấy phép Creative Commons Attribution 4.0 · https://creativecommons.org/licenses/by/4.0/
+Bản thu trọn bài, đã cân âm lượng và mã hóa lại cho trò chơi.
+
+1. Touching Moments One - Pulse
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20One%20-%20Pulse.mp3
+2. Touching Moments Two - Higher
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20Two%20-%20Higher.mp3
+3. Evening Fall (Piano)
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Evening%20Fall%20-%20Piano.mp3
+4. Touching Moments Four - Melody
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20Four%20-%20Melody.mp3
+5. Touching Moments Five - Circle
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20Five%20-%20Circle.mp3
+6. Touching Moments Three - Deeper
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20Three%20-%20Deeper.mp3
+7. Meditation Impromptu 01
+https://incompetech.com/music/royalty-free/mp3-royaltyfree/Meditation%20Impromptu%2001.mp3
+
+Gió ngang bờ cát — nhạc piano gốc soạn cho cảnh hồ. Mẫu đàn Salamander Grand Piano V3 của Alexander Holm, CC BY 3.0, qua thư viện Tone.js. Đã đổi cao độ, sắp nốt, phối stereo và chuyển thành MP3.
+https://github.com/sfzinstruments/SalamanderGrandPiano
+https://creativecommons.org/licenses/by/3.0/
+
+Bản thu lưu trữ từ phiên bản cũ
 Saigon Saturdays — Justin Allan Arnold (Ifness Free Music)
 Source: https://justinallanarnold.bandcamp.com/track/saigon-saturdays
 License: Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 Original recording, used as a loop with in-game volume control.
-
-Gió ngang bờ cát — nhạc piano gốc soạn cho cảnh hồ. Mẫu đàn Salamander Grand Piano V3 của Alexander Holm, CC BY 3.0, qua thư viện Tone.js. Đã đổi cao độ, sắp nốt, phối stereo và chuyển thành MP3.
-https://github.com/sfzinstruments/SalamanderGrandPiano
-https://creativecommons.org/licenses/by/3.0/

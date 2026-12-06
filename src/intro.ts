@@ -12,7 +12,7 @@ import {
   showPrint,
   portraitId,
   shutterFlash,
-  viewfinder,
+  viewfinder, poseButton, loadFaces,
 } from "./selfie";
 import { World, type Hero } from "./world";
 
@@ -165,6 +165,14 @@ export function openIntro(
   const lessonCount = element("p", "sg-intro-kicker"),
     title = element("h2", ""),
     detail = element("p", "sg-intro-detail");
+  const help = element("details", "sg-trial-help");
+  const helpToggle = element("summary", "", "?");
+  helpToggle.setAttribute("aria-label", "Mở hoặc gấp gợi ý");
+  const cue = element("span","sg-lesson-icon");
+  cue.setAttribute("aria-hidden","true");
+  const lessonIcons: Record<Lesson,string> = {walk:"right",camera:"jump",photo:"camera",bike:"bike",
+    ride:"bike",letter:"mail",read:"mail",done:"map"};
+  help.append(helpToggle, detail);
   const keys = element("span", "sg-intro-keys");
   const trialAction = element("div", "sg-intro-task-button");
   const pad = element("div", "sg-intro-pad"),
@@ -176,7 +184,7 @@ export function openIntro(
   guide.setAttribute("aria-label", "Biển hướng dẫn");
   const signPrompt = action(touchLabel(), "sg-read-sign", openSign);
   signPrompt.hidden = true;
-  function touchLabel() { return matchMedia("(pointer:coarse)").matches ? "Đọc biển" : "[E] Đọc biển"; }
+  function touchLabel() { return matchMedia("(pointer:coarse)").matches ? "Đọc" : "[E] Đọc"; }
   const route = { first:309, jump:433, camera:502, bikeSign:628, bike:715, brake:935, letter:1020, end:1140 };
   const signs: { x:number; lesson:Lesson; icon:string }[] = [
     {x:route.first,lesson:"walk",icon:"→"}, {x:route.jump,lesson:"camera",icon:"↑"},
@@ -192,9 +200,22 @@ export function openIntro(
     clear();
     const [name,body,key] = practiceText[sign.lesson];
     const closeSign = action("Đi tiếp", "sg-intro-cta", () => guide.close());
-    guide.replaceChildren(element("small","", "BIỂN CHỈ DẪN"), element("h2","",name),
+    const illustration = element("canvas", "sg-guide-art");
+    illustration.width = 72; illustration.height = 46;
+    const ink = illustration.getContext("2d")!;
+    ink.imageSmoothingEnabled = false;
+    ink.fillStyle = "#dce4cb"; ink.fillRect(0,0,72,46);
+    ink.fillStyle = "#ab9277"; ink.fillRect(0,38,72,2);
+    const sprite = lookup(hero === "Trang" ? "actors-trang" : "actors-dung");
+    if (sprite) ink.drawImage(sprite, (sign.lesson === "camera" ? 5 : 2)*96,0,96,96,1,0,42,42);
+    ink.fillStyle = "#835432"; ink.fillRect(46,25,3,13);
+    ink.fillStyle = "#34585a"; ink.fillRect(35,7,27,19);
+    ink.fillStyle = "#ffdf96"; ink.textAlign = "center"; ink.font = "bold 15px monospace";
+    ink.fillText(sign.icon,48,22);
+    illustration.setAttribute("aria-hidden","true");
+    guide.replaceChildren(illustration,element("small","", "BIỂN CHỈ DẪN"), element("h2","",name),
       element("p","",body),element("strong","",touch ? ({walk:"Giữ nút phải",camera:"Chạm Nhảy",bike:"Chạm Lên xe",letter:"Đi bộ chạm thư"} as Partial<Record<Lesson,string>>)[sign.lesson] ?? "" : key),closeSign);
-    guide.showModal();
+    guide.show();
     closeSign.focus({preventScroll:true});
   }
   const focusBefore = document.activeElement;
@@ -238,6 +259,7 @@ export function openIntro(
       void cabinVoice.play().catch(() => {});
     }
     for (const part of ["wood","west","east","top"]) void loadPainting("tamarind0-"+part).catch(()=>{});
+    void loadFaces(hero).catch(() => {});
     flightTime=0;cabin.hidden=false;skipFlight.focus({preventScroll:true});
   }
   const held = new Set<string>();
@@ -352,8 +374,12 @@ export function openIntro(
       next === "done"
         ? "VÒNG 0 · ĐÃ HOÀN THÀNH"
         : "VÒNG 0 · " + (order + 1) + " / 7";
-    [title.textContent, detail.textContent, keys.textContent] =
-      practiceText[next];
+    [title.textContent, detail.textContent, keys.textContent] = practiceText[next];
+    cue.replaceChildren(icon(lessonIcons[next]));
+    title.prepend(cue);
+    help.hidden = next === "read" || next === "done";
+    if (help.hidden) { help.open = false; trialAction.before(detail); }
+    else help.append(detail);
     if (touch) {
       const hints: Partial<Record<Lesson, string>> = {
         walk:
@@ -448,6 +474,7 @@ export function openIntro(
       );
       if (closed || !view.open || !preview.isConnected) return;
       framingArrows(preview, controller.shift);
+      row.prepend(poseButton(controller.setPose));
       row.prepend(action("Đổi bên", "sg-intro-secondary", controller.flip));
       ready = true;
       snap.disabled = false;
@@ -534,8 +561,8 @@ export function openIntro(
   interact.append(rideLabel);
   tools.append(interact, holdButton("Nhảy", "jump", "jump"));
   pad.append(dpad, stick, tools);
-  caption.append(lessonCount, title, detail, keys, trialAction);
-  practice.append(caption, pad, signPrompt, guide);
+  caption.append(lessonCount, title, keys, trialAction);
+  practice.append(caption, help, pad, signPrompt, guide);
   practice.hidden = true;
   const landStart = action(
     options.returning ? "Tiếp tục hành trình" : "Chơi ngay",
@@ -571,8 +598,9 @@ export function openIntro(
   observer.observe(root);
   function keyboard(event: KeyboardEvent) {
     if (closed) return;
+    if (event.target === helpToggle && ["Space", "Enter"].includes(event.code)) return;
     if (guide.open) {
-      if (event.code === "KeyE") { event.preventDefault(); event.stopImmediatePropagation(); if (event.type === "keydown" && !event.repeat) guide.close(); }
+      if (event.code === "KeyE" || event.code === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); if (event.type === "keydown" && !event.repeat) guide.close(); }
       return;
     }
     const control = keysToAction[event.code];
@@ -609,7 +637,7 @@ export function openIntro(
     if (closed) return;
     const delta = Math.min(0.08, Math.max(0, (now - (previous || now)) / 1000));
     previous = now;
-    if (!document.hidden && !view.open && !guide.open) {
+    if (!document.hidden && !view.open) {
       clock += delta;
       if (flightTime >= 0) {
         flightTime += delta;
@@ -623,7 +651,7 @@ export function openIntro(
         frame=requestAnimationFrame(animate);
         return;
       }
-      if (training && lesson !== "done") {
+      if (training && lesson !== "done" && !guide.open) {
         carry += delta;
         while (carry >= 1 / 60) {
           if (
@@ -737,7 +765,7 @@ export function openIntro(
             if (props) {
               const travel = reduced
                 ? 0.69
-                : ((t * 0.038 + 0.52) % 1.35) - 0.16;
+                : 0.36 + t * 0.034;
               const size = Math.min(112, w * 0.32);
               g.drawImage(
                 props,
@@ -765,14 +793,15 @@ export function openIntro(
           fg.imageSmoothingEnabled = false;
 
           const currentSign = readable();
-          signPrompt.hidden = !currentSign;
+          signPrompt.hidden = !currentSign || guide.open;
           if (currentSign) {
             signPrompt.style.left = (currentSign.x-x)/w*100+"%";
-            signPrompt.style.top = (ground-55)/h*100+"%";
+            signPrompt.style.top = (ground-31)/h*100+"%";
           }
           for (const sign of signs) {
-            const sx = Math.round(sign.x-x), foot = ground-10;
+            const sx = Math.round(sign.x-x), foot = ground;
             if (sx < -14 || sx > w+14) continue;
+            fg.fillStyle="#766657"; fg.fillRect(sx-3,foot,8,1);
             fg.fillStyle="#755740"; fg.fillRect(sx-2,foot-23,3,23);
             fg.fillStyle="#354548"; fg.fillRect(sx-10,foot-30,20,13);
             fg.fillStyle="#e5ce9e"; fg.fillRect(sx-9,foot-29,18,11);

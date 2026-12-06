@@ -67,10 +67,15 @@
 
       <progress id="stamina" aria-label="Thể lực" max="1" value="1" hidden></progress>
       <button id="context" hidden></button>
-      <div id="keys">
-        <span><kbd>← →</kbd> Di chuyển</span><span><kbd>Space</kbd> Nhảy</span
-        ><span><kbd>E</kbd> Tương tác</span><span><kbd>Shift</kbd> Chạy</span>
-      </div>
+      <details id="keys">
+        <summary aria-label="Mở hoặc gấp hướng dẫn"><b aria-hidden="true">?</b></summary>
+        <div class="key-list">
+          <span><kbd>← →</kbd> Đi bộ</span><span><kbd>Space</kbd> Nhảy</span>
+          <span><kbd>Shift</kbd> Chạy</span><span><kbd>E</kbd> Tương tác</span>
+          <span><kbd>R / Q</kbd> Lên / xuống xe</span>
+        </div>
+        <p class="touch-help">Giữ nút hướng để đi. Chạm tên vật hoặc nhân vật để tương tác.</p>
+      </details>
       <div id="touch" hidden>
         <div id="stick" hidden aria-label="Cần gạt di chuyển"></div>
         <div id="arrows">

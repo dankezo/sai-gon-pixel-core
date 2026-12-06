@@ -69,9 +69,8 @@ const sounds = Object.fromEntries(
         readFileSync(join("dist/sfx", f)).toString("base64"),
     ]),
 );
-const music =
-  "data:audio/mpeg;base64," +
-  readFileSync("dist/music/saigon-saturdays.mp3").toString("base64");
+const music = Object.fromEntries(readdirSync("dist/music").filter(f => f.startsWith("piano-") && f.endsWith(".mp3"))
+  .map(f => [f, "data:audio/mpeg;base64," + readFileSync(join("dist/music", f)).toString("base64")]));
 html = html.replace(
   "<head>",
   "<head><script>window.saigonArt=" +
@@ -85,7 +84,7 @@ html = html.replace(
       "data:audio/mpeg;base64," +
         readFileSync("dist/music/gio-ngang-bo-cat.mp3").toString("base64"),
     ) +
-    ";window.saigonJazz=" +
+    ";window.saigonStreetMusic=" +
     JSON.stringify(music) +
     ";window.saigonDining=" +
     JSON.stringify(dining) +

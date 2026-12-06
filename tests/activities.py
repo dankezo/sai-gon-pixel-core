@@ -128,6 +128,9 @@ def run(browser,url):
     stroke();stroke()
     assert not pg.locator("#stage[data-disco]").count()
     stroke()
+    assert not pg.locator("#stage[data-disco]").count()
+    assert pg.locator(".cat-speech").inner_text()=="Rừ rừ…"
+    stroke()
     pg.wait_for_selector("#stage[data-disco=muop]")
     assert not pg.locator("dialog[open]").count()
     before = pg.evaluate("__sg.world.x")
@@ -198,8 +201,8 @@ def phone(browser,url):
         done(pg,True)
         if activity=="cat":
             pg.evaluate("__sg.world.x=__sg.world.spots.find(s=>s.kind==='pet').x")
-            pet=pg.locator("#context").filter(has_text="Vuốt Mướp")
-            for _ in range(3): pet.tap()
+            pet=pg.locator("#context").filter(has_text="Vuốt")
+            for _ in range(4): pet.tap()
             pg.wait_for_selector("#stage[data-disco=muop]")
             assert not pg.locator("dialog[open]").count()
             pg.locator('#touch [data-key="jump"]').tap()

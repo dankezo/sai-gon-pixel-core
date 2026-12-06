@@ -2,7 +2,7 @@ import { runActivity, activityOpen, jobNames } from "./activities";
 import { lakeWeather } from "./lake-weather";
 import "./lake.css";
 import { loadPainting } from "./assets";
-import { framingArrows, showPrint, portraitId, shutterFlash } from "./selfie";
+import { framingArrows, showPrint, portraitId, poseId, poseButton, shutterFlash } from "./selfie";
 import type { LakeStep, Save } from "./save";
 import { getPhoto, storePhoto } from "./save";
 import { icon } from "./graphics";
@@ -205,6 +205,7 @@ export function openLake(
     presented = false,
     busy = false,
     since = 0;
+  let groupPose = 0;
   let faceShift = 0,
     night = [
       "night",
@@ -312,6 +313,7 @@ export function openLake(
     drawShot();
   }
   framingArrows(sheet, shiftGroup);
+  const changePose = poseButton(index => { groupPose = index; drawShot(); });
   let lastShot = -100;
   function drawShot() {
     if (!ready || shot.hidden) return;
@@ -534,6 +536,7 @@ export function openLake(
     box.append(action);
     box.querySelector(".lake-end-actions")?.remove();
     extra.replaceChildren();
+    if (step === "framing") extra.append(changePose);
     if (step === "question") {
       for (const answer of ["Quá oke!", "Cũng được đấy chứ..."] as const) {
         const b = document.createElement("button");
@@ -601,11 +604,12 @@ export function openLake(
   ) {
     g.imageSmoothingEnabled = false;
     g.drawImage(pictures.group, 0, 0, w, h);
+    const portrait = pictures[groupPose ? "face"+groupPose : "face"];
     const size = h * 0.64,
-      faceWidth = (size * pictures.face.width) / pictures.face.height,
+      faceWidth = (size * portrait.width) / portrait.height,
       x = -w * 0.043 + (faceShift * w) / 1200;
     g.drawImage(
-      pictures.face,
+      portrait,
       x,
       h - size + 3 + (moving && save.motion ? Math.sin(t * 1.65) * 1.3 : 0),
       faceWidth,
@@ -807,7 +811,7 @@ export function openLake(
         if (
           step === "question" ||
           (e.target as HTMLElement)?.closest(
-            ".lake-toolbar,.lake-shot,.lake-extra a,.lake-street-exit,.lake-end-actions",
+            ".lake-toolbar,.lake-shot,.lake-extra a,.lake-extra button,.lake-street-exit,.lake-end-actions",
           ) ||
           e.target === timeToggle ||
           (e.target as HTMLElement)?.closest(".lake-station") ||
@@ -1417,6 +1421,7 @@ export function openLake(
       group: "lake-selfie",
       hero: save.hero === "Trang" ? "actors-trang" : "actors-dung",
       face: portraitId(save.hero),
+      face1: poseId(save.hero, 1), face2: poseId(save.hero, 2),
       lantern: "lake-lantern",
     };
     void Promise.all(

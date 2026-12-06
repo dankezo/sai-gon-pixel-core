@@ -3,8 +3,8 @@ export function musicCredit() {
   p.className = "music-credit";
   const artist = document.createElement("a"),
     license = document.createElement("a");
-  artist.href = "https://justinallanarnold.bandcamp.com/track/saigon-saturdays";
-  artist.textContent = "Saigon Saturdays — Justin Allan Arnold";
+  artist.href = "https://incompetech.com/music/royalty-free/";
+  artist.textContent = "Kevin MacLeod · Touching Moments I–V, Evening Fall (Piano), Meditation Impromptu 01";
   license.href = "https://creativecommons.org/licenses/by/4.0/";
   license.textContent = "CC BY 4.0";
   for (const a of [artist, license]) {

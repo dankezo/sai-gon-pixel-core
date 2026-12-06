@@ -119,7 +119,7 @@ export class CityAudio {
     }
     const e = this.engine,
       at = c.currentTime;
-    e.gain.gain.setTargetAtTime(level * level * 0.028, at, 0.14);
+    e.gain.gain.setTargetAtTime(level * level * 0.039, at, 0.14);
     e.pan.pan.setTargetAtTime(position * 0.8, at, 0.1);
     e.osc.frequency.setTargetAtTime(56 + level * 14 - position * 7, at, 0.14);
   }
@@ -136,7 +136,7 @@ export class CityAudio {
   lakeNight(dark: boolean) {
     if (dark === this.nightAtLake) return;
     this.nightAtLake = dark;
-    if (this.piano) this.piano.volume = dark ? .04 : .16;
+    if (this.piano) this.piano.volume = dark ? .023 : .10;
   }
   atLake(active: boolean, music: boolean) {
     if (!active) this.lakeNight(false);
@@ -179,14 +179,51 @@ export class CityAudio {
     o.start(start);
     o.stop(start + len + 0.01);
   }
+  private district = 0;
+  private fading?: HTMLAudioElement;
+  private fadeFrame = 0;
+  private get streetVolume() { return this.quiet ? .028 : .10; }
+  private endFade() {
+    cancelAnimationFrame(this.fadeFrame);
+    this.fading?.pause();
+    this.fading = undefined;
+    if (this.player) this.player.volume = this.streetVolume;
+  }
+  streetScore(mapIndex: number, enabled: boolean) {
+    const district = Math.min(6, Math.floor(Math.max(0, mapIndex) / 3));
+    if (district === this.district) return;
+    this.endFade();
+    const outgoing = this.player;
+    this.district = district;
+    this.player = undefined;
+    this.setMusic(enabled);
+    const incoming = this.player as HTMLAudioElement | undefined;
+    if (!outgoing || outgoing.paused || !incoming || this.lakeside || !enabled) {
+      outgoing?.pause();
+      return;
+    }
+    this.fading = outgoing;
+    const start = performance.now(), initial = outgoing.volume;
+    incoming.volume = 0;
+    const fade = (now: number) => {
+      const k = Math.max(0, Math.min(1, (now - start) / 650));
+      outgoing.volume = initial * (1 - k);
+      incoming.volume = this.streetVolume * k;
+      if (k < 1) this.fadeFrame = requestAnimationFrame(fade);
+      else this.endFade();
+    };
+    this.fadeFrame = requestAnimationFrame(fade);
+  }
   setMusic(enabled: boolean) {
     if (!this.enabled) return;
     if (!enabled || document.hidden) {
+      this.endFade();
       this.player?.pause();
       this.piano?.pause();
       return;
     }
     if (this.lakeside) {
+      this.endFade();
       this.player?.pause();
       if (!this.piano) {
         const embedded = (window as Window & { saigonPiano?: string })
@@ -195,26 +232,24 @@ export class CityAudio {
           embedded ??
             new URL("music/gio-ngang-bo-cat.mp3", document.baseURI).href,
         );
-        this.piano.volume = this.nightAtLake ? .04 : .16;
+        this.piano.volume = this.nightAtLake ? .023 : .10;
         this.piano.loop = true;
       }
       if (this.piano.paused) void this.piano.play().catch(() => {});
       return;
     }
     if (!this.player) {
-      const embedded = (window as Window & { saigonJazz?: string }).saigonJazz;
-      this.player = new Audio(
-        embedded ??
-          new URL("music/saigon-saturdays.mp3", document.baseURI).href,
-      );
+      const file = "piano-" + (this.district + 1) + ".mp3";
+      const local = (window as Window & { saigonStreetMusic?: Record<string,string> }).saigonStreetMusic;
+      this.player = new Audio(local?.[file] ?? new URL("music/" + file, document.baseURI).href);
       this.player.loop = true;
-      this.player.volume = this.quiet ? 0.055 : 0.19;
+      this.player.volume = this.streetVolume;
     }
     if (this.player.paused) void this.player.play().catch(() => {});
   }
   duck(quiet: boolean) {
     this.quiet = quiet;
-    if (this.player) this.player.volume = quiet ? 0.055 : 0.19;
+    if (this.player) this.player.volume = this.streetVolume;
   }
   hum() {
     [330, 392, 370, 330].forEach((note, i) =>

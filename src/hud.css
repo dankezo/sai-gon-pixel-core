@@ -415,7 +415,8 @@
 #scene-load .load-note i::after{content:"";position:absolute;left:9px;top:6px;width:4px;height:4px;background:#bd5846}
 @media(prefers-reduced-motion:no-preference){#scene-load .load-note i{animation:letter-wait 1.4s steps(3,end) infinite}@keyframes letter-wait{50%{translate:0 -2px}}}
 #scene-load.held-frame .load-note{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));animation:notice-load .45s both}
-#scene-load.revealing{opacity:0;pointer-events:none;transition:opacity .24s ease-out}
+#scene-load.held-frame[data-painted] .load-note{visibility:hidden}
+#scene-load.revealing{opacity:0;pointer-events:none;transition:opacity .38s cubic-bezier(.45,0,.24,1)}
 #scene-load button{color:#293139;background:#ffd790;border:2px solid #665440;font:inherit}
 #stage,#special,#modal,.activity,.activity-chat,#scene-load,.fresh-print{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage img,#special img,#modal img{pointer-events:none;-webkit-user-drag:none}
@@ -429,3 +430,23 @@ button,canvas{touch-action:manipulation}
 #stage #context.lens-hit:focus-visible{outline:2px dashed #ffda83}
 #modal-inner .camera-frame button.camera-arrow,.sg-intro-finder .camera-frame button.camera-arrow{background:transparent;border:0;box-shadow:none;padding:0;min-width:44px;width:44px;height:44px;outline-offset:-7px}
 #modal-inner .camera-frame button.camera-arrow::before{position:static;margin:0;inset:auto;width:22px;height:24px;background:#213940d9;border:1px solid #edd39e;box-shadow:none}
+
+#stage #context[data-action="yes"], .sg-intro-practice button.sg-read-sign {
+  background:transparent; border:0; border-radius:0; box-shadow:none; color:#fff0bf;
+  padding:3px 5px; width:max-content; height:auto; min-width:0; min-height:0;
+  font:clamp(17px,2vw,23px)/1.15 var(--pixel); transform:translate(-50%,-100%);
+  text-shadow:-1.5px -1.5px #283037,1.5px -1.5px #283037,-1.5px 1.5px #283037,1.5px 1.5px #283037,0 3px #283037;
+}
+#stage #context[data-action="yes"]::before,.sg-intro-practice button.sg-read-sign::before{display:none}
+#stage #context[data-action="yes"]::after,.sg-intro-practice button.sg-read-sign::after{content:"";display:block;position:absolute;inset:-9px -3px;background:transparent;border:0;box-shadow:none}
+.cat-speech{position:absolute;z-index:5;pointer-events:none;transform:translate(-85%,-100%);background:#ffedc7;color:#393235;border:2px solid #53434a;padding:2px 6px;font:18px/1 var(--pixel)}
+.cat-speech::after{content:"";position:absolute;bottom:-5px;right:7px;border:4px solid transparent;border-top-color:#53434a;border-bottom:0}
+#stage #keys{display:block;pointer-events:auto;padding:0;min-width:0;z-index:3;opacity:1;font:18px/1.15 var(--pixel);background:#213b41;color:#ffedcf;border:2px solid #273139;box-shadow:inset 0 2px #547276,2px 3px #242930}
+#keys summary{display:grid;place-items:center;min-width:39px;min-height:38px;cursor:pointer;list-style:none;color:#ffe0a4}
+#keys summary::-webkit-details-marker{display:none}
+#keys[open] summary{position:absolute;right:0;top:0}
+#keys[open] summary b{font-size:0} #keys[open] summary b::before{content:"×";font:24px var(--pixel)}
+#keys .key-list{display:grid;gap:5px;padding:12px 44px 12px 12px} #keys .touch-help{display:none}
+@media(pointer:coarse){#stage #keys{bottom:calc(max(85px,env(safe-area-inset-bottom)) + 14px);left:12px} #keys .key-list{display:none} #keys .touch-help{display:block;max-width:195px;margin:0;padding:10px 40px 10px 10px}}
+
+.viewfinder .actions .pose-choice,.sg-intro-camera-actions .pose-choice,.lake-box .pose-choice{width:auto;flex:none;font:18px/1.1 var(--pixel);padding:6px 9px;background:#f7dfa9;color:#42351f;border:2px solid #574b41;cursor:pointer}

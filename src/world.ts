@@ -2204,13 +2204,14 @@ export class World {
     const bob = Math.round(Math.sin(time * 2.7));
     for (const spot of this.spots) {
       const offset = spot.kind === "camera" && !this.hasCamera ? 36
-        : spot.kind === "secret" && !this.collectedSecrets.has(spot.id) ? 32
-        : spot.id === this.mapId && !this.stamped.includes(spot.id) ? 51 : 0;
+        : spot.kind === "secret" && !this.collectedSecrets.has(spot.id) ? 25
+        : spot.id === this.mapId && !this.stamped.includes(spot.id) ? 41 : 0;
       const x = Math.round(spot.x - camera);
       if (!offset || x < -7 || x > width + 7) continue;
       const y = ground + spot.y - offset + bob;
-      for (let row = 0; row < 6; row++) {
-        const span = 5 - row;
+      const radius = spot.kind === "camera" ? 5 : 3;
+      for (let row = 0; row <= radius; row++) {
+        const span = radius - row;
         rect(ctx, x - span, y + row, span * 2 + 1, 1, "#203e3e");
         if (span && row) rect(ctx, x-span+1, y+row, span*2-1, 1, row < 3 ? "#c6ffe0" : "#6ee4ae");
       }
@@ -2703,7 +2704,7 @@ export class World {
       if (s.kind === "secret") {
         if (this.collectedSecrets.has(s.id)) continue;
         groundShadow(ctx, s.x, s.y, 12, 2, this.chapter, 8);
-        const y = s.y - 16 + Math.round(Math.sin(time * 3) * 2);
+        const y = s.y - 12 + Math.round(Math.sin(time * 3) * 2);
         rect(ctx, s.x - 6, y, 12, 8, INK);
         rect(ctx, s.x - 5, y + 1, 10, 6, "#f4dfad");
         rect(ctx, s.x - 3, y + 2, 4, 3, "#72948c");
@@ -2750,7 +2751,7 @@ export class World {
     const post = this.spots.find((s) => s.id === this.mapId);
     if (post) {
       const px = Math.round(post.x),
-        py = post.y - 31 + Math.round(Math.sin(time * 2.8) * 1.5);
+        py = post.y - 25 + Math.round(Math.sin(time * 2.8) * 1.5);
       if (visible(px)) {
         const ink = "#432f36",
           paper = this.stamped.includes(post.id) ? "#e8d8ac" : "#ffe799";

@@ -16,13 +16,18 @@ def run(browser):
     errors=[]; missing=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("response",lambda r:missing.append(r.url) if r.status>=400 else None)
-    continue_save(page,url,camera=True)
+    page.add_init_script("""{const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){if(this.src.includes('/music/piano-')) window.lastStreetPiano=this;
+        return play.call(this)};}""")
+    continue_save(page,url,camera=True,music=True)
     route=page.evaluate("__sg.itinerary.map(m=>({id:m.site.id,ch:m.chapter,name:m.site.name,kind:m.site.kind}))")
     assert len(route)==len(set(r["id"] for r in route))==20
     seal_images=set()
     for index,m in enumerate(route):
         page.locator("#scene-load").wait_for(state="hidden")
         assert location(page)==m["id"],(location(page),m)
+        expected="/music/piano-"+str(1+index//3)+".mp3"
+        page.wait_for_function("suffix=>window.lastStreetPiano?.src.endsWith(suffix) && !lastStreetPiano.paused",arg=expected)
         seal=page.locator("#chapter-seal canvas")
         assert seal.get_attribute("data-site")==m["id"]
         seal_images.add(seal.evaluate("canvas=>canvas.toDataURL()"))
@@ -33,6 +38,7 @@ def run(browser):
             page.keyboard.down("ArrowRight")
             page.wait_for_function("id=>__sg.location.site.id!==id",arg=m["id"],timeout=3000)
             page.keyboard.up("ArrowRight")
+            page.wait_for_function("id=>document.querySelector('#stage').dataset.ready===id", arg=route[index+1]["id"])
             assert page.locator("#map-banner strong").inner_text()==route[index+1]["name"]
     assert len(seal_images)==20
     page.evaluate("__sg.world.x=__sg.world.start+17")

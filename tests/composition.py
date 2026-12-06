@@ -18,6 +18,14 @@ def check_camera(page):
     page.evaluate("__sg.world.x=__sg.world.photoX")
     page.keyboard.press("c")
     frame.wait_for()
+    pose=page.get_by_role("button",name="Đổi dáng chụp",exact=False)
+    previous=image()
+    for name in ("Vẫy tay","Thả tim","Tự nhiên"):
+        pose.click()
+        assert name in pose.inner_text()
+        current=image()
+        assert sum(ImageStat.Stat(ImageChops.difference(previous,current)).mean)>3
+        previous=current
     for opposite in [False, True]:
         if opposite:page.get_by_role("button",name="Đổi bên").click()
         before=image()
@@ -46,6 +54,12 @@ def run(browser, url):
     pg=browser.new_page(viewport={"width":900,"height":540})
     pg.set_default_timeout(8500)
     continue_save(pg,url,camera=True,hero="Trang")
+    help_toggle=pg.locator("#keys summary")
+    assert not pg.locator("#keys").evaluate("e=>e.open")
+    help_toggle.click()
+    assert pg.locator("#keys .key-list").is_visible()
+    help_toggle.press("Enter")
+    assert not pg.locator("#keys").evaluate("e=>e.open")
     check_camera(pg)
     maps=pg.evaluate("__sg.itinerary.map(m=>m.site.id)")
     sheet=Image.new("RGB",(1000,700),"#192d32")
@@ -59,7 +73,7 @@ def run(browser, url):
             return {shops:w.shopfronts.every(x=>w.clearFootprint(x,48)),type:tag.classList.contains('lens-hit'),
                 label:tag.getAttribute('aria-label'),visibleText:tag.textContent,hitWidth:r.width,
                 target:getComputedStyle(tag).backgroundColor}}""")
-        assert check["shops"] and check["type"] and not check["visibleText"], (place,check)
+        assert check["shops"] and check["type"] and check["visibleText"]=="[E] Selfie", (place,check)
         assert check["label"]=="Chụp selfie" and check["hitWidth"]>=44 and check["target"]=="rgba(0, 0, 0, 0)", (place,check)
         img=snap(pg).crop((80,256,820,533)).resize((248,101))
         x=(i%4)*250;y=(i//4)*140
@@ -69,6 +83,10 @@ def run(browser, url):
         pg.set_viewport_size({"width":width,"height":height})
         continue_save(pg,url,atLake=True,lakeStep="framing",lakeFilm=1,camera=True)
         pg.locator(".lake-shot canvas").wait_for()
+        selector=pg.get_by_role("button",name="Đổi dáng chụp",exact=False)
+        selector.focus()
+        selector.press("Enter")
+        assert "Vẫy tay" in selector.inner_text() and pg.locator(".lake-stage").get_attribute("data-step")=="framing"
         for step in ["framing","complete"]:
             if step=="complete":
                 # Exercise the stored photo retrieval path separately from the live viewfinder.

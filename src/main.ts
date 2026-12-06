@@ -20,7 +20,7 @@ import "./pixel.css";
 import "./hud.css";
 import { locationMaps, type LocationMap } from "./locations";
 import { streetDetails, photoVisitors, loadStreetCast } from "./venues";
-import { drawStreetLife, installTraffic } from "./streetlife";
+import { drawStreetLife, installTraffic, nearestMotor } from "./streetlife";
 import { cardPicture, sourceLink, sources, history } from "./postcards";
 import {
   drawScene,
@@ -43,7 +43,7 @@ import {
   showPrint,
   portraitId,
   shutterFlash,
-  viewfinder,
+  viewfinder, poseButton, loadFaces,
 } from "./selfie";
 import { sealIcon } from "./seals";
 import { chapters } from "./chapters";
@@ -57,7 +57,7 @@ const canvas = by<HTMLCanvasElement>("game"),
 const figures = document.createElement("canvas");
 const figureCtx = figures.getContext("2d")!;
 function sharedStreetArt() {
-  const traffic = (["flowers","scooter"] as const).map(type =>
+  const traffic = (["flowers","scooter","bus","cargo","taxi"] as const).map(type =>
     loadPainting("traffic-" + type).then(image => installTraffic(type, image)));
   const actors = (["Dũng","Trang"] as const).map(hero =>
     loadPainting(hero === "Dũng" ? "actors-dung" : "actors-trang").then(sheet => setStreetPortrait(hero,sheet)));
@@ -349,7 +349,7 @@ function fit() {
   const touch =
     matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
   by("touch").hidden = !touch;
-  by("keys").hidden = touch;
+  by("keys").hidden = false;
   const stickMode = touch && save.controls === "stick";
   by("stick").hidden = !stickMode;
   by("arrows").hidden = stickMode;
@@ -380,6 +380,11 @@ function fit() {
 }
 new ResizeObserver(fit).observe(stage);
 let strokes = 0;
+const catSpeech = document.createElement("output");
+catSpeech.className = "cat-speech";
+catSpeech.hidden = true;
+stage.append(catSpeech);
+let petSpeechUntil = 0;
 let disco: MuopDisco | undefined;
 function stopDisco() {
   if (!disco) return;
@@ -432,7 +437,6 @@ function enter(
   delete stage.dataset.ready;
   by("context").hidden = true;
   lastNear = "";
-  titleCard(m);
   world.hearts = Math.max(1, Math.min(3, hearts));
   world.hasCamera = save.camera;
   world.collectedSecrets = new Set(save.secrets);
@@ -463,10 +467,13 @@ function enter(
     waitingForScene = false;
     render();
     stage.dataset.ready = m.site.id;
+    titleCard(m);
+    audio.streetScore(itinerary.indexOf(m), save.music);
     transition.reveal();
     const index = itinerary.indexOf(m);
     const ahead = () => {
       if (entryGeneration !== generation) return;
+      void loadFaces(save.hero).catch(() => {});
       for (const next of itinerary.slice(index + 1, index + 3))
         void Promise.all([loadScene(next.site.id),loadStreetCast(next.theme)]).catch(() => {});
       if (index === itinerary.length-1) preloadLake();
@@ -1188,10 +1195,11 @@ function interact() {
   if (s.kind === "pet") {
     if (disco) return;
     strokes++;
-    const line = ["Meo meo", "Ư ư…", "u ii a i uu ii a i"][strokes - 1];
-    say(line, 1.8);
+    const line = ["Meo meo", "Ư ư…", "Rừ rừ…", "u ii a i uu ii a i"][strokes - 1];
+    catSpeech.textContent = line;
+    petSpeechUntil = performance.now() + 1500;
     if (save.sound) audio.tone(460 + strokes * 30, .13, .022, "triangle", 0, 360);
-    if (strokes === 3) {
+    if (strokes === 4) {
       strokes = 0;
       audio.setMusic(false);
       disco = new MuopDisco(s.x, performance.now(), save.sound && save.music,
@@ -1453,6 +1461,7 @@ async function photo(chosen?: Spot) {
     );
     actions(
       button("Đổi bên", () => lens.flip()),
+      poseButton(lens.setPose),
       shutter,
     );
     preview.focus({ preventScroll: true });
@@ -1504,6 +1513,7 @@ const codes: Record<string, string> = {
 };
 addEventListener("keydown", (e) => {
   if (activityOpen()) return;
+  if (e.target instanceof HTMLElement && e.target.closest("#keys summary") && ["Space","Enter"].includes(e.code)) return;
   if (
     dialog.open &&
     panel.dataset.page === "Tạm dừng" &&
@@ -1525,7 +1535,7 @@ addEventListener("keydown", (e) => {
     return;
   e.preventDefault();
   if (!e.repeat) key(codes[e.code], true);
-  by("keys").classList.add("learned");
+
 });
 addEventListener("keyup", (e) => held.delete(codes[e.code]));
 addEventListener("blur", clearInput);
@@ -1826,6 +1836,13 @@ new ResizeObserver(() => {
 }).observe(by("hud"));
 function hint(near: Spot | undefined) {
   const focus = near;
+  const scale = stageWidth / canvas.width, sy = stageHeight / canvas.height;
+  const ground = Math.round(canvas.height * (canvas.height > canvas.width ? .8 : .81));
+  catSpeech.hidden = focus?.kind !== "pet" || performance.now() >= petSpeechUntil;
+  if (!catSpeech.hidden && focus) {
+    catSpeech.style.left = Math.round((focus.x - cam)*scale) + "px";
+    catSpeech.style.top = Math.round((ground + focus.y - 23)*sy) + "px";
+  }
   if (!focus || (disco && focus.kind === "pet") || world.hearts <= 0 || world.rideLeft) {
     contextButton.hidden = true;
     lastNear = "";
@@ -1837,23 +1854,21 @@ function hint(near: Spot | undefined) {
   const touch = matchMedia("(pointer:coarse)").matches;
   if (lastNear !== key) {
     lastNear = key;
-    const name = focus.kind === "food" ? "Ăn thử"
+    const name = lens ? "Selfie" : focus.kind === "pet" ? "Vuốt" : focus.kind === "food" ? "Ăn thử"
       : ["stamp","bonus","place"].includes(focus.kind) ? (save.stamps.includes(focus.id) ? "Đọc thẻ" : "Đóng dấu")
       : focus.kind === "job" ? (({cat:"Hỏi thăm bà Sáu",bin:"Hỏi chuyện cô Tư",dance:"Trò chuyện với Vy"} as Record<string,string>)[focus.id] ?? focus.name)
       : focus.kind === "ride" ? "Lên xe Cúp" : focus.kind === "exit" ? "Sang phố" : focus.name;
-    contextButton.textContent = lens ? "" : (touch ? "" : "[E] ") + name;
+    contextButton.textContent = (touch ? "" : "[E] ") + name;
     contextButton.setAttribute("aria-label", lens ? (world.hasCamera ? "Chụp selfie" : "Tìm máy ảnh") : contextButton.textContent);
     contextButton.dataset.action = "yes";
     contextButton.removeAttribute("aria-disabled");
     contextButton.tabIndex = 0;
     contextButton.hidden = false;
   }
-  const scale = stageWidth / canvas.width, sy = stageHeight / canvas.height;
   const half = Math.min(stageWidth * .43, hintWidth / 2 + 5);
-  const anchor = Math.round((focus.x - cam) * scale);
+  const anchor = Math.round((focus.x - cam + (focus.kind === "job" ? -17 : focus.kind === "pet" && !catSpeech.hidden ? 27 : 0)) * scale);
   contextButton.style.left = Math.round(Math.max(half, Math.min(stageWidth-half, anchor)))+"px";
-  const ground = Math.round(canvas.height * (canvas.height > canvas.width ? .8 : .81));
-  const clearance = lens ? 26 : focus.kind === "food" ? (focus.y ? 60 : 77) : focus.kind === "job" ? 72 : 64;
+  const clearance = lens ? 53 : focus.kind === "pet" ? 22 : focus.kind === "food" ? (focus.y ? 55 : 69) : focus.kind === "job" ? 52 : focus.kind === "exit" ? 18 : 43;
   contextButton.style.top = Math.round(Math.max(hudBottom + hintHeight + 5,(ground + focus.y - clearance)*sy))+"px";
 }
 let stride = 0,
@@ -1899,15 +1914,7 @@ function frame(ts: number) {
         }
       }
       const venueDistance = Math.abs(world.x - locationMap.site.x);
-      const nightTraffic = [1, 2, 4].includes(world.chapter),
-        period = nightTraffic ? 650 : 835;
-      const rider =
-        (save.motion ? t : 0) * (nightTraffic ? 53 : 29) +
-        world.chapter * 113 +
-        365 -
-        world.x;
-      const offset =
-        ((((rider + period / 2) % period) + period) % period) - period / 2;
+      const traffic = nearestMotor(world.x,world.chapter,save.motion ? t : 0);
       const eatDistance = Math.min(
         300,
         ...world.spots
@@ -1915,8 +1922,8 @@ function frame(ts: number) {
           .map((s) => Math.abs(s.x - world.x)),
       );
       audio.motor(
-        save.sound ? Math.max(0, 1 - Math.abs(offset) / 175) : 0,
-        Math.max(-1, Math.min(1, offset / 120)),
+        save.sound && save.motion ? traffic.level : 0,
+        traffic.pan,
       );
       const photoDistance = Math.abs(world.x - world.photoX);
       if (photoDistance < 65 && !heardShutter && save.sound) {
