@@ -91,10 +91,6 @@ export function addStreetStops(w: World, m: LocationMap) {
       y: 0,
       note: "",
     });
-  if (!w.spots.some(s => s.kind === "camera")) {
-    w.spots.push({kind:"camera", id:"may-anh-" + m.site.id, name:"Máy ảnh", note:"Cuộn phim hai kiểu.",
-      x:position(m.start + (m.end-m.start)*0.34), y:0});
-  }
   for (const desired of [m.start + 76, m.end - 100]) {
     let winner: number | undefined,
       score = Infinity;

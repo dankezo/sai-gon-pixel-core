@@ -336,10 +336,10 @@ export function streetDetails(
       c.fillRect(px, ground - 6 + (i % 3) * 3, 3, 1);
     }
   }
-  if (theme === "theatre" || theme === "cafe") {
+  if (theme === "theatre") {
     for (const d of [-1, 1]) {
       const px = Math.round(center + 106 * d - cam);
-      if (px < -8 || px > w + 8) continue;
+      if (px < -8 || px > w + 8 || !clear(center + 106 * d, 14)) continue;
       c.fillStyle = "#403d4b";
       c.fillRect(px - 2, base - 29, 3, 35);
       c.fillRect(px - 4, base + 4, 7, 2);

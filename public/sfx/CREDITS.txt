@@ -1,4 +1,5 @@
 Hiệu ứng và âm thanh môi trường — Sài Gòn Pixel
+Tiếng màn trập máy ảnh trong shutter.mp3 được tổng hợp riêng cho trò chơi.
 Bước chân 1–4: GboxMikeFozzy, Footsteps, CC0 1.0. Cắt khoảng lặng, chuyển MP3.
 https://opengameart.org/content/footsteps-0
 Tiếng bấm, nhặt và va chạm: Kenney, Interface Sounds (click_001), RPG Audio (handleCoins, bookFlip2), Impact Sounds (impactPunch_heavy_000), CC0 1.0. Chuyển MP3.

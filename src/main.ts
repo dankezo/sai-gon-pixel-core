@@ -799,8 +799,8 @@ function photoGallery(list: HTMLElement, fromHome = false) {
   if (!save.photos.length) {
     const instructions = document.createElement("p");
     instructions.textContent = fromHome ? "Ảnh bạn chụp trong hành trình sẽ hiện ở đây." : world.hasCamera
-      ? "Đến dấu máy ảnh trên phố, căn góc và bấm Chụp ảnh."
-      : "Chạm vào chiếc máy ảnh trên phố để nhận hai kiểu phim.";
+      ? "Đến góc selfie rồi bấm Chụp."
+      : "Máy ảnh ở chiếc ghế trước Dinh Độc Lập.";
     list.prepend(instructions);
     return;
   }
@@ -1026,6 +1026,7 @@ function visitLake() {
   audio.atLake(true, save.music);
   stopSpecial = openLake(special, save, {
     firstFrame: transition.reveal,
+    shutter: playShutter,
     previousStreet: () => enter(world.chapter, world.x, world.hearts),
     loadFailed: transition.failed,
     nightMix: dark => audio.lakeNight(dark),
@@ -1189,7 +1190,7 @@ function offerFilm() {
   if (!world.hasCamera || save.film > 3) return;
   const row = panel.querySelector(".actions") ?? panel;
   row.append(
-    button("Nạp cuộn phim · 6 kiểu", () => {
+    button("Nạp phim (6 kiểu)", () => {
       save.film = 6;
       saveNow();
       sync();
@@ -1223,7 +1224,7 @@ async function playStreetJob(id: Activity) {
   if (won) { placeMuop(); sync(); }
 }
 function eat(s: Spot) {
-  modal("GÓC NHÌN THỨ NHẤT", s.name);
+  modal("MÓN VỈA HÈ", s.name);
   audio.duck(true);
   stopDining = openDining(
     panel,
@@ -1298,7 +1299,7 @@ function interact() {
       const tip = document.createElement("p");
       tip.className = "quest-note";
       tip.textContent =
-        "Chiếc máy ảnh có mũi tên xanh trên phố này chứa hai kiểu phim.";
+        "Nhặt máy ảnh trên ghế trước Dinh Độc Lập. Máy có sẵn hai kiểu phim.";
       panel.append(tip);
       actions(
         button("Đi tiếp", close),
@@ -1415,7 +1416,7 @@ function collect(s: Spot) {
 async function photo(chosen?: Spot) {
   if (dialog.open) return;
   if (!world.hasCamera) {
-    say("Tìm máy ảnh có mũi tên xanh trên phố này.", 4);
+    say("Máy ảnh ở chiếc ghế trước Dinh Độc Lập.", 4);
     return;
   }
   if (save.film <= 0) {
@@ -1444,7 +1445,7 @@ async function photo(chosen?: Spot) {
       save.motion,
     );
     if (!preview.isConnected || !dialog.open) return;
-    framingArrows(preview, lens.shift);
+    const progress = framingArrows(preview, lens.shift);
     const scale = document.createElement("input");
     scale.type = "range";
     scale.min = ".72";
@@ -1455,12 +1456,14 @@ async function photo(chosen?: Spot) {
     scale.oninput = () => lens.zoom(Number(scale.value));
     const label = document.createElement("label");
     label.className = "framing";
-    label.append("Cỡ chân dung", scale);
+    label.append("Cỡ ảnh", scale);
     panel.append(label);
     const shutter = button(
       "Chụp ảnh",
       () => {
+        playShutter();
         shutter.disabled = true;
+        progress("Đang in ảnh…");
         const snap = document.createElement("canvas"),
           generation = runGeneration;
         snap.width = preview.width;
@@ -1471,6 +1474,7 @@ async function photo(chosen?: Spot) {
         snap.toBlob(async (blob) => {
           if (!blob) {
             shutter.disabled = false;
+            progress("");
             return;
           }
           const id =
@@ -1478,7 +1482,6 @@ async function photo(chosen?: Spot) {
             "#" +
             Array.from(crypto.getRandomValues(new Uint32Array(2))).join("-");
           try {
-            if (save.sound) audio.shutter(0.62);
             await storePhoto(id, blob);
             if (generation !== runGeneration) return;
             save.film = Math.max(0, save.film - 1);
@@ -1521,8 +1524,14 @@ async function photo(chosen?: Spot) {
       "primary",
     );
     const pose = poseButton(lens.setPose);
-    const picker = personalPortrait(image => { lens.setPersonal(image); pose.hidden = Boolean(image); }, value => { shutter.disabled = value; });
+    const picker = personalPortrait(image => { lens.setPersonal(image); pose.hidden = Boolean(image); }, value => {
+      shutter.disabled = value;
+      progress(value ? "Đang tách nền…" : "");
+    }, playShutter);
     dialog.addEventListener("close",picker.cancel,{once:true});
+    shutter.textContent = "Chụp";
+    shutter.prepend(icon("camera"));
+    shutter.setAttribute("aria-label", "Chụp ảnh");
     actions(button("Đổi bên", () => lens.flip()), pose, picker.box, shutter);
     preview.focus({ preventScroll: true });
   } catch {
@@ -1640,12 +1649,15 @@ by("album").onclick = album;
 by("settings").onclick = options;
 by("ride-button").onclick = () => rideButton();
 by("map-open").onclick = map;
+function playShutter() {
+  if (save.sound) audio.shutter(.82);
+}
 function enableAudio() {
   audio.begin(save.music);
-  window.removeEventListener("pointerdown", enableAudio);
+  window.removeEventListener("click", enableAudio, true);
   window.removeEventListener("keydown", enableAudio);
 }
-window.addEventListener("pointerdown", enableAudio);
+window.addEventListener("click", enableAudio, true);
 window.addEventListener("keydown", enableAudio);
 by("context").onclick = interact;
 function cameraTarget() {
@@ -1912,14 +1924,15 @@ function hint(near: Spot | undefined) {
   const lens = focus.kind === "selfie";
   contextButton.classList.toggle("lens-hit", lens);
   const key = focus.id + ":" + world.hasCamera + ":" + world.stamped.includes(focus.id);
-  const touch = matchMedia("(pointer:coarse)").matches;
+  const touch = stage.classList.contains("touch-layout");
   if (lastNear !== key) {
     lastNear = key;
     const name = lens ? "Selfie" : focus.kind === "pet" ? "Vuốt" : focus.kind === "food" ? "Ăn thử"
       : ["stamp","bonus","place"].includes(focus.kind) ? (save.stamps.includes(focus.id) ? "Đọc thẻ" : "Đóng dấu")
       : focus.kind === "job" ? (({cat:"Hỏi thăm bà Sáu",bin:"Hỏi chuyện cô Tư",dance:"Trò chuyện với Vy"} as Record<string,string>)[focus.id] ?? focus.name)
       : focus.kind === "ride" ? "Lên xe Cúp" : focus.kind === "exit" ? "Sang phố" : focus.name;
-    contextButton.textContent = (touch ? "" : "[E] ") + name;
+    contextButton.textContent = (touch ? "" : "[E] ") + (lens && touch ? "Chụp" : name);
+    if (lens && touch) contextButton.prepend(icon("camera"));
     contextButton.setAttribute("aria-label", lens ? (world.hasCamera ? "Chụp selfie" : "Tìm máy ảnh") : contextButton.textContent);
     contextButton.dataset.action = "yes";
     contextButton.removeAttribute("aria-disabled");
@@ -1927,7 +1940,7 @@ function hint(near: Spot | undefined) {
     contextButton.hidden = false;
   }
   const half = Math.min(stageWidth * .43, hintWidth / 2 + 5);
-  const anchor = Math.round((focus.x - cam + (focus.kind === "job" ? -17 : focus.kind === "pet" && !catSpeech.hidden ? 27 : 0)) * scale);
+  const anchor = Math.round(((lens && touch ? world.x : focus.x) - cam + (focus.kind === "job" ? -17 : focus.kind === "pet" && !catSpeech.hidden ? 27 : 0)) * scale);
   contextButton.style.left = Math.round(Math.max(half, Math.min(stageWidth-half, anchor)))+"px";
   const clearance = lens ? 53 : focus.kind === "pet" ? 22 : focus.kind === "food" ? (focus.y ? 55 : 69) : focus.kind === "job" ? 52 : focus.kind === "exit" ? 18 : 43;
   contextButton.style.top = Math.round(Math.max(hudBottom + hintHeight + 5,(ground + focus.y - clearance)*sy))+"px";
@@ -2196,6 +2209,7 @@ function leaveTrial(hero: typeof save.hero, controls: typeof save.controls,
 
 fit();
 function openLanding(newJourney = false) {
+  audio.titleScore(save.music);
   const transition = holdScene("Đang mở sổ Sài Gòn…");
   stage.inert = true;
   special.hidden = false;
@@ -2227,6 +2241,7 @@ function openLanding(newJourney = false) {
       returning: save.started,
       hero: save.hero,
       controls: save.controls,
+      shutter: playShutter,
       sound: save.sound,
       motion: save.motion,
       onStart: leaveTrial,

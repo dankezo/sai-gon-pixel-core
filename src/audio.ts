@@ -41,6 +41,7 @@ export class CityAudio {
     this.loading = true;
     for (const name of [
       "touch",
+      "shutter",
       "paper",
       "pickup",
       "hurt",
@@ -148,9 +149,14 @@ export class CityAudio {
     this.tone(276,.14,.014,"triangle",.69,182);
   }
   shutter(volume: number) {
-    this.effect("touch", volume, 0.84);
-    this.effect("paper", volume * 0.28, 1.7);
-    this.tone(680, 0.023, volume * 0.04, "triangle", 0.045, 215);
+    if (!this.enabled || document.hidden) return;
+    if (this.ctx?.state === "running" && this.samples.has("shutter")) {
+      this.effect("shutter", volume);
+    } else {
+      const click = new Audio(this.url("shutter"));
+      click.volume = volume;
+      void click.play().catch(() => {});
+    }
   }
   private nightAtLake = false;
   lakeNight(dark: boolean) {
@@ -199,7 +205,8 @@ export class CityAudio {
     o.start(start);
     o.stop(start + len + 0.01);
   }
-  private district = 0;
+  private district = -1;
+  titleScore(enabled: boolean) { this.changeScore(-1, enabled); }
   private fading?: HTMLAudioElement;
   private fadeFrame = 0;
   private get streetVolume() { return this.quiet ? .028 : .10; }
@@ -211,6 +218,9 @@ export class CityAudio {
   }
   streetScore(mapIndex: number, enabled: boolean) {
     const district = Math.min(6, Math.floor(Math.max(0, mapIndex) / 3));
+    this.changeScore(district, enabled);
+  }
+  private changeScore(district: number, enabled: boolean) {
     if (district === this.district) return;
     this.endFade();
     const outgoing = this.player;
@@ -259,7 +269,7 @@ export class CityAudio {
       return;
     }
     if (!this.player) {
-      const file = "piano-" + (this.district + 1) + ".mp3";
+      const file = this.district < 0 ? "saigon-saturdays.mp3" : "piano-" + (this.district + 1) + ".mp3";
       const local = (window as Window & { saigonStreetMusic?: Record<string,string> }).saigonStreetMusic;
       this.player = new Audio(local?.[file] ?? new URL("music/" + file, document.baseURI).href);
       this.player.loop = true;

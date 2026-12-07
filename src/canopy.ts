@@ -293,6 +293,8 @@ function gradedGrove(image: HTMLImageElement, chapter: number) {
   grade.height = image.height;
   const g = grade.getContext("2d")!;
   g.drawImage(image, 0, 0);
+  // The lower-left cell contains stray red leaves from the neighbouring flame tree.
+  g.clearRect(280, 320, 40, 320);
   g.globalCompositeOperation = "source-atop";
   g.fillStyle = [
     "#ffd37818",

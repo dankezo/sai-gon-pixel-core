@@ -1,8 +1,8 @@
 [Tiếng Việt](../README.md) · **English** · [简体中文](README.zh.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
-# A Day in Saigon · Một vòng Sài Gòn
+# Sài Gòn Pixel Core · A Day in Saigon
 
-Ride past the red-brick cathedral, stop for a bowl of phở, then catch the last light with your friends by the lake. *Một vòng Sài Gòn* is a free browser game by Danny Phan, told in Vietnamese through twenty walkable places.
+Ride past the red-brick cathedral, stop for a bowl of phở, then catch the last light with your friends by the lake. *Sài Gòn Pixel Core* is a free browser game by Danny Phan, told in Vietnamese through twenty walkable places.
 
 **[Play in your browser](https://dankezo.github.io/sai-gon-pixel-core/)** · [Watch the gameplay trailer · 0:25](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
@@ -14,7 +14,7 @@ Ride past the red-brick cathedral, stop for a bowl of phở, then catch the last
 
 ## Your camera roll
 
-Every street has a camera worth two exposures. Touch it to collect, step into the corner marks and press **C**. Change the character’s pose, pick a file, or allow the front camera when asked. The original portrait is processed on your device. The finished picture stays in this browser’s album and can be exported as a PNG.
+Pick up your camera and two exposures outside Independence Palace. At a selfie spot, press **C** or tap **Chụp**. Refill your film at a stamp stand. Change the character’s pose, pick a file, or allow the front camera when asked. The original portrait is processed on your device. The finished picture stays in this browser’s album and can be exported as a PNG.
 
 ## Controls
 

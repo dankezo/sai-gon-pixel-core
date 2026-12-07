@@ -204,6 +204,7 @@ async function cutout(file: File, signal: AbortSignal) {
 export function personalPortrait(
   change: (portrait: HTMLCanvasElement | null) => void,
   busy: (value: boolean) => void,
+  shutter: () => void,
 ) {
   const box = document.createElement("div"),
     choose = document.createElement("button");
@@ -216,16 +217,17 @@ export function personalPortrait(
   input.accept = "image/*";
   input.hidden = true;
   choose.textContent = "Ảnh của bạn";
-  reset.textContent = "Dùng nhân vật";
+  reset.textContent = "Nhân vật";
+  reset.setAttribute("aria-label", "Dùng nhân vật");
   reset.hidden = true;
   status.setAttribute("role", "status");
   const sources = document.createElement("dialog");
   sources.className = "portrait-sources";
   sources.setAttribute("aria-label", "Chọn ảnh chân dung");
   const title = document.createElement("h3");
-  title.textContent = "Bạn muốn dùng ảnh nào?";
+  title.textContent = "Thêm chân dung";
   const privacy = document.createElement("p");
-  privacy.textContent = "Ảnh gốc và hình từ camera chỉ được xử lý trên thiết bị. Game chỉ lưu tấm ảnh ghép bạn đã chụp vào album của trình duyệt này.";
+  privacy.textContent = "Ảnh gốc ở trên máy của bạn. Album trong trình duyệt chỉ lưu ảnh đã ghép.";
   const message = document.createElement("p");
   message.setAttribute("role", "status");
   const video = document.createElement("video");
@@ -257,7 +259,7 @@ export function personalPortrait(
     window.removeEventListener("pagehide", dismiss);
   }
   const onVisibility = () => { if (document.hidden) dismiss(); };
-  const camera = option("Dùng camera", async () => {
+  const camera = option("Mở camera", async () => {
     stopStream();
     const current = session;
     camera.disabled = true;
@@ -276,7 +278,7 @@ export function personalPortrait(
       if (session !== current) return;
       take.hidden = false;
       camera.hidden = true;
-      message.textContent = "Nhìn vào ống kính rồi bấm Lấy khung hình.";
+      message.textContent = "Nhìn vào ống kính rồi bấm Chụp.";
       take.focus();
     } catch (error) {
       if (session !== current) return;
@@ -286,8 +288,9 @@ export function personalPortrait(
         : "Chưa mở được camera. Hãy chọn ảnh có sẵn hoặc thử lại.";
     } finally { if (session === current || !stream) camera.disabled = false; }
   });
-  const take = option("Lấy khung hình", () => {
+  const take = option("Chụp", () => {
     if (!video.videoWidth || !stream) return;
+    shutter();
     const frame = document.createElement("canvas");
     frame.width = video.videoWidth; frame.height = video.videoHeight;
     const ctx = frame.getContext("2d")!;
@@ -302,9 +305,11 @@ export function personalPortrait(
       void useFile(new File([blob], "chan-dung.jpg", {type:"image/jpeg"}));
     }, "image/jpeg", .92);
   });
-  option("Chọn ảnh có sẵn", () => { dismiss(); input.click(); });
-  option("Quay lại", dismiss);
-  sources.append(title,privacy,video,message,controls);
+  option("Chọn ảnh", () => { dismiss(); input.click(); });
+  const back = option("×", dismiss);
+  back.className = "source-close";
+  back.setAttribute("aria-label", "Quay lại");
+  sources.append(title,back,privacy,video,message,controls);
   sources.addEventListener("cancel", event => {event.preventDefault(); dismiss();});
   sources.addEventListener("keydown", event => event.stopPropagation());
   choose.onclick = () => {
@@ -326,20 +331,22 @@ export function personalPortrait(
     input.value = "";
     change(null);
     busy(false);
+    choose.disabled = false;
     status.textContent = "";
     reset.hidden = true;
   };
   async function useFile(file: File) {
     cancel();
     const task = (controller = new AbortController());
-    status.textContent = "Đang tách nền trên máy…";
+    status.textContent = "";
+    choose.disabled = true;
     busy(true);
     reset.hidden = false;
     try {
       const result = await cutout(file, task.signal);
       if (task.signal.aborted) return;
       change(result);
-      status.textContent = "Đã ghép vào khung";
+      status.textContent = "";
     } catch (e) {
       if (!task.signal.aborted)
         status.textContent =
@@ -349,6 +356,7 @@ export function personalPortrait(
     } finally {
       if (controller === task) {
         busy(false);
+        choose.disabled = false;
         input.value = "";
       }
     }

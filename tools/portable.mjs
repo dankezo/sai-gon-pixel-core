@@ -74,7 +74,7 @@ const sounds = Object.fromEntries(
         readFileSync(join("dist/sfx", f)).toString("base64"),
     ]),
 );
-const music = Object.fromEntries(readdirSync("dist/music").filter(f => f.startsWith("piano-") && f.endsWith(".mp3"))
+const music = Object.fromEntries(readdirSync("dist/music").filter(f => (f.startsWith("piano-") || f === "saigon-saturdays.mp3") && f.endsWith(".mp3"))
   .map(f => [f, "data:audio/mpeg;base64," + readFileSync(join("dist/music", f)).toString("base64")]));
 html = html.replace(
   "<head>",

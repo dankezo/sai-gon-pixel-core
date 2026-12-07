@@ -22,6 +22,16 @@ export function framingArrows(
     arrow.onclick = () => shift(sign * 0.25);
     frame.append(arrow);
   }
+  const veil = document.createElement("div");
+  veil.className = "camera-progress";
+  veil.setAttribute("role", "status");
+  veil.hidden = true;
+  frame.append(veil);
+  return (message: string) => {
+    veil.textContent = message;
+    veil.hidden = !message;
+    frame.setAttribute("aria-busy", String(Boolean(message)));
+  };
 }
 export function showPrint(
   host: HTMLElement,

@@ -1,4 +1,4 @@
-# Một vòng Sài Gòn · Press kit
+# Sài Gòn Pixel Core · Press kit
 
 **[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/)** · [Trailer MP4 ngang](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Poster](trailer.webp) · [Ảnh màn hình mở đầu](mo-dau.webp) · [Tác giả Danny Phan](https://dannyphan.me/)
 

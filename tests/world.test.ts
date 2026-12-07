@@ -47,7 +47,7 @@ test("Nội dung có 12 dấu chính, 2 dấu thưởng, 10 món và 10 bí mậ
   );
 });
 test("Thùng đặc chặn từ bên, có thể nhảy lên thùng rồi nhảy lên mái", () => {
-  const w = new World(0, "Dũng", 660);
+  const w = new World(1, "Dũng", 660);
   for (let t = 0; t < 30; t++)
     w.step(dt, { dir: 1, jump: false, pressed: false });
   assert.equal(w.x, 677);
@@ -62,7 +62,7 @@ test("Thùng đặc chặn từ bên, có thể nhảy lên thùng rồi nhảy 
   );
 });
 test("Bưu thiếp mái hiên đòi đứng được trên mái", () => {
-  const w = new World(0, "Dũng", 779);
+  const w = new World(1, "Dũng", 779);
   for (let t = 0; t < 50; t++) {
     w.step(dt, { dir: 0, jump: true, pressed: t === 0 });
     assert.equal(w.takePickups().length, 0);

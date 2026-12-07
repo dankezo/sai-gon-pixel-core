@@ -371,7 +371,7 @@ export const streetChallenges = [
   {
     id: "camera-step",
     name: "Chiếc máy bên ghế đá",
-    hint: "Nhảy lên ghế dưới tán cây Lê Duẩn, nhặt chiếc máy ảnh bọc da.",
+    hint: "Lên ghế ở Dinh Độc Lập để lấy máy ảnh.",
   },
   {
     id: "ember-kitchen",
@@ -1718,33 +1718,19 @@ export class World {
     [680, this.length - 825].forEach((start, i) => {
       const left = start + (i ? 9 : 0),
         top = -54;
-      const split = i === 1 && c > 0;
-      const gap = [0, 14, 19, 23, 26][c];
-      const prizeX = left + (split ? 126 : 99);
-      this.platforms.push({ left, right: left + 32, y: -23, style: "crate" });
-      if (split) {
-        this.platforms.push(
-          { left: left + 48, right: left + 86, y: top + 7, style: "awning" },
-          { left: left + 86 + gap, right: left + 147, y: top, style: "deck" },
-        );
+      const prizeX = left + 99;
+      // Mix rooftop letters with envelopes left on a bench at pavement level.
+      const onBench = i === 1 || c === 0;
+      if (onBench) {
+        this.platforms.push({ left: prizeX - 17, right: prizeX + 17, y: -10, style: "bench" });
       } else {
-        this.platforms.push({
-          left: left + 48,
-          right: left + 140,
-          y: top,
-          style: i ? "deck" : "awning",
-        });
+        this.platforms.push({ left, right: left + 32, y: -23, style: "crate" });
+        this.platforms.push({ left: left + 48, right: left + 124, y: top, style: "awning" });
       }
-      this.platforms.push({
-        left: left + 158,
-        right: left + 186,
-        y: -28,
-        style: "crate",
-      });
       this.spots.push({
         id: "secret-" + c + "-" + i,
         x: prizeX,
-        y: top,
+        y: onBench ? -10 : top,
         name: hiddenNames[c][i],
         note: hiddenNotes[c][i],
         kind: "secret",
@@ -1781,12 +1767,11 @@ export class World {
         x: 400,
         y: -13,
         name: "Nhặt máy ảnh",
-        note: "Máy ảnh nằm trên bậc. Nhảy lên lấy để chụp bưu thiếp cùng Dũng hoặc Trang.",
+        note: "Trên ghế có máy ảnh và hai kiểu phim.",
       });
     // Side paths are built from the same platform edges used for landing.
     const sidePaths: Platform[][] = [
       [
-        { left: 328, right: 358, y: -10, style: "bench" },
         { left: 382, right: 420, y: -13, style: "bench" },
       ],
       [

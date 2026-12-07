@@ -18,12 +18,12 @@ export const jobNames: Record<Activity, string> = {
 };
 const instructions: Record<Activity, string> = {
   cat: "Nhớ chỗ Mướp chui vào. Theo dõi ba chiếc giỏ đổi chỗ rồi chọn giỏ có Mướp.",
-  bin: "Cùng cô Tư nâng thùng. Nhấn liên tiếp để giữ lực cho đến khi thùng đứng thẳng.",
+  bin: "Nhấn liên tục để phụ cô Tư dựng thùng lên.",
   dance:
     "Chạm mũi tên hoặc dùng bốn phím hướng khi dấu gặp vạch sáng phía dưới.",
   guitar:
-    "Nốt chạy từ phải sang trái. Bấm 1–4 hoặc chạm đúng dây khi nốt tới vạch vàng.",
-  fish: "Khi kim vào dải xanh, bấm Kéo cần. Mỗi lần đúng sẽ kéo cá lại gần một chút.",
+    "Khi nốt tới vạch vàng, chạm đúng dây hoặc bấm phím 1–4.",
+  fish: "Bấm Kéo cần khi kim vào dải xanh. Kéo đủ ba con cá.",
 };
 const conclusions: Record<Activity, string> = {
   cat: "Mướp dụi đầu vào chân bà. “Bữa nay con có công lớn nghen!”",

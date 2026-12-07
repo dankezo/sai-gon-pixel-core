@@ -95,7 +95,7 @@ def run(browser,url):
     pg.screenshot(path=OUT/"anh-moi-chup-lon.png")
     pg.keyboard.press("c");assert not pg.locator("dialog[open]").count()
     pg.evaluate("__sg.world.x=__sg.location.site.x");pg.keyboard.press("e")
-    pg.get_by_role("button",name="Nạp cuộn phim · 6 kiểu").click();assert pg.evaluate("__sg.save.film")==6
+    pg.get_by_role("button",name="Nạp phim (6 kiểu)").click();assert pg.evaluate("__sg.save.film")==6
     pg.evaluate("__sg.world.x=__sg.world.length-15");pg.keyboard.down("ArrowRight")
     pg.wait_for_function("__sg.world.mapId==='ducba'");pg.keyboard.up("ArrowRight")
     pg.evaluate("__sg.setLocation('duongsach')");approach(pg,"cat")

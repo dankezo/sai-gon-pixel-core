@@ -1,8 +1,8 @@
 [Tiếng Việt](../README.md) · [English](README.en.md) · **简体中文** · [Français](README.fr.md) · [Русский](README.ru.md)
 
-# 西贡漫游 · Một vòng Sài Gòn
+# Sài Gòn Pixel Core · 西贡漫游
 
-骑车经过红砖教堂，停下来吃一碗河粉，傍晚再去湖边和朋友合影。《Một vòng Sài Gòn》是 Danny Phan 制作的免费像素风浏览器游戏，全程越南语，共有二十处街景。
+骑车经过红砖教堂，停下来吃一碗河粉，傍晚再去湖边和朋友合影。《Sài Gòn Pixel Core》是 Danny Phan 制作的免费像素风浏览器游戏，全程越南语，共有二十处街景。
 
 **[在线游玩](https://dankezo.github.io/sai-gon-pixel-core/)** · [观看实机预告片 · 0:25](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
@@ -14,7 +14,7 @@
 
 ## 拍照与隐私
 
-每个街区都有一台可拾取的相机，内含两张底片。碰到即可拾取，站进四角取景框后按 **C**。可以换姿势、从设备选择照片，或自行开启前置摄像头。原始人像在本机处理，合成照片保存在当前浏览器相册中，可导出为 PNG。
+在独立宫前的长椅上拿起相机，里面有两张底片。走到自拍点按 **C**，手机上点 **Chụp**。底片可在盖章处补充。可以换姿势、从设备选择照片，或自行开启前置摄像头。原始人像在本机处理，合成照片保存在当前浏览器相册中，可导出为 PNG。
 
 ## 操作
 

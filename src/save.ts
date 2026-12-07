@@ -198,10 +198,11 @@ async function photos() {
   return db;
 }
 export async function storePhoto(id: string, blob: Blob) {
-  const d = await photos();
+  // Some WebKit builds cannot clone Blob values into IndexedDB.
+  const [d, bytes] = await Promise.all([photos(), blob.arrayBuffer()]);
   await new Promise<void>((yes, no) => {
     const t = d.transaction("images", "readwrite");
-    t.objectStore("images").put(blob, id);
+    t.objectStore("images").put({ type: blob.type, bytes }, id);
     t.oncomplete = () => yes();
     t.onerror = t.onabort = () => no(t.error);
   });
@@ -210,7 +211,11 @@ export async function getPhoto(id: string) {
   const d = await photos();
   return new Promise<Blob | undefined>((yes, no) => {
     const r = d.transaction("images").objectStore("images").get(id);
-    r.onsuccess = () => yes(r.result);
+    r.onsuccess = () => {
+      const image = r.result;
+      // Existing albums store Blob objects directly.
+      yes(image?.bytes instanceof ArrayBuffer ? new Blob([image.bytes], { type: image.type }) : image);
+    };
     r.onerror = () => no(r.error);
   });
 }

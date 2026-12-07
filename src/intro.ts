@@ -26,6 +26,7 @@ export type WalkingInput = {
 export interface IntroOptions {
   returning: boolean;
   onFirstFrame: () => void;
+  shutter: () => void;
   newJourney?: boolean;
   mode: "explore" | "challenge";
   onMode: (mode: "explore" | "challenge") => void;
@@ -99,21 +100,22 @@ export function openIntro(
   for (const name of ["scene-sky", "scene-terminal", "scene-props"])
     void loadPainting(name).catch(() => {});
   const root = element("section", "sg-intro");
-  root.setAttribute("aria-label", "Một vòng Sài Gòn");
+  root.setAttribute("aria-label", "Sài Gòn Pixel Core");
   const scene = element("canvas", "sg-intro-scene");
   scene.setAttribute("aria-hidden", "true");
   const desk = element("div", "sg-intro-desk");
   const landing = element("div", "sg-intro-landing");
-  const eyebrow = element("p", "sg-intro-kicker", "SỔ ĐÓNG DẤU · SÀI GÒN");
+  const eyebrow = element("p", "sg-intro-kicker", "Một vòng Sài Gòn");
   const heading = element("h1", "sg-intro-title");
   heading.append(
-    element("span", "", "Một vòng"),
-    element("strong", "", "Sài Gòn"),
+    element("span", "", "Sài Gòn"),
+    document.createTextNode(" "),
+    element("strong", "", "Pixel Core"),
   );
   const lede = element(
     "p",
     "sg-intro-lede",
-    "Hai mươi điểm hẹn, một chiếc máy ảnh và cuốn sổ còn thơm mùi giấy.",
+    "Dạo 20 góc phố, ăn một món quen rồi ra bờ hồ gặp bạn.",
   );
   const setup = element("div", "sg-intro-setup");
   const heroes = element("div", "sg-intro-heroes");
@@ -429,6 +431,7 @@ export function openIntro(
       "sg-intro-cta",
       () => {
         if (!ready) return;
+        options.shutter();
         captured = true;
         showPrint(root, preview, undefined, !reduced);
         view.close();
@@ -451,9 +454,9 @@ export function openIntro(
         !reduced,
       );
       if (closed || !view.open || !preview.isConnected) return;
-      framingArrows(preview, controller.shift);
+      const progress = framingArrows(preview, controller.shift);
       const pose = poseButton(controller.setPose);
-      const picker = personalPortrait(image => {controller.setPersonal(image);pose.hidden=Boolean(image);}, value => {snap.disabled=value;});
+      const picker = personalPortrait(image => {controller.setPersonal(image);pose.hidden=Boolean(image);}, value => {snap.disabled=value;progress(value ? "Đang tách nền…" : "");}, options.shutter);
       view.addEventListener("close",picker.cancel,{once:true});
       row.prepend(pose,picker.box);
       row.prepend(action("Đổi bên", "sg-intro-secondary", controller.flip));

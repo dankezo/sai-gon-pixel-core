@@ -624,3 +624,101 @@ button,canvas{touch-action:manipulation}
 
 
 .touch-layout #travel-counts #stamp-count { display: inline; }
+
+/* A light mark stays legible over both the open sky and the lit shopfronts. */
+#hud #quest, .touch-layout #hud #quest, #hud #quest:hover {
+  background: none; box-shadow: none; border: 0;
+  padding: 6px 3px; gap: 3px;
+  font: 19px/1.05 var(--pixel); color: #fff6dc;
+  text-shadow: -1px -1px #202c32, 1px -1px #202c32, -1px 1px #202c32, 1px 2px #202c32;
+}
+#quest span::before { background: #243138a6; box-shadow: 0 0 0 1px #273137; }
+#quest .checked { color: #b3ffc7; }
+.touch-layout #hud #quest { font-size: 17px; }
+#stage.touch-layout #context.lens-hit:not([hidden]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 70px; min-height: 44px; padding: 0 4px; touch-action: manipulation;
+}
+.lens-hit .pixel-icon { width: 24px; height: 24px; filter: drop-shadow(1px 2px #253438); }
+
+.camera-progress:not([hidden]) {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-content: center;
+  justify-items: center; gap: 12px; background: #203538; color: #ffedc7;
+  font: 23px/1.15 var(--pixel); text-align: center;
+}
+.camera-progress::before {
+  content: ""; width: 30px; height: 24px; border: 3px solid #ffe3a3;
+  border-bottom-width: 8px; box-shadow: 3px 3px #10272b; background: #769392;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .camera-progress::before { animation: focus-print .75s ease-in-out infinite alternate; }
+  @keyframes focus-print { to { transform: translateY(-4px); background: #bed6bd; } }
+}
+.portrait-picker .portrait-sources { padding: 16px; }
+.portrait-picker .portrait-sources h3 { padding-right: 46px; margin: 0 0 8px; }
+.portrait-picker .portrait-sources p { margin: 6px 0 12px; font: 15px/1.4 system-ui; }
+.portrait-picker .portrait-sources p:empty { display:none; }
+.portrait-picker .portrait-sources div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.portrait-picker .portrait-sources button { margin:0; width:auto; min-height:44px; }
+.portrait-picker .portrait-sources .source-close {
+  position:absolute; right:7px; top:6px; width:44px; color:#553b35;
+  background:transparent; border:0; box-shadow:none; font:26px/1 var(--pixel);
+}
+
+#modal.viewfinder { box-sizing:border-box; padding:0; overflow:auto; }
+#modal.viewfinder #modal-inner {
+  display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto auto; gap:9px;
+  box-sizing:border-box; height:min(82dvh,660px); padding:14px;
+}
+#modal.viewfinder .kicker { display:none; }
+#modal.viewfinder h2 { grid-area:1/1; margin:0 44px 0 0; align-self:center; min-height:38px; }
+#modal.viewfinder .camera-frame {
+  grid-area:2/1; min-height:0; display:grid; place-items:center;
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+}
+#modal.viewfinder #selfie-preview { box-sizing:border-box; grid-area:1/1; width:auto; height:auto; max-width:100%; max-height:100%; object-fit:contain; }
+#modal.viewfinder .framing { grid-area:3/1; margin:0; }
+#modal.viewfinder .actions, .sg-intro-camera-actions {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-areas:"side pose source capture"; gap:10px; align-items:stretch; margin:0;
+}
+#modal.viewfinder .actions { grid-area:4/1; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) > button:first-child { grid-area:side; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) .pose-choice,
+:is(.viewfinder .actions,.sg-intro-camera-actions) .portrait-picker > button:nth-of-type(2) { grid-area:pose; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) .portrait-picker > button:first-child { grid-area:source; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) > button:last-child { grid-area:capture; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) .portrait-picker { display:contents; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) span[role=status]:not(:empty) { grid-column:1/-1; }
+:is(.viewfinder .actions,.sg-intro-camera-actions) span[role=status]:empty { display:none; }
+:is(.viewfinder .actions,.sg-intro-camera-actions):has(.portrait-picker > button:nth-of-type(2):not([hidden])) .pose-choice { display:none; }
+#modal.viewfinder #modal-inner .actions button:not(.source-close), .sg-intro-camera-actions > button {
+  min-height:44px; min-width:0; width:100%; white-space:normal; margin:0; padding:4px; font:20px/1 var(--pixel);
+}
+@media(max-width:600px), (max-height:500px) and (orientation:landscape) {
+  #modal.viewfinder #modal-inner { height:min(89dvh,700px); padding:10px; }
+  #modal.viewfinder .actions, .sg-intro-camera-actions {
+    grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"side pose" "source capture";
+  }
+  #modal:not(.viewfinder) #modal-inner .actions:has(>button) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+  }
+  #modal:not(.viewfinder) .actions > :last-child:nth-child(odd) { grid-column:1/-1; }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #modal.viewfinder #modal-inner {
+    height:88dvh; grid-template-columns:minmax(0,1fr) minmax(175px,32%); grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  #modal.viewfinder h2 { grid-area:1/1/2/3; }
+  #modal.viewfinder .camera-frame { grid-area:2/1/4/2; }
+  #modal.viewfinder .framing { grid-area:2/2; align-self:end; }
+  #modal.viewfinder .actions { grid-area:3/2; }
+  .portrait-picker .portrait-sources[open]:has(video:not([hidden])) {
+    display:grid; width:min(94vw,660px); grid-template-columns:minmax(0,1fr) minmax(180px,1fr);
+    gap:6px 14px; padding:10px 14px;
+  }
+  .portrait-sources:has(video:not([hidden])) h3 { grid-column:1/-1; }
+  .portrait-sources:has(video:not([hidden])) video { grid-area:2/1/5/2; align-self:center; max-height:56dvh; }
+  .portrait-sources:has(video:not([hidden])) :is(p,div) { grid-column:2; }
+}

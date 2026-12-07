@@ -4,14 +4,14 @@ export const chapters = [
     short: "Trung tâm",
     weather: "Nắng sớm",
     time: "07:15",
-    desc: "Theo bóng cây Lê Duẩn, ghé Dinh, qua Nhà thờ Đức Bà rồi gửi tấm bưu thiếp ở Bưu điện.",
+    desc: "Từ Dinh Độc Lập, ghé Nhà thờ Đức Bà và Bưu điện rồi tản bộ trên Đường Sách.",
   },
   {
     name: "Phố lên đèn",
     short: "Phố lên đèn",
     weather: "Chạng vạng",
     time: "17:45",
-    desc: "Từ bậc Nhà hát ra Nguyễn Huệ, tìm tháp đồng hồ cửa Nam rồi ngang chung cư cà phê 42. Cuối phố là đêm nhạc Bùi Viện.",
+    desc: "Dạo phố Nguyễn Huệ, ghé chung cư 42. Tối nay Bùi Viện có nhạc.",
   },
   {
     name: "Qua sông Sài Gòn",

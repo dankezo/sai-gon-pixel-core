@@ -3,6 +3,8 @@ import { loadPainting } from "./assets";
 type Frontage = { image: HTMLCanvasElement; added: number };
 const prepared = new Map<string, Frontage>();
 export const frontage = (id: string) => prepared.get(id);
+// Fired clay tiles in evening light on the shop houses beside number 42.
+const clay = [[125,67,56], [145,78,61], [159,88,66], [173,101,78], [192,129,93], [101,59,54]];
 
 let crown: HTMLCanvasElement | undefined;
 async function treeCrown() {
@@ -31,10 +33,13 @@ export async function prepareFrontage(id: string) {
   result.width = w;
   result.height = h + pad;
   const c = result.getContext("2d")!;
-  c.drawImage(source, 0, pad);
-  const pixels = c.getImageData(0,pad,w,1).data;
+  // The Nguyễn Huệ strip has three rows of feathered alpha along the roofs.
+  const join = id === "caphe42" ? 3 : 0;
+  c.drawImage(source, 0, join, w, 1, 0, pad+join, w, 1);
+  const pixels = c.getImageData(0,pad+join,w,1).data;
+  c.clearRect(0,pad+join,w,1);
   const groves: {left:number; width:number}[] = [];
-  const extended = c.createImageData(w,pad);
+  const extended = c.createImageData(w,pad+join);
   let start = 0;
   for (let x = 0; x <= w; x++) {
     if (x < w && pixels[x*4+3] > 120) continue;
@@ -49,15 +54,23 @@ export async function prepareFrontage(id: string) {
         groves.push({left:start,width:length});
       } else {
         // A shallow pitched roof with a lit fascia joins the masonry below.
-        const depthRoof=Math.max(3,Math.min(pad*.48,length*.115));
+        const tiled = id === "caphe42";
+        const depthRoof=Math.max(3,Math.min(pad*(tiled ? .32 : .48),length*.115));
         for (let i=start;i<x;i++) {
           const run=Math.min(i-start+1,x-i);
           const rise=Math.round(Math.min(depthRoof,run*.56));
           const k=i*4;
           for(let d=1;d<=rise;d++){
-            const target=((pad-d)*w+i)*4;
+            const target=((pad+join-d)*w+i)*4;
             const tone=d<3?1.02:d===rise?.87:.63+.09*((i%7===0||d%5===0)?1:0);
-            for(let col=0;col<3;col++) extended.data[target+col]=pixels[k+col]*tone;
+            if (tiled) {
+              const row = Math.floor(d/4);
+              const rib = (i + (row%2)*3) % 7;
+              const swatch = d === rise || d === 1 ? 4 : d%4 === 0 ? 5 : rib < 2 ? 0 : 1 + (rib+row)%3;
+              extended.data.set(clay[swatch],target);
+            } else {
+              for(let col=0;col<3;col++) extended.data[target+col]=pixels[k+col]*tone;
+            }
             extended.data[target+3]=255;
           }
         }
@@ -66,6 +79,7 @@ export async function prepareFrontage(id: string) {
     start=x+1;
   }
   c.putImageData(extended,0,0);
+  c.drawImage(source, 0, pad);
   if (groves.length) {
     const leaves = await treeCrown();
     c.imageSmoothingEnabled = false;

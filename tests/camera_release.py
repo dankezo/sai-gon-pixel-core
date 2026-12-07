@@ -1,4 +1,4 @@
-"""Kiểm quyền camera bằng thiết bị giả và thử nhận phim trên cả hai mươi phố."""
+"""Kiểm quyền camera bằng thiết bị giả và kiểm vị trí máy ảnh trên hai mươi phố."""
 import sys
 from playwright.sync_api import sync_playwright
 from street_acceptance import continue_save
@@ -15,23 +15,23 @@ def camera(browser,url):
     page.get_by_role("button",name="Ảnh của bạn").click()
     assert page.evaluate("constraints.length===0")
     source=page.get_by_role("dialog",name="Chọn ảnh chân dung")
-    source.get_by_role("button",name="Dùng camera").click()
-    source.get_by_role("button",name="Lấy khung hình").wait_for()
+    source.get_by_role("button",name="Mở camera").click()
+    source.get_by_role("button",name="Chụp").wait_for()
     assert page.evaluate("constraints[0].audio===false && streams[0].getAudioTracks().length===0")
     page.screenshot(path=OUT/"xin-camera-mobile.png")
-    source.get_by_text("Quay lại").click()
+    source.get_by_role("button",name="Quay lại").click()
     assert page.evaluate("streams[0].getTracks()[0].readyState==='ended'")
     page.get_by_role("button",name="Ảnh của bạn").click()
-    source.get_by_role("button",name="Dùng camera").click()
-    source.get_by_role("button",name="Lấy khung hình").click()
+    source.get_by_role("button",name="Mở camera").click()
+    source.get_by_role("button",name="Chụp").click()
     assert page.evaluate("streams[1].getTracks()[0].readyState==='ended' && __sg.save.film===4")
     page.get_by_role("button",name="Dùng nhân vật").click()
     page.evaluate("() => {navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('','NotAllowedError'));}")
     page.get_by_role("button",name="Ảnh của bạn").click()
-    source.get_by_role("button",name="Dùng camera").click()
+    source.get_by_role("button",name="Mở camera").click()
     source.get_by_text("Quyền camera chưa được cấp.",exact=False).wait_for()
     with page.expect_file_chooser():
-        source.get_by_role("button",name="Chọn ảnh có sẵn").click()
+        source.get_by_role("button",name="Chọn ảnh").click()
     assert not source.is_visible()
     context.close()
 
@@ -48,21 +48,23 @@ def streets(browser,url):
     p.get_by_role("button",name="Quay lại").click()
     p.get_by_role("button",name="Tiếp tục",exact=True).click()
     ids=p.evaluate("__sg.itinerary.map(m=>m.site.id)")
-    for count,id in enumerate(ids,1):
-        p.evaluate("id=>__sg.setLocation(id)",id)
-        p.wait_for_function("id=>document.querySelector('#stage').dataset.ready===id",arg=id)
-        p.evaluate("""()=>{const w=__sg.world;const items=w.spots.filter(s=>s.kind==='camera');
-          if(items.length!==1)throw Error(w.mapId+' có '+items.length+' máy');
-          w.x=items[0].x;w.y=items[0].y;w.vy=0;}""")
-        p.wait_for_function("n=>__sg.save.film===n",arg=count*2,timeout=3500)
+    for site in ids:
+        p.evaluate("id=>__sg.setLocation(id)", site)
+        p.wait_for_function("id=>document.querySelector('#stage').dataset.ready===id",arg=site)
+        cameras = p.evaluate("__sg.world.spots.filter(s=>s.kind==='camera')")
+        assert len(cameras) == int(site == "dinh"), (site, cameras)
+        if cameras:
+            p.evaluate("s=>{const w=__sg.world; w.x=s.x; w.y=s.y; w.vy=0}", cameras[0])
+            p.wait_for_function("__sg.save.film===2")
+    p.evaluate("__sg.setLocation('dinh')")
     p.reload(wait_until="networkidle")
     from browser import enter_street
     enter_street(p)
-    assert p.evaluate("__sg.save.cameraStops.length===20 && __sg.save.film===40")
+    assert p.evaluate("__sg.save.cameraStops.length===1 && __sg.save.film===2")
     p.evaluate("()=>{const w=__sg.world;const c=w.spots.find(s=>s.kind==='camera');w.x=c.x;w.y=c.y}")
     p.wait_for_timeout(300)
-    assert p.evaluate("__sg.save.film===40")
-    print("20 phố, 40 kiểu phim, quay lại vẫn đúng số phim.",flush=True)
+    assert p.evaluate("__sg.save.film===2")
+    print("Máy ảnh chỉ có ở Dinh. Quay lại vẫn giữ hai kiểu phim.",flush=True)
     p.close()
 
 def gold(browser,url):

@@ -1,8 +1,8 @@
 [Tiếng Việt](../README.md) · [English](README.en.md) · [简体中文](README.zh.md) · **Français** · [Русский](README.ru.md)
 
-# Une journée à Saïgon · Một vòng Sài Gòn
+# Sài Gòn Pixel Core · Une journée à Saïgon
 
-Passez devant la cathédrale de briques rouges à moto, arrêtez-vous pour un bol de phở, puis retrouvez vos amis au bord du lac avant la nuit. Signé Danny Phan, *Một vòng Sài Gòn* est un jeu gratuit sur navigateur, en vietnamien, qui traverse vingt lieux de la ville.
+Passez devant la cathédrale de briques rouges à moto, arrêtez-vous pour un bol de phở, puis retrouvez vos amis au bord du lac avant la nuit. Signé Danny Phan, *Sài Gòn Pixel Core* est un jeu gratuit sur navigateur, en vietnamien, qui traverse vingt lieux de la ville.
 
 **[Jouer sur navigateur](https://dankezo.github.io/sai-gon-pixel-core/)** · [Voir la bande-annonce · 0:25](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
@@ -14,7 +14,7 @@ Après l’aéroport, **Khám phá (Exploration)** donne accès à toute la cart
 
 ## L’album photo
 
-Chaque rue abrite un appareil contenant deux poses. Ramassez-le en passant, placez-vous entre les quatre repères et appuyez sur **C**. Vous pouvez changer de pose, choisir une image ou autoriser la caméra frontale. Le portrait d’origine est traité sur votre appareil. Seul le montage est enregistré dans l’album du navigateur. Vous pouvez l’exporter en PNG.
+Prenez l’appareil et ses deux poses devant le palais de la Réunification. Au point selfie, appuyez sur **C** ou touchez **Chụp**. Rechargez la pellicule au comptoir des tampons. Vous pouvez changer de pose, choisir une image ou autoriser la caméra frontale. Le portrait d’origine est traité sur votre appareil. Seul le montage est enregistré dans l’album du navigateur. Vous pouvez l’exporter en PNG.
 
 ## Commandes
 

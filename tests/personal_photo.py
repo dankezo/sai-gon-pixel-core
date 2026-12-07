@@ -26,7 +26,8 @@ def check(browser,url):
     source.set_input_files(jpeg(Image.new("RGB",(512,512),"white")))
     picker.get_by_text("Chưa thấy người",exact=False).wait_for(timeout=40000)
     source.set_input_files(Path(__file__).parent/"fixtures"/"eileen-collins.jpg")
-    picker.get_by_text("Đã ghép vào khung").wait_for(timeout=40000)
+    page.locator(".camera-progress:visible").wait_for()
+    page.wait_for_function("!document.querySelector('.camera-progress:not([hidden])') && document.querySelector('.pose-choice')?.hidden", timeout=40000)
     assert not page.locator(".pose-choice:visible").count()
     page.screenshot(path=OUT/"selfie-ca-nhan-khung-ngam.png")
     page.get_by_role("button",name="Chụp ảnh",exact=True).click()
@@ -46,7 +47,8 @@ def group_photo(browser,url):
     continue_save(page,url,mode="explore",atLake=True,lakeStep="framing",lakeFilm=1,jobs=["fish","guitar"])
     source=page.locator(".lake-album-page input[type=file]")
     source.set_input_files(Path(__file__).parent/"fixtures"/"eileen-collins.jpg")
-    page.get_by_text("Đã ghép vào khung").wait_for(timeout=30000)
+    page.locator(".camera-progress:visible").wait_for()
+    page.wait_for_function("!document.querySelector('.camera-progress:not([hidden])') && document.querySelector('.pose-choice')?.hidden", timeout=40000)
     # The back button must fit beside the toolbar and above the chapter strip.
     assert page.evaluate("""()=>{const exit=document.querySelector('.lake-street-exit').getBoundingClientRect();
       return ['.lake-toolbar','.lake-chapter'].every(s=>{const r=document.querySelector(s).getBoundingClientRect();

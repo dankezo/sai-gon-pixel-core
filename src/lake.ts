@@ -1,3 +1,4 @@
+import { create as makeStick } from "nipplejs";
 import { personalPortrait } from "./personal-portrait";
 import { brandPhoto } from "./photo-brand";
 import { runActivity, activityOpen, jobNames } from "./activities";
@@ -173,6 +174,7 @@ export function openLake(
     voices: (volume: number) => void;
     activityAudio: (active: boolean) => void;
     chime: () => void;
+    shutter: () => void;
   },
 ) {
   const root = document.createElement("section");
@@ -309,7 +311,8 @@ export function openLake(
   );
   const settingsTool = tool("Cài đặt", "I", "gear", callbacks.settings);
   tool("Tạm dừng", "P", "pause", callbacks.pause);
-  if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) {
+  const touch = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  if (touch) {
     toolbar.classList.add("touch-tools");
     settingsTool.hidden = true;
     const counts = document.createElement("div");
@@ -323,7 +326,7 @@ export function openLake(
     toggle.textContent = "?";
     toggle.setAttribute("aria-label", "Hướng dẫn ở bờ hồ");
     const note = document.createElement("p");
-    note.textContent = "Chạm bãi cát để đi. Đến gần bạn bè rồi chạm biểu tượng để trò chuyện hoặc chụp ảnh.";
+    note.textContent = "Kéo cần để đi. Chạm vào Mi hoặc Trích để chơi. Đi hết mép trái để về phố.";
     tips.append(toggle, note);
     toolbar.prepend(tips);
     root.addEventListener("pointerdown", e => {
@@ -351,10 +354,10 @@ export function openLake(
     faceShift = Math.max(-45, Math.min(45, faceShift + delta * 48));
     drawShot();
   }
-  framingArrows(sheet, shiftGroup);
+  const progressPhoto = framingArrows(sheet, shiftGroup);
   const changePose = poseButton(index => { groupPose = index; drawShot(); });
   const picker = personalPortrait(image => { personal=image; changePose.hidden=Boolean(image); drawShot(); },
-    value => { developing=value; action.disabled=value || busy; });
+    value => { developing=value; action.disabled=value || busy; progressPhoto(value ? "Đang tách nền…" : ""); }, callbacks.shutter);
   life.signal.addEventListener("abort",picker.cancel,{once:true});
   let lastShot = -100;
   function drawShot() {
@@ -408,6 +411,25 @@ export function openLake(
     if (navigable() && !returnEntry && t-jumpAt > 0.64) jumpAt = t;
   }
   jump.onclick = leap;
+  const stick = document.createElement("div");
+  stick.className = "lake-stick";
+  stick.setAttribute("aria-label", "Cần gạt di chuyển");
+  let steer = 0;
+  if (touch) {
+    root.append(stick);
+    const pad = makeStick({ zone: stick, mode: "static", size: 58, position: { left: "50%", top: "50%" }, color: "#ffe0a1", lockX: true });
+    pad.on("move", e => {
+      if (!navigable() || activityOpen()) return;
+      const x = e.data.vector.x;
+      steer = Math.abs(x) > .18 ? Math.sign(x) : 0;
+      pendingStation = undefined;
+      if (!steer) dest = pos;
+    });
+    const release = () => { if (steer) dest = pos; steer = 0; };
+    pad.on("end", release);
+    window.addEventListener("blur", release, opt);
+    life.signal.addEventListener("abort", () => pad.destroy(), {once:true});
+  }
   const waypoint = document.createElement("button");
   waypoint.type = "button";
   waypoint.className = "lake-waypoint lake-station";
@@ -472,7 +494,9 @@ export function openLake(
     const pin = document.createElement("button");
     pin.type = "button";
     pin.className = "lake-station friend-marker";
-    pin.textContent = i ? "Câu cá" : "Chơi đàn";
+    const name = document.createElement("span");
+    name.textContent = i ? "Câu cá" : "Chơi đàn";
+    pin.append(name);
     pin.setAttribute("aria-label", jobNames[id]);
     root.append(pin);
     pin.onclick = () => {
@@ -517,7 +541,9 @@ export function openLake(
   }
   function textUI() {
     root.dataset.step = step;
-    streets.hidden = step === "complete";
+    streets.hidden = touch || step === "complete";
+    stick.hidden = !navigable();
+    steer = 0;
     streets.classList.toggle("during-scene", !navigable());
     albumPage.hidden = step !== "framing" && step !== "complete";
     if (!albumPage.hidden && shot.parentElement !== albumPage)
@@ -559,7 +585,7 @@ export function openLake(
     const destination = step === "camera" ? "Đi tới máy ảnh" : step === "group" ? "Đến chiếu bài" : "Đi tới võng";
     waypoint.setAttribute("aria-label",destination);
     waypoint.classList.toggle("group-lens",step==="group");
-    if (step==="group") waypoint.replaceChildren(document.createTextNode("[C] "), icon("camera"));
+    if (step==="group") waypoint.replaceChildren(document.createTextNode(touch ? "" : "[C] "), icon("camera"));
     else waypoint.textContent=destination;
     timeToggle.hidden = true;
     shot.hidden = step !== "framing" && step !== "complete";
@@ -682,6 +708,8 @@ export function openLake(
     if (busy || developing || !ready || !save.lakeFilm) return;
     busy = true;
     action.disabled = true;
+    callbacks.shutter();
+    progressPhoto("Đang in ảnh…");
     const image = document.createElement("canvas");
     image.width = 900;
     image.height = 600;
@@ -697,7 +725,6 @@ export function openLake(
       if (!active) return;
       save.lakeFilm = 0;
       if (!save.photos.includes(albumKey)) save.photos.push(albumKey);
-      callbacks.chime();
       showPrint(root, image, cameraTool, save.motion);
       shutterFlash(root, save.motion);
       change("hammock");
@@ -725,7 +752,7 @@ export function openLake(
       }
     } finally {
       busy = false;
-      if (active) action.disabled = false;
+      if (active) { action.disabled = false; progressPhoto(""); }
     }
   }
   function advance() {
@@ -982,9 +1009,8 @@ export function openLake(
           dest = entryDestination ?? pos;
         }
       } else if (navigable()) {
-        const dir =
-          Number(pressed.has("ArrowRight") || pressed.has("KeyD")) -
-          Number(pressed.has("ArrowLeft") || pressed.has("KeyA"));
+        const dir = steer || (Number(pressed.has("ArrowRight") || pressed.has("KeyD")) -
+          Number(pressed.has("ArrowLeft") || pressed.has("KeyA")));
         if (dir < 0 && pos <= 51) {
           callbacks.previousStreet();
           return;
@@ -1315,7 +1341,7 @@ export function openLake(
                   (H - visibleH) * 0.72) *
                   screenH) /
                   visibleH
-              : screenH * (station.id === "guitar" ? 0.46 : 0.56),
+              : screenH * .51 + (station.id === "guitar" ? -1 : 1) * Math.max(26, screenH * .055),
           ) + "px";
       }
       if (step === "camera" && friendsDone()) {

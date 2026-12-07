@@ -22,5 +22,10 @@ export function musicCredit() {
   piano.href = "https://github.com/sfzinstruments/SalamanderGrandPiano"; piano.target="_blank";piano.rel="noopener noreferrer";
   piano.textContent = "Salamander Grand Piano · Alexander Holm · CC BY 3.0";
   p.append(document.createElement("br"),"Bờ hồ · Gió ngang bờ cát · ",piano);
+  const jazz = document.createElement("a");
+  jazz.href = "https://justinallanarnold.bandcamp.com/track/saigon-saturdays";
+  jazz.textContent = "Saigon Saturdays · Justin Allan Arnold";
+  jazz.target = "_blank"; jazz.rel = "noopener noreferrer";
+  p.append(document.createElement("br"), "Mở đầu · ", jazz, " · ", license.cloneNode(true));
   return p;
 }

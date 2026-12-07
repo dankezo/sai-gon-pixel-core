@@ -447,14 +447,14 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .sg-intro:not(.motion-off) .sg-intro-landing :is(.sg-intro-kicker,.sg-intro-title,.sg-intro-lede,.sg-intro-choice-row,.sg-mode-note,.sg-intro-actions) {
-    animation: landing-enter .36s var(--enter-delay, 0ms) cubic-bezier(.2,.75,.3,1) both;
+    animation: landing-enter .72s var(--enter-delay, 0ms) cubic-bezier(.2,.75,.3,1) both;
   }
-  .sg-intro-landing .sg-intro-title { --enter-delay: 45ms; }
-  .sg-intro-landing .sg-intro-lede { --enter-delay: 80ms; }
-  .sg-intro-landing .sg-intro-choice-row:nth-child(1) { --enter-delay: 115ms; }
-  .sg-intro-landing .sg-intro-choice-row:nth-child(2) { --enter-delay: 155ms; }
-  .sg-intro-landing .sg-intro-choice-row:nth-child(3), .sg-intro-landing .sg-mode-note { --enter-delay: 195ms; }
-  .sg-intro-landing .sg-intro-actions { --enter-delay: 235ms; }
+  .sg-intro-landing .sg-intro-title { --enter-delay: 110ms; }
+  .sg-intro-landing .sg-intro-lede { --enter-delay: 205ms; }
+  .sg-intro-landing .sg-intro-choice-row:nth-child(1) { --enter-delay: 300ms; }
+  .sg-intro-landing .sg-intro-choice-row:nth-child(2) { --enter-delay: 410ms; }
+  .sg-intro-landing .sg-intro-choice-row:nth-child(3), .sg-intro-landing .sg-mode-note { --enter-delay: 510ms; }
+  .sg-intro-landing .sg-intro-actions { --enter-delay: 640ms; }
 }
 @media (pointer: coarse) {
   .sg-trial-help { inset: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto auto; }

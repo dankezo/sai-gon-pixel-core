@@ -392,3 +392,24 @@
 .lake-inventory { position: absolute; top: 100%; left: 0; display: flex; }
 .lake-stage .lake-inventory .lake-tool { color: #fff1ce; font: 20px/1 var(--pixel); }
 @media (pointer: coarse) { .lake-chapter { top: max(8px,env(safe-area-inset-top)); left: max(8px,env(safe-area-inset-left)); } }
+
+.lake-stick {
+  position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); left:max(10px,env(safe-area-inset-left));
+  width:74px; height:74px; touch-action:none; user-select:none; -webkit-touch-callout:none;
+}
+.lake-stage .friend-marker span { display:none; }
+.lake-stage .friend-marker.at-target { padding:0 5px; background:transparent; box-shadow:none; }
+.lake-stage .friend-marker.at-target span {
+  display:inline-block; background:#334644; color:#fff0cb; font:20px/1 var(--pixel);
+  border:2px solid #f3c979; padding:5px 8px; box-shadow:2px 2px #322d36,-2px 0 #322d36;
+}
+@media(pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  .lake-stage:not(.motion-off) .friend-marker:not(.done).at-target span {
+    animation: lake-invite 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes lake-invite { to { background:#ffd47e; color:#352f34; } }
+}
+.lake-stage[data-step=framing] .lake-extra { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.lake-stage[data-step=framing] .lake-extra .portrait-picker { display:contents; }
+.lake-stage[data-step=framing] .lake-extra .portrait-picker span:empty { display:none; }
+body:has(.activity[open], #modal[open]) .lake-stick { visibility:hidden; }

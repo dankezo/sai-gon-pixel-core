@@ -1,6 +1,6 @@
 **Tiếng Việt** · [English](docs/README.en.md) · [简体中文](docs/README.zh.md) · [Français](docs/README.fr.md) · [Русский](docs/README.ru.md)
 
-# Một vòng Sài Gòn
+# Sài Gòn Pixel Core
 
 Một game pixel đi cảnh bằng tiếng Việt. Xuống sân bay với Dũng hoặc Trang, nhận lá thư của Trích, ghé hai mươi địa điểm rồi gặp lại nhóm bạn lúc xế chiều ở bờ hồ.
 
@@ -13,9 +13,9 @@ Một game pixel đi cảnh bằng tiếng Việt. Xuống sân bay với Dũng 
 - **Khám phá** cho phép chọn bất kỳ phố nào trên bản đồ. Có thể ghé bờ hồ ngay sau đoạn sân bay. Cứ đi sang phải để vào phố, hoặc dừng ở biển để tập.
 - **Phiêu lưu** mở từng phố khi đã đủ dấu, ảnh, món ăn và nhiệm vụ của phố hiện tại. Dấu chấm than màu vàng trên bản đồ giúp tìm những việc còn dang dở.
 
-Mỗi phố có một máy ảnh chứa hai kiểu phim. Chạm để nhặt, đứng giữa bốn góc khung ngắm trên vỉa hè và dành một kiểu phim cho mỗi bức selfie. Trên Đường Sách, hỏi bà Sáu về Mướp. Ở Bùi Viện, ghé sàn nhảy của Vy. Bên hồ, chơi đàn với Mi và câu cá cùng Trích để mở máy ảnh vàng. Bạn có thể về phố giữa chừng và quay lại chơi tiếp.
+Nhặt máy ảnh trên ghế trước Dinh Độc Lập. Máy có hai kiểu phim. Đến góc selfie, bấm **C** hoặc chạm **Chụp** trên điện thoại. Ghé bàn đóng dấu để nạp phim. Trên Đường Sách, hỏi bà Sáu về Mướp. Ở Bùi Viện, ghé sàn nhảy của Vy. Bên hồ, chơi đàn với Mi và câu cá cùng Trích để mở máy ảnh vàng. Bạn có thể về phố giữa chừng và quay lại chơi tiếp.
 
-Trong khung ngắm, chọn **Ảnh của bạn** để chọn tệp hoặc mở camera trước. Game xin quyền khi bạn chọn **Dùng camera**, tắt camera sau khi lấy khung hình hoặc rời cửa sổ, rồi tách nền ngay trên thiết bị. Ảnh gốc chỉ nằm trong bộ nhớ xử lý. Album của trình duyệt lưu tấm ảnh đã ghép khi bạn bấm chụp. Sau khi chụp, chọn **Lưu ảnh** trên bản in hoặc mở lại ảnh trong album.
+Trong khung ngắm, chọn **Ảnh của bạn** để chọn tệp hoặc mở camera trước. Game xin quyền khi bạn chọn **Mở camera**, tắt camera sau khi lấy khung hình hoặc rời cửa sổ, rồi tách nền ngay trên thiết bị. Ảnh gốc chỉ nằm trong bộ nhớ xử lý. Album của trình duyệt lưu tấm ảnh đã ghép khi bạn bấm chụp. Sau khi chụp, chọn **Lưu ảnh** trên bản in hoặc mở lại ảnh trong album.
 
 ## Điều khiển
 
