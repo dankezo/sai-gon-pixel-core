@@ -37,6 +37,16 @@ def done(pg,touch=False):
     press_control(pg,"Xong",touch)
 
 def rhythm(pg, guitar, touch=False):
+    if touch:
+        bounds = pg.locator(".activity-controls button").evaluate_all("""buttons => buttons.map(b => {
+            const {x,y,right,bottom,width,height} = b.getBoundingClientRect();
+            return [x,y,right,bottom,width,height];
+        })""")
+        width, height = pg.evaluate("[innerWidth,innerHeight]")
+        assert len(bounds) == 4
+        for i, (x,y,right,bottom,w,h) in enumerate(bounds):
+            assert 0 <= x < right <= width and 0 <= y < bottom <= height and min(w,h) >= 44, bounds
+            assert not i or (bounds[i-1][2] < x and bounds[i-1][1] == y), bounds
     # Observe the note heads on the rendered canvas as they arrive at the judgement line.
     keys=["1","2","3","4"] if guitar else ["ArrowLeft","ArrowDown","ArrowUp","ArrowRight"]
     pg.evaluate("""guitar=>{window.beatHits=[];const c=document.querySelector('.activity canvas'),ctx=c.getContext('2d');
@@ -95,7 +105,8 @@ def run(browser,url):
     pg.screenshot(path=OUT/"anh-moi-chup-lon.png")
     pg.keyboard.press("c");assert not pg.locator("dialog[open]").count()
     pg.evaluate("__sg.world.x=__sg.location.site.x");pg.keyboard.press("e")
-    pg.get_by_role("button",name="Nạp phim (6 kiểu)").click();assert pg.evaluate("__sg.save.film")==6
+    assert pg.evaluate("__sg.save.film")==0
+    pg.get_by_role("button",name="Đi tiếp",exact=True).click();assert pg.evaluate("__sg.save.film")==6
     pg.evaluate("__sg.world.x=__sg.world.length-15");pg.keyboard.down("ArrowRight")
     pg.wait_for_function("__sg.world.mapId==='ducba'");pg.keyboard.up("ArrowRight")
     pg.evaluate("__sg.setLocation('duongsach')");approach(pg,"cat")
@@ -220,6 +231,7 @@ def phone(browser,url):
             pg.locator("dialog[open] .close").tap()
     continue_save(pg,url,mode="explore",finished=True,atLake=True,lakeStep="roam",fishCaught=1,photos=["lakeside#buoi-chieu"])
     for i,title in enumerate(("Bốn dây chiều hồ","Câu cá với Trích")):
+        pg.set_viewport_size({"width":740,"height":320} if i==0 else {"width":390,"height":844})
         pg.get_by_role("button",name=title,exact=True).tap()
         pg.locator('.activity[data-state="talk"]').wait_for()
         if i:assert "1 con" in pg.locator(".chat-words p").inner_text()

@@ -1,3 +1,4 @@
+import { fishingLine } from "./fishing-line";
 import { catShuffle } from "./cat-shuffle";
 import { loadPainting } from "./assets";
 import { talkBeforeJob, meetings } from "./quest-talk";
@@ -20,9 +21,9 @@ const instructions: Record<Activity, string> = {
   cat: "Nhớ chỗ Mướp chui vào. Theo dõi ba chiếc giỏ đổi chỗ rồi chọn giỏ có Mướp.",
   bin: "Nhấn liên tục để phụ cô Tư dựng thùng lên.",
   dance:
-    "Chạm mũi tên hoặc dùng bốn phím hướng khi dấu gặp vạch sáng phía dưới.",
+    "Khi nốt vào ô dưới, chạm mũi tên hoặc bấm phím cùng hướng.",
   guitar:
-    "Khi nốt tới vạch vàng, chạm đúng dây hoặc bấm phím 1–4.",
+    "Khi nốt vào ô bên trái, chạm số tương ứng hoặc bấm phím 1–4.",
   fish: "Bấm Kéo cần khi kim vào dải xanh. Kéo đủ ba con cá.",
 };
 const conclusions: Record<Activity, string> = {
@@ -35,6 +36,8 @@ const conclusions: Record<Activity, string> = {
   fish: "Trích nhấc giỏ cá: “Đủ ba con rồi! Cảm ơn nghen, để tui đem vô khoe cả đám.”",
 };
 const catches = ["Cá rô phi", "Cá rô đồng", "Cá lóc"];
+// Mouth positions in the 128px tiles, in catch order.
+const mouths = [[3, 93], [3, 102], [3, 107]];
 const pattern = [0, 1, 2, 3, 1, 0, 3, 2, 0, 2, 1, 3, 2, 1, 3, 0];
 export const activityOpen = () => !!document.querySelector(".activity[open]");
 export function runActivity(
@@ -97,6 +100,7 @@ export function runActivity(
       feedback = "",
       clockKey = "",
       visualFish = fish;
+    let reeled = 0, catchFromX = 0, catchFromY = 0;
     const rhythm = id === "guitar" || id === "dance",
       dance = id === "dance",
       beat = dance ? 0.54 : 0.68;
@@ -283,6 +287,7 @@ export function runActivity(
     function input(lane: number) {
       if (!playing || closed) return;
       time = Math.max(0, now() - origin);
+      if (id === "fish" && (time - lastCatch < 1.08 || time - lastPull < .3)) return;
       pulseAt = time;
       pulseLane = lane;
       pulseGood = true;
@@ -298,7 +303,7 @@ export function runActivity(
         });
         if (closest < 0) {
           pulseGood = false;
-          answer("Chờ dấu tới vạch sáng");
+          answer("Chờ nốt vào ô.");
           return;
         }
         judged.add(closest);
@@ -325,7 +330,6 @@ export function runActivity(
         tone(104 + strength * 80, 0.1, 0.035);
         if (strength > 0.999) result(true);
       } else {
-        if (time - lastCatch < 0.8 || time - lastPull < 0.3) return;
         lastPull = time;
         if (Math.abs(needle() - 0.54) > 0.16 - fish * 0.023) {
           pulseGood = false;
@@ -337,11 +341,13 @@ export function runActivity(
         answer("Cá đang lại gần…");
         if (strength > 0.999) {
           visualFish = fish;
+          catchFromX = 221 - 35 * reeled;
+          catchFromY = 182 + 12 * reeled;
           lastCatch = time;
           fish++;
           strength = 0;
           options.onFish?.(fish);
-          answer("Đã câu " + catches[fish - 1] + " · " + fish + "/3");
+          answer(catches[fish - 1] + " vào giỏ · " + fish + "/3");
           if (fish === 3) {
             result(true);
             return;
@@ -483,10 +489,14 @@ export function runActivity(
       const zone = dance
         ? { x: 179, y: 11, w: 265, h: 244 }
         : { x: 118, y: 40, w: 350, h: 192 };
-      g.fillStyle = dance ? "#20132dc9" : "#271b27a9";
+      g.fillStyle = dance ? "#20132dd9" : "#241e2ce6";
       g.fillRect(zone.x, zone.y, zone.w, zone.h);
       g.font = "bold 18px system-ui";
       g.textAlign = "center";
+      const speed = dance ? 105 : 165;
+      // Once a note covers the socket it becomes the sole label on that tile.
+      const occupied = new Set(pattern.filter((_, i) => !judged.has(i) &&
+        noteTime(i) - time >= -.25 && (noteTime(i) - time) * speed <= (dance ? 20 : 23)));
       for (let lane = 0; lane < 4; lane++) {
         const x = 210 + lane * 65,
           y = 68 + lane * 44;
@@ -503,9 +513,9 @@ export function runActivity(
           g.strokeStyle = colours[lane];
           g.lineWidth = 2;
           g.beginPath();
-          g.moveTo(126, y);
-          for (let xx = 127; xx <= 453; xx += 5) {
-            const u = (xx - 126) / 327;
+          g.moveTo(166, y);
+          for (let xx = 167; xx <= 453; xx += 5) {
+            const u = (xx - 166) / 287;
             g.lineTo(
               xx,
               y +
@@ -518,40 +528,37 @@ export function runActivity(
           g.stroke();
         } else
           g.fillRect(
-            dance ? x - 1 : 126,
+            dance ? x - 1 : 166,
             dance ? 18 : y,
-            dance ? 2 : 327,
-            dance ? 215 : 2,
+            dance ? 2 : 287,
+            dance ? 180 : 2,
           );
         g.globalAlpha = 1;
+        const cellX = dance ? x : targetX, cellY = dance ? 216 : y;
+        g.fillStyle = "#252a36";
+        g.fillRect(cellX - 17, cellY - 14, 34, 28);
         g.strokeStyle = colours[lane];
         g.lineWidth = 2;
-        g.strokeRect(
-          dance ? x - 17 : targetX - 17,
-          dance ? 202 : y - 14,
-          34,
-          28,
-        );
-        g.fillStyle = colours[lane];
-        g.fillText(names[lane], dance ? x : targetX, dance ? 223 : y + 7);
-        if (lane === pulseLane && time - pulseAt < 0.22) {
-          g.globalAlpha = 0.38;
-          g.fillRect(
-            dance ? x - 24 : targetX - 23,
-            dance ? 197 : y - 20,
-            46,
-            39,
-          );
-          g.globalAlpha = 1;
+        g.strokeRect(cellX - 17, cellY - 14, 34, 28);
+        if (!occupied.has(lane)) {
+          g.fillStyle = colours[lane];
+          g.fillText(names[lane], cellX, cellY + 6);
+        }
+        if (lane === pulseLane && time - pulseAt < .22) {
+          g.strokeStyle = pulseGood ? "#ffefbb" : "#d79081";
+          g.strokeRect(cellX - 20, cellY - 17, 40, 34);
         }
       }
-      const speed = dance ? 105 : 165;
+      g.save();
+      g.beginPath();
+      g.rect(zone.x, zone.y, zone.w, zone.h);
+      g.clip();
       pattern.forEach((lane, i) => {
         if (judged.has(i)) return;
         const d = noteTime(i) - time;
         if (d < -0.25 || d > (dance ? 2.15 : 1.82)) return;
-        const x = dance ? 210 + lane * 65 : targetX + d * speed,
-          y = dance ? 216 - d * speed : 68 + lane * 44;
+        const x = dance ? 210 + lane * 65 : targetX + Math.max(0, d) * speed,
+          y = dance ? 216 - Math.max(0, d) * speed : 68 + lane * 44;
         g.fillStyle = "#211d2d";
         g.fillRect(x - 14, y - 11, 28, 22);
         g.fillStyle = colours[lane];
@@ -560,6 +567,7 @@ export function runActivity(
         g.font = "bold 15px system-ui";
         g.fillText(names[lane], x, y + 5);
       });
+      g.restore();
       if (playing) {
         while (
           nextTone < pattern.length + 3 &&
@@ -723,40 +731,49 @@ export function runActivity(
           }
         }
       } else {
-        const ripple = options.motion ? (time * 0.6) % 1 : 0,
-          tug =
-            options.motion && pulseGood
-              ? Math.max(0, 1 - (time - pulseAt) * 3)
-              : 0;
-        const bob = options.motion ? Math.sin(time * 3) * 2 - tug * 9 : 0;
-        g.strokeStyle = "#ead4aa";
-        g.lineWidth = 1;
-        g.globalAlpha = (1 - ripple) * 0.65;
-        g.beginPath();
-        g.ellipse(182, 149, 4 + 16 * ripple, 2 + 3 * ripple, 0, 0, Math.PI * 2);
-        g.stroke();
-        g.globalAlpha = 1;
-        const pulling = tug > 0.1 || time - lastCatch < 0.65;
-        friend(
-          5,
-          pulling
-            ? tug > 0.55
-              ? 2
-              : 1
-            : options.motion
-              ? (Math.floor(time * 0.65) % 2) * 3
-              : 0,
-          115,
-          252,
-          104,
-        );
-        g.strokeStyle = "#ecd6ad";
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(pulling ? 148 : 146, pulling ? 153 : 158);
-        g.quadraticCurveTo(147, 128 + tug * 8, 182, 146 + bob);
-        g.stroke();
-        drawSprite("props", 182, 152 + bob, 19, 6);
+        const catchAge = time - lastCatch;
+        const landing = catchAge < .72 || finished;
+        const recast = !finished && catchAge >= .72 && catchAge < 1.08;
+        const tension = pulseGood ? Math.max(0, 1 - (time - pulseAt) / .36) : 0;
+        reeled += (strength - reeled) * (1 - Math.exp(-10 * dt));
+        const pose = landing || recast ? 0 : tension > .12 ? 2 : 3;
+        const wetX = 221 - 35 * reeled;
+        const wetY = 182 + 12 * reeled + (options.motion ? Math.sin(time * 2.4) * 1.1 : 0);
+        let floatX = wetX, floatTop = wetY;
+        if (landing) {
+          const u = Math.min(1, catchAge / .72);
+          floatX = catchFromX + (146 - catchFromX) * u;
+          floatTop = catchFromY + (200 - catchFromY) * u - 4 * u * (1 - u) * 39;
+        } else if (recast) {
+          const u = Math.min(1, (catchAge - .72) / .36);
+          floatX = 146 + (wetX - 146) * u;
+          floatTop = 200 + (wetY - 200) * u - 4 * u * (1 - u) * 19;
+        } else {
+          const phase = options.motion ? (time * .62) % 1 : .4;
+          g.strokeStyle = "rgba(255,231,179," + (.66 * (1 - phase)) + ")";
+          g.lineWidth = 1;
+          g.beginPath();
+          g.ellipse(floatX, wetY + 8, 4 + 10 * phase, 1 + 2 * phase, 0, 0, Math.PI * 2);
+          g.stroke();
+        }
+        friend(5, pose, 115, 252, 104);
+        fishingLine(g, pose, 115, 252, 104, floatX, floatTop, landing || recast ? 1 : 6 * (1 - tension));
+        drawSprite("props", floatX, floatTop + 12, 12, 6);
+        if (landing) {
+          g.save();
+          g.translate(floatX, floatTop + 11);
+          g.strokeStyle = "#f5e1b9";
+          g.lineWidth = .8;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(0, 5);
+          g.stroke();
+          g.translate(0, 5);
+          g.rotate(.9);
+          const [mouthX, mouthY] = mouths[visualFish];
+          drawSprite("props", 45 * (.5 - mouthX / 128), 45 * (1 - mouthY / 128), 45, 8 + visualFish);
+          g.restore();
+        }
         const cx = 348,
           cy = 216,
           r = 69,
@@ -793,20 +810,6 @@ export function runActivity(
         g.moveTo(cx, cy);
         g.lineTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4));
         g.stroke();
-        if (time - lastCatch < 1.7 || finished) {
-          const u = Math.min(1, (time - lastCatch) / 0.75);
-          drawSprite(
-            "props",
-            180 - 45 * u,
-            154 - Math.sin(u * Math.PI) * 55,
-            68,
-            8 + visualFish,
-          );
-        }
-        g.fillStyle = "#fff0cb";
-        g.textAlign = "center";
-        g.font = "bold 13px system-ui";
-        g.fillText(catches[Math.min(fish, 2)] + " · " + fish + "/3", cx, 240);
       }
       if (!rhythm && time - pulseAt < 0.18 && !pulseGood) {
         g.fillStyle = "#e2a05e24";

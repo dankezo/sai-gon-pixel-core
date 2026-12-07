@@ -43,3 +43,32 @@ export function sealIcon(ch: number, locationId = "") {
   drawSeal(el.getContext("2d")!, ch, 2, 2, pigments[ch], locationId);
   return el;
 }
+
+export function makeImprint(chapter: number, id: string, number: number) {
+  const sheet = document.createElement("canvas");
+  sheet.width = sheet.height = 128;
+  const g = sheet.getContext("2d")!;
+  const ink = pigments[chapter];
+  g.translate(64, 64);
+  g.fillStyle = "#fff0cfbf";
+  g.beginPath();
+  g.arc(0, 0, 59, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = ink;
+  for (const [radius, weight] of [[56, 4], [50, 1.5]]) {
+    g.lineWidth = weight;
+    g.beginPath();
+    g.arc(0, 0, radius, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.fillStyle = ink;
+  g.textAlign = "center";
+  g.font = "22px VT323, monospace";
+  g.fillText("SÀI GÒN", 0, -23);
+  g.fillText(String(number).padStart(2, "0"), 0, 39);
+  g.fillRect(-28, 30, 13, 2);
+  g.fillRect(15, 30, 13, 2);
+  g.scale(5, 5);
+  drawMapSeal(g, chapter, -5.5, -3.5, ink, id);
+  return sheet;
+}

@@ -446,6 +446,7 @@ export function drawScene(
   playerX = cam + w * 0.37,
   focusX?: number,
   showTree?: (x:number)=>boolean,
+  mark?: (x:number, y:number, height:number)=>void,
 ) {
   cam = Math.round(cam);
   ground = Math.round(ground);
@@ -744,6 +745,10 @@ export function drawScene(
     streetLight(c, w, h, cam, ground, ch, t);
   }
   c.restore();
+  if (mark && sites.length === 1) {
+    const site = sites[0];
+    mark(site.center, bank - site.height * .48, site.height);
+  }
 }
 export function drawAir(
   c: Context,

@@ -22,7 +22,7 @@ import "./pixel.css";
 import "./hud.css";
 import { locationMaps, type LocationMap } from "./locations";
 import { streetDetails, photoVisitors, loadStreetCast } from "./venues";
-import { drawStreetLife, installTraffic, nearestMotor } from "./streetlife";
+import { drawStreetLife, installTraffic, lightWheelsNear } from "./streetlife";
 import { cardPicture, sourceLink, sources, history } from "./postcards";
 import {
   drawScene,
@@ -47,7 +47,7 @@ import {
   shutterFlash,
   viewfinder, poseButton, loadFaces,
 } from "./selfie";
-import { sealIcon } from "./seals";
+import { sealIcon, makeImprint } from "./seals";
 import { chapters } from "./chapters";
 import { decorate, icon } from "./graphics";
 import { load, persist, getPhoto, storePhoto } from "./save";
@@ -87,14 +87,6 @@ const maps = locationMaps(
 const itinerary = maps.flat();
 const landmarks = (chapter: number) => maps[chapter].map((m) => m.site);
 const hasView = (id: string) => save.viewpoints.includes(id);
-const souvenirSite = (s: Spot) => s.kind === "place" || s.kind === "selfie";
-function keepSouvenir(s: Spot) {
-  if (!souvenirSite(s) || save.stamps.includes(s.id)) return false;
-  save.stamps.push(s.id);
-  return true;
-}
-for (const m of itinerary)
-  if (save.mode === "explore" && hasView(m.site.id)) keepSouvenir(m.site);
 const mapAt = (n: number, x: number) =>
   maps[n].find((m) => x < m.end) ?? maps[n][maps[n].length - 1];
 let locationMap = mapAt(save.chapter, save.x);
@@ -248,6 +240,9 @@ function stopMeal() {
   stopDining = undefined;
   if (!save.atLake) audio.duck(false);
 }
+let readingLandmark: LocationMap | undefined;
+let imprint: { image: HTMLCanvasElement; start: number; still: boolean; next?: () => void } | undefined;
+
 function close() {
   stopMeal();
   dialog.inert = true;
@@ -258,14 +253,19 @@ function close() {
   );
   (focusTarget ?? special.querySelector<HTMLButtonElement>(".sg-intro-actions button") ?? canvas).focus({ preventScroll: true });
   dialog.setAttribute("aria-hidden","true");
+  if (readingLandmark) {
+    const map = readingLandmark;
+    readingLandmark = undefined;
+    if (map === locationMap) stampLandmark(map);
+  }
 }
 function modal(kicker: string, title: string, body = "") {
+  imprint = undefined;
   if (disco) {
     stopDisco();
     render();
   }
   by("stage").querySelector(".fresh-print")?.remove();
-  audio.motor(0, 0);
   audio.crowd(0);
   audio.nightlife(0);
   stopMeal();
@@ -279,7 +279,6 @@ function modal(kicker: string, title: string, body = "") {
   dialog.removeAttribute("aria-hidden");
   dialog.inert = false;
   dialog.classList.remove("viewfinder");
-  panel.classList.toggle("stamped", kicker === "ĐÃ ĐÓNG DẤU");
   const top = document.createElement("div");
   top.className = "kicker";
   top.textContent = kicker;
@@ -462,6 +461,7 @@ function enter(
     : 3,
   transition = holdScene(mapAt(n,x).site.name),
 ) {
+  imprint = undefined;
   const fromLake = save.atLake && !special.hidden;
   if (fromLake) {
     leaveSpecial();
@@ -982,17 +982,16 @@ function options() {
   panel.append(musicCredit());
   actions(button("Xong", close, "primary"), button("Menu", pause));
 }
-function canVisitLake() {
+function canVisitLake(pendingStamp?: string) {
   return (
     save.mode === "explore" ||
     save.finished ||
     itinerary.every((m) =>
-      objectives(m, catalogue[m.chapter], save).every((o) => o.done >= o.total),
+      objectives(m, catalogue[m.chapter], save).every((o) => o.done >= o.total || (m.site.id === pendingStamp && o.name === "Dấu")),
     )
   );
 }
 function leaveSpecial() {
-  audio.motor(0, 0);
   audio.atLake(false, save.music);
   audio.crowd(0);
   audio.nightlife(0);
@@ -1196,23 +1195,52 @@ function gate() {
   }
   return false;
 }
-function offerFilm() {
-  if (!world.hasCamera || save.film > 3) return;
-  const row = panel.querySelector(".actions") ?? panel;
-  row.append(
-    button("Nạp phim (6 kiểu)", () => {
-      save.film = 6;
-      saveNow();
-      sync();
-      close();
-      say("Đã nạp 6 kiểu phim.");
-    }),
-  );
+function stampLandmark(map: LocationMap) {
+  const id = map.site.id;
+  const fresh = !save.stamps.includes(id);
+  const film = fresh ? 6 : world.hasCamera && save.film <= 3 ? 6 - save.film : 0;
+  if (fresh) save.stamps.push(id);
+  save.film += film;
+  saveNow();
+  sync();
+  imprint = {
+    image: makeImprint(map.chapter, id, itinerary.indexOf(map) + 1),
+    start: t,
+    still: !save.motion || matchMedia("(prefers-reduced-motion: reduce)").matches,
+  };
+  if (save.sound) audio.imprint();
+  if (film) {
+    const counter = by(world.hasCamera ? "camera" : "album");
+    counter.querySelector(".film-credit")?.remove();
+    const credit = document.createElement("span");
+    credit.className = "film-credit";
+    credit.setAttribute("role", "status");
+    credit.textContent = "+" + film + " phim";
+    counter.append(credit);
+    window.setTimeout(() => credit.remove(), 1550);
+  }
+  render();
+}
+function readLandmark() {
+  const map = locationMap, site = map.site;
+  modal("SỔ ĐỊA DANH", site.name, history[site.id] ?? site.note);
+  readingLandmark = map;
+  panel.querySelector("p")?.before(documentaryPhoto(site.id, site.name));
+  if (sources[site.id]) panel.append(sourceLink(site.id));
+  function afterImprint(action: () => void) {
+    close();
+    if (imprint) imprint.next = action;
+  }
+  const buttons = [button("Đi tiếp", close, "primary")];
+  buttons.push(button(world.hasCamera ? "Chụp ảnh" : "Tìm máy ảnh",
+    () => afterImprint(() => void photo(site))));
+  if (canVisitLake(site.id))
+    buttons.push(button("Ra bờ hồ", () => afterImprint(visitLake)));
+  actions(...buttons);
 }
 async function playStreetJob(id: Activity) {
   by("stage").querySelector(".fresh-print")?.remove();
   clearInput();
-  audio.motor(0, 0);
   audio.crowd(0);
   audio.nightlife(0);
   audio.setMusic(false);
@@ -1285,44 +1313,12 @@ function interact() {
     void playStreetJob(s.id as Activity);
     return;
   }
-  if (s.kind === "selfie" || s.kind === "place") {
-    if (s.kind === "place" && keepSouvenir(s)) {
-      if (save.sound) audio.stamp();
-      saveNow();
-      sync();
-    }
-    if (s.kind === "selfie") {
-      void photo(locationMap.site);
-      return;
-    }
-    modal(
-      "DẤU ĐÃ ĐÓNG",
-      locationMap.site.name,
-      history[locationMap.site.id] ?? locationMap.site.note,
-    );
-    panel
-      .querySelector("p")
-      ?.before(documentaryPhoto(locationMap.site.id, locationMap.site.name));
-    if (sources[locationMap.site.id])
-      panel.append(sourceLink(locationMap.site.id));
-    if (!world.hasCamera) {
-      const tip = document.createElement("p");
-      tip.className = "quest-note";
-      tip.textContent =
-        "Nhặt máy ảnh trên ghế trước Dinh Độc Lập. Máy có sẵn hai kiểu phim.";
-      panel.append(tip);
-      actions(
-        button("Đi tiếp", close),
-      );
-    } else
-      actions(
-        button("Chụp ảnh", () => {
-          close();
-          void photo(locationMap.site);
-        }),
-        button("Đi tiếp", close),
-      );
-    if (s.kind === "place") offerFilm();
+  if (s.kind === "selfie") {
+    void photo(locationMap.site);
+    return;
+  }
+  if (s.kind === "place" || s.kind === "stamp" || s.kind === "bonus") {
+    readLandmark();
     return;
   }
   if (s.kind === "ride") {
@@ -1354,7 +1350,7 @@ function interact() {
     return;
   }
   if (s.kind === "food") eat(s);
-  else collect(s);
+  else if (s.kind === "secret") collect(s);
 }
 function crossStreet(direction: number) {
   const next = itinerary[itinerary.indexOf(locationMap) + direction];
@@ -1375,53 +1371,16 @@ function crossStreet(direction: number) {
   world.facing = heading;
 }
 function collect(s: Spot) {
-  const ids =
-    s.kind === "secret"
-      ? save.secrets
-      : s.kind === "food"
-        ? save.foods
-        : save.stamps;
-  const fresh = !ids.includes(s.id);
-  if (fresh) {
-    ids.push(s.id);
-    if (s.id === "food-1-0") awardChallenge(1);
-    if (save.sound) {
-      if (s.kind === "secret") audio.effect("paper", 0.47);
-      else audio.stamp();
-    }
+  if (!save.secrets.includes(s.id)) {
+    save.secrets.push(s.id);
+    if (save.sound) audio.effect("paper", .47);
     saveNow();
     sync();
   }
-  modal(
-    s.kind === "food"
-      ? "QUẦY HÀNG VỈA HÈ"
-      : s.kind === "secret"
-        ? "BƯU THIẾP BÍ MẬT"
-        : fresh
-          ? "ĐÃ ĐÓNG DẤU"
-          : "DẤU HÀNH TRÌNH",
-    s.name,
-    history[s.id] ?? s.note,
-  );
-  panel
-    .querySelector("p")
-    ?.before(
-      s.kind === "secret" || s.kind === "food"
-        ? cardPicture(world.chapter, s)
-        : documentaryPhoto(s.id, s.name),
-    );
+  modal("BƯU THIẾP BÍ MẬT", s.name, history[s.id] ?? s.note);
+  panel.querySelector("p")?.before(cardPicture(world.chapter, s));
   if (sources[s.id]) panel.append(sourceLink(s.id));
-  actions(button(s.kind === "secret" ? "Đã đọc" : "Đi tiếp", close, "primary"));
-  if (s.kind === "stamp" || s.kind === "bonus") offerFilm();
-  if (canVisitLake() && (s.kind === "stamp" || s.kind === "bonus"))
-    panel.querySelector(".actions")!.append(button("Ra bờ hồ", visitLake));
-  if (s.kind === "stamp" || s.kind === "bonus")
-    panel.querySelector(".actions")!.append(
-      button(world.hasCamera ? "Chụp ảnh" : "Tìm máy ảnh", () => {
-        close();
-        void photo();
-      }),
-    );
+  actions(button("Đã đọc", close, "primary"));
 }
 async function photo(chosen?: Spot) {
   if (dialog.open) return;
@@ -1430,7 +1389,7 @@ async function photo(chosen?: Spot) {
     return;
   }
   if (save.film <= 0) {
-    say("Hết phim · ghé bàn đóng dấu để nạp cuộn 6 kiểu.", 4);
+    say("Hết phim. Ghé bảng địa danh để nhận thêm phim.", 4);
     return;
   }
   const site = chosen ?? locationMap.site;
@@ -1498,7 +1457,6 @@ async function photo(chosen?: Spot) {
             save.photos.push(id);
             if (atSpot) {
               if (!hasView(site.id)) save.viewpoints.push(site.id);
-              if (save.mode === "explore" && keepSouvenir(site)) sync();
             }
             updateQuest();
             saveNow();
@@ -1626,7 +1584,6 @@ addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stopDisco();
-    audio.motor(0, 0);
     audio.crowd(0);
     audio.nightlife(0);
   }
@@ -1679,6 +1636,19 @@ function cameraTarget() {
     Math.min(world.length - width, world.x - width * 0.37),
   );
 }
+function paintImprint(x: number, y: number, height: number) {
+  if (!imprint) return;
+  const age = t - imprint.start;
+  const size = Math.min(86, Math.max(38, height * .60));
+  const press = imprint.still ? 1 : age < .12 ? 1 + .22 * (1 - age / .12) : 1 - .055 * Math.max(0, 1 - (age - .12) / .14);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, (1.55 - age) / .58));
+  ctx.translate(x, y);
+  ctx.rotate(-.095);
+  ctx.scale(press, press);
+  ctx.drawImage(imprint.image, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
 function render() {
   const ground = Math.round(
     canvas.height * (canvas.height > canvas.width ? 0.8 : 0.81),
@@ -1701,6 +1671,7 @@ function render() {
     world.x,
     locationMap.site.x,
     showTree,
+    imprint ? paintImprint : undefined,
   );
   drawForeground(
     ctx,
@@ -1982,7 +1953,7 @@ function hint(near: Spot | undefined) {
 let stride = 0,
   stepNumber = 0;
 let lastAmbience = -Infinity;
-let bicycleWithinEarshot = false;
+let wheelsWithinEarshot = false, nextWheelPass = 0;
 function frame(ts: number) {
   if (strokes && (world.near()?.kind !== "pet" || world.rideLeft || !special.hidden || dialog.open || activityOpen())) strokes=0;
   if (disco && (disco.finished(ts) || !special.hidden || dialog.open || activityOpen() || document.hidden)) stopDisco();
@@ -1996,6 +1967,11 @@ function frame(ts: number) {
     !waitingForScene
   ) {
     t += delta;
+    if (imprint && t - imprint.start >= 1.55) {
+      const next = imprint.next;
+      imprint = undefined;
+      if (next) { next(); requestAnimationFrame(frame); return; }
+    }
     {
       const beforeX = world.x,
         wasGrounded = world.grounded;
@@ -2031,29 +2007,15 @@ function frame(ts: number) {
       if (ts - lastAmbience >= 80) {
         lastAmbience = ts;
         const venueDistance = Math.abs(world.x - locationMap.site.x);
-        const traffic = nearestMotor(world.x,world.chapter,t);
-        if (traffic.bicycleNear && !bicycleWithinEarshot && save.sound) audio.freewheel();
-        bicycleWithinEarshot = traffic.bicycleNear;
-        const eatDistance = Math.min(
-          300,
-          ...world.spots
-            .filter((s) => s.kind === "food")
-            .map((s) => Math.abs(s.x - world.x)),
-        );
-        audio.motor(
-          save.sound ? traffic.level : 0,
-          traffic.pan,
-        );
-        audio.crowd(
-          save.sound && locationMap.site.id === "buivien"
-            ? 0.17 + 0.13 * Math.max(0, 1 - venueDistance / 215)
-            : save.sound
-              ? 0.013 + 0.077 * Math.max(0, 1 - eatDistance / 125)
-              : 0,
-        );
+        const near = lightWheelsNear(world.x, world.chapter, t);
+        if (near && !wheelsWithinEarshot && save.sound && ts >= nextWheelPass) {
+          audio.effect("wheel", .012);
+          nextWheelPass = ts + 4500;
+        }
+        wheelsWithinEarshot = near;
         audio.nightlife(
           save.music && locationMap.theme === "neon"
-            ? 0.14 + 0.13 * Math.max(0, 1 - venueDistance / 420)
+            ? 0.09 * Math.max(0, 1 - venueDistance / 350)
             : 0,
         );
       }
@@ -2157,7 +2119,6 @@ function frame(ts: number) {
         rideControl.style.setProperty("--rider-x", playerLeft + "px");
         rideControl.style.setProperty("--rider-y", playerTop + 7 + "px");
       }
-      audio.tick(t, world.chapter, save.sound);
     }
     if (!waitingForScene && special.hidden) render();
   }

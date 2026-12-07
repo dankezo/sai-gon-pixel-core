@@ -43,6 +43,8 @@ export class CityAudio {
       "shutter",
       "paper",
       "pickup",
+      "seal",
+      "wheel",
       "hurt",
       "step0",
       "step1",
@@ -86,53 +88,13 @@ export class CityAudio {
     this.crowdPlayer.volume = Math.min(1, volume);
     if (this.crowdPlayer.paused) void this.crowdPlayer.play().catch(() => {});
   }
-  private melodyIndex = 0;
-  private next = 0;
   private player?: HTMLAudioElement;
   private enabled = false;
   private lakeside = false;
   private piano?: HTMLAudioElement;
-  private engine?: {
-    osc: OscillatorNode;
-    gain: GainNode;
-    pan: StereoPannerNode;
-    filter: BiquadFilterNode;
-    sampleAt: number;
-    near: number;
-  };
-  motor(level: number, position: number) {
-    const c = this.ctx;
-    if (!c || c.state !== "running" || (!level && !this.engine)) return;
-    if (!this.engine) {
-      const osc = c.createOscillator(),
-        gain = c.createGain(),
-        pan = c.createStereoPanner(),
-        lp = c.createBiquadFilter();
-      osc.type = "triangle";
-      osc.frequency.value = 94;
-      lp.type = "lowpass";
-      lp.frequency.value = 280;
-      gain.gain.value = 0;
-      osc.connect(lp);
-      lp.connect(gain);
-      gain.connect(pan);
-      pan.connect(c.destination);
-      osc.start();
-      this.engine = { osc, gain, pan, filter: lp, sampleAt: -1, near: 0 };
-    }
-    const e = this.engine,
-      at = c.currentTime;
-    if ((!level && !e.near) || (level && at - e.sampleAt < .05)) return;
-    e.sampleAt = at;
-    e.near = level;
-    e.filter.frequency.setTargetAtTime(220 + 150 * level, at, .12);
-    e.gain.gain.setTargetAtTime(level * level * .033, at, .14);
-    e.pan.pan.setTargetAtTime(position * .65, at, .12);
-    e.osc.frequency.setTargetAtTime(94 + level * 18 - position * 7, at, .18);
-  }
-  freewheel() {
-    for (let i = 0; i < 4; i++)
-      this.tone(660 - i*32, .022, .005 - i*.0008, "triangle", i*.068, 370);
+  imprint() {
+    if (this.samples.has("seal")) this.effect("seal", .52);
+    else this.tone(175, .085, .09, "sine", 0, 68);
   }
   chirps() {
     for (let i=0;i<3;i++) this.tone(2840+i*27,.046,.010,"sine",i*.115,3450);
@@ -324,16 +286,5 @@ export class CityAudio {
   }
   stamp() {
     this.effect("pickup", 0.38);
-  }
-  tick(t: number, ch: number, sound: boolean) {
-    if (t < this.next) return;
-    this.next = t + 0.52;
-    const i = this.melodyIndex++;
-    if (sound && i % 13 === 0) {
-      if (ch === 0 || ch === 3) {
-        this.tone(1720, 0.09, 0.018, "sine", 0, 2400);
-        this.tone(2020, 0.07, 0.012, "sine", 0.14, 1740);
-      } else if (ch===2) this.chirps();
-    }
   }
 }

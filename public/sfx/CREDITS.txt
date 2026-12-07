@@ -17,3 +17,5 @@ https://freesound.org/people/bassimat/sounds/832692/
 Thông báo tiếp viên · lời tiếng Việt soạn cho game, tổng hợp tại máy bằng giọng VAIS1000 tiếng Việt của Piper. Nguồn ngữ liệu VAIS-1000, CC BY 4.0. Bản phát đã lọc dải tần để mô phỏng loa khoang máy bay.
 https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD
 https://creativecommons.org/licenses/by/4.0/
+
+Dập dấu (seal) và bánh xe lướt qua (wheel) được tổng hợp riêng cho Sài Gòn Pixel Core.

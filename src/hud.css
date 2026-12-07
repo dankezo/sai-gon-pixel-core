@@ -349,6 +349,17 @@
 #hud #quest{display:flex;flex-wrap:wrap;gap:2px 7px;padding:3px 5px;width:fit-content;max-width:min(40vw,320px);background:#1c2b32d4;border:0;font:15px/1.1 var(--pixel);color:#fff2cc}
 #quest .checked{color:#96e0ab}#ride-button .hud-key{color:#342537;font:bold 18px/1 var(--pixel)}
 #camera #film-count{color:#ffdc97;font:17px var(--pixel)}
+#hud :is(#camera, #album) { position: relative; }
+#hud .film-credit {
+  position: absolute;
+  inset: calc(100% + 3px) auto auto 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  color: #c3f4cc;
+  font: 18px/1 var(--pixel);
+  text-shadow: -1px -1px #193239, 1px -1px #193239, -1px 1px #193239, 1px 2px #193239;
+}
 #modal-inner .location-photo{width:min(100%,calc(var(--photo-ratio,1.5) * 48dvh));margin:8px auto 12px}
 #modal-inner .location-photo img{display:block;width:100%;max-height:none;height:auto;aspect-ratio:auto;object-fit:contain;background:transparent}
 #modal-inner .location-photo figcaption{line-height:1.35}

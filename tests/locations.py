@@ -59,7 +59,11 @@ def run(browser):
     page.get_by_role("button",name="Đổi bên").click()
     page.get_by_role("button",name="Chụp ảnh",exact=True).click()
     page.wait_for_function("__sg.save.photos.some(k=>k.startsWith('buivien#'))")
-    assert page.evaluate("__sg.save.viewpoints.includes('buivien') && __sg.save.stamps.includes('buivien')")
+    assert page.evaluate("__sg.save.viewpoints.includes('buivien') && !__sg.save.stamps.includes('buivien')")
+    page.evaluate("__sg.world.x=__sg.location.site.x")
+    page.keyboard.press("e")
+    page.get_by_role("button",name="Đi tiếp",exact=True).click()
+    assert page.evaluate("__sg.save.stamps.includes('buivien')")
     page.locator("#album").click()
     page.get_by_role("button",name="Ảnh chụp").click()
     assert page.locator(".selfie-entry").count()==20

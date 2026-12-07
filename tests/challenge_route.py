@@ -23,8 +23,11 @@ def run(browser, url):
         assert near==site,(site,near,pg.evaluate("[__sg.world.hearts,__sg.world.x,__sg.world.y]"))
         pg.keyboard.press("e")
         pg.wait_for_timeout(80)
-        assert pg.evaluate("id=>__sg.save.stamps.includes(id)",site),(site,pg.locator("dialog[open]").all_text_contents(),pg.evaluate("__sg.world.near()?.id"))
+        assert not pg.evaluate("id=>__sg.save.stamps.includes(id)",site),site
+        film = pg.evaluate("__sg.save.film")
         pg.locator("dialog[open] .close").click()
+        assert pg.evaluate("id=>__sg.save.stamps.includes(id)",site),site
+        assert pg.evaluate("__sg.save.film") == film+6
         pg.evaluate("__sg.world.x=__sg.world.length-15")
         pg.keyboard.down("ArrowRight")
         try:

@@ -120,7 +120,7 @@ def continue_save(page, url, **overrides):
                 stamps=[], foods=[], secrets=[], photos=[], hero="Dũng")
     save.update(overrides)
     seed_on_next_load(page,save)
-    page.reload(wait_until="networkidle")
+    page.reload(wait_until="domcontentloaded")
     enter_street(page)
     page.wait_for_function("window.__sg?.world && !document.querySelector('dialog').open")
     page.wait_for_function("document.querySelector(\'#stage\').dataset.ready===__sg.world.mapId")

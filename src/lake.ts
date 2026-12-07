@@ -1,3 +1,4 @@
+import { fishingLine } from "./fishing-line";
 import { create as makeStick } from "nipplejs";
 import { personalPortrait } from "./personal-portrait";
 import { brandPhoto } from "./photo-brand";
@@ -1231,7 +1232,7 @@ export function openLake(
       } else if (!afterSleep) {
         const trich = trichPosition();
         const pose = save.motion
-          ? [0, 0, 1, 2, 3, 0, 0, 0][Math.floor(anim * 1.7) % 8]
+          ? (Math.sin(anim * .84) > .9 ? 2 : 3)
           : 0;
         const { progress, casts, size, x:footX, y:footY } = trich;
         if (casts) {
@@ -1248,9 +1249,15 @@ export function openLake(
         }
         if (casts) {
           const r = (anim * 0.45) % 1;
+          const floatX = 962, floatTop = 240 + Math.sin(anim * 1.8);
+          fishingLine(ctx, pose, footX, footY, size, floatX, floatTop, 3);
+          ctx.fillStyle = "#a34f42";
+          ctx.fillRect(floatX - 1, floatTop, 3, 4);
+          ctx.fillStyle = "#ffdfaa";
+          ctx.fillRect(floatX - 1, floatTop + 3, 3, 2);
           ctx.strokeStyle = "rgba(248,219,157," + (1 - r) * 0.48 + ")";
           ctx.beginPath();
-          ctx.ellipse(936, 272, 2 + r * 7, 1 + r * 2, 0, 0, Math.PI * 2);
+          ctx.ellipse(floatX, floatTop + 5, 2 + r * 7, 1 + r * 2, 0, 0, Math.PI * 2);
           ctx.stroke();
           if (step !== "roam" && Math.abs(pos - 890) < 58 && t % 7 < 2.4)
             lineAt("Suỵt… phao động kìa.", 895, 217);
