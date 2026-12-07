@@ -10,8 +10,7 @@ export class CityAudio {
     if (!this.enabled || document.hidden) volume = 0;
     if (this.clubVolume === volume && (!volume || !this.club?.paused)) return;
     this.clubVolume = volume;
-    if (this.player)
-      this.player.volume = volume ? 0.018 : this.quiet ? 0.055 : 0.19;
+    this.applyScoreVolume();
     if (!volume) {
       this.club?.pause();
       return;
@@ -98,7 +97,6 @@ export class CityAudio {
     gain: GainNode;
     pan: StereoPannerNode;
     filter: BiquadFilterNode;
-    roadGain: GainNode;
     sampleAt: number;
     near: number;
   };
@@ -110,39 +108,27 @@ export class CityAudio {
         gain = c.createGain(),
         pan = c.createStereoPanner(),
         lp = c.createBiquadFilter();
-      osc.type = "sawtooth";
-      osc.frequency.value = 62;
+      osc.type = "triangle";
+      osc.frequency.value = 94;
       lp.type = "lowpass";
-      lp.frequency.value = 295;
+      lp.frequency.value = 280;
       gain.gain.value = 0;
       osc.connect(lp);
       lp.connect(gain);
       gain.connect(pan);
       pan.connect(c.destination);
       osc.start();
-      // A quiet band of tyre noise remains audible on small speakers as a car passes.
-      const noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
-      const tyres = c.createBufferSource(), band = c.createBiquadFilter(), roadGain = c.createGain();
-      tyres.buffer = noise; tyres.loop = true;
-      band.type = "bandpass"; band.frequency.value = 1050; band.Q.value = .72;
-      roadGain.gain.value = 0;
-      tyres.connect(band).connect(roadGain).connect(pan);
-      tyres.start();
-      this.engine = { osc, gain, pan, roadGain, filter: lp, sampleAt: -1, near: 0 };
+      this.engine = { osc, gain, pan, filter: lp, sampleAt: -1, near: 0 };
     }
     const e = this.engine,
       at = c.currentTime;
     if ((!level && !e.near) || (level && at - e.sampleAt < .05)) return;
     e.sampleAt = at;
     e.near = level;
-    // Upper engine harmonics carry the pass-by on a phone speaker.
-    e.filter.frequency.setTargetAtTime(410 + 750 * level, at, .11);
-    e.gain.gain.setTargetAtTime(Math.pow(level, 1.45) * 0.105, at, 0.14);
-    e.roadGain.gain.setTargetAtTime(level * level * .046, at, .13);
-    e.pan.pan.setTargetAtTime(position * 0.8, at, 0.1);
-    e.osc.frequency.setTargetAtTime(65 + level * 27 - position * 12, at, 0.14);
+    e.filter.frequency.setTargetAtTime(220 + 150 * level, at, .12);
+    e.gain.gain.setTargetAtTime(level * level * .048, at, .16);
+    e.pan.pan.setTargetAtTime(position * .65, at, .12);
+    e.osc.frequency.setTargetAtTime(94 + level * 18 - position * 7, at, .18);
   }
   chirps() {
     for (let i=0;i<3;i++) this.tone(2840+i*27,.046,.010,"sine",i*.115,3450);
@@ -206,54 +192,101 @@ export class CityAudio {
     o.stop(start + len + 0.01);
   }
   private district = -1;
-  titleScore(enabled: boolean) { this.changeScore(-1, enabled); }
-  private fading?: HTMLAudioElement;
+  private loadedDistrict?: number;
+  private scoreGain?: GainNode;
+  private fadeLevel = 1;
   private fadeFrame = 0;
-  private get streetVolume() { return this.quiet ? .028 : .10; }
-  private endFade() {
-    cancelAnimationFrame(this.fadeFrame);
-    this.fading?.pause();
-    this.fading = undefined;
-    if (this.player) this.player.volume = this.streetVolume;
+  private retryScore?: AbortController;
+
+  private applyScoreVolume() {
+    const volume = this.fadeLevel * (this.clubVolume ? .018 : this.quiet ? .028 : .10);
+    if (this.scoreGain) this.scoreGain.gain.value = volume;
+    else if (this.player) this.player.volume = volume;
   }
+  private cancelFade() {
+    cancelAnimationFrame(this.fadeFrame);
+    this.fadeLevel = 1;
+    this.applyScoreVolume();
+  }
+  private fadeTo(to: number, duration: number, done?: () => void) {
+    const from = this.fadeLevel;
+    const start = performance.now();
+    const fade = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      this.fadeLevel = from + (to - from) * t;
+      this.applyScoreVolume();
+      if (t < 1) this.fadeFrame = requestAnimationFrame(fade);
+      else done?.();
+    };
+    this.fadeFrame = requestAnimationFrame(fade);
+  }
+  titleScore(enabled: boolean) { this.changeScore(-1, enabled); }
   streetScore(mapIndex: number, enabled: boolean) {
     const district = Math.min(6, Math.floor(Math.max(0, mapIndex) / 3));
     this.changeScore(district, enabled);
   }
   private changeScore(district: number, enabled: boolean) {
     if (district === this.district) return;
-    this.endFade();
-    const outgoing = this.player;
     this.district = district;
-    this.player = undefined;
-    this.setMusic(enabled);
-    const incoming = this.player as HTMLAudioElement | undefined;
-    if (!outgoing || outgoing.paused || !incoming || this.lakeside || !enabled) {
-      outgoing?.pause();
+    if (!enabled || this.lakeside || !this.player || this.player.paused || document.hidden) {
+      this.setMusic(enabled);
       return;
     }
-    this.fading = outgoing;
-    const start = performance.now(), initial = outgoing.volume;
-    incoming.volume = 0;
-    const fade = (now: number) => {
-      const k = Math.max(0, Math.min(1, (now - start) / 650));
-      outgoing.volume = initial * (1 - k);
-      incoming.volume = this.streetVolume * k;
-      if (k < 1) this.fadeFrame = requestAnimationFrame(fade);
-      else this.endFade();
-    };
-    this.fadeFrame = requestAnimationFrame(fade);
+    cancelAnimationFrame(this.fadeFrame);
+    this.retryScore?.abort();
+    // iOS grants playback to the element used during the gesture.
+    // Keep that element and dip its gain while changing the source.
+    this.connectScoreGain();
+    this.fadeTo(0, 300, () => this.playScore(true));
+  }
+  private connectScoreGain() {
+    const c = this.ctx;
+    if (this.scoreGain || !this.player || c?.state !== "running") return;
+    try {
+      const gain = c.createGain();
+      gain.gain.value = this.player.volume;
+      c.createMediaElementSource(this.player).connect(gain).connect(c.destination);
+      this.scoreGain = gain;
+      this.player.volume = 1;
+      this.applyScoreVolume();
+    } catch {
+      // Browsers without media routing still play through the element.
+    }
+  }
+  private playScore(fadeIn = false) {
+    const player = this.player ??= new Audio();
+    if (this.loadedDistrict !== this.district) {
+      const file = this.district < 0 ? "saigon-saturdays.mp3" : "piano-" + (this.district + 1) + ".mp3";
+      const local = (window as Window & { saigonStreetMusic?: Record<string,string> }).saigonStreetMusic;
+      this.loadedDistrict = this.district;
+      player.src = local?.[file] ?? new URL("music/" + file, document.baseURI).href;
+      player.loop = true;
+    }
+    this.retryScore?.abort();
+    const attempt = this.retryScore = new AbortController();
+    this.fadeLevel = fadeIn ? 0 : 1;
+    this.applyScoreVolume();
+    void player.play().then(() => {
+      if (fadeIn && !attempt.signal.aborted) this.fadeTo(1, 720);
+    }, (error: unknown) => {
+      if (attempt.signal.aborted || !(error instanceof DOMException) || error.name !== "NotAllowedError") return;
+      const retry = () => this.playScore(fadeIn);
+      window.addEventListener("click", retry, {capture:true, signal:attempt.signal});
+      window.addEventListener("keydown", retry, {capture:true, signal:attempt.signal});
+    });
   }
   setMusic(enabled: boolean) {
     if (!this.enabled) return;
     if (!enabled || document.hidden) {
-      this.endFade();
+      this.retryScore?.abort();
+      this.cancelFade();
       this.player?.pause();
       this.piano?.pause();
       return;
     }
     if (this.lakeside) {
-      this.endFade();
+      this.retryScore?.abort();
+      this.cancelFade();
       this.player?.pause();
       if (!this.piano) {
         const embedded = (window as Window & { saigonPiano?: string })
@@ -268,18 +301,14 @@ export class CityAudio {
       if (this.piano.paused) void this.piano.play().catch(() => {});
       return;
     }
-    if (!this.player) {
-      const file = this.district < 0 ? "saigon-saturdays.mp3" : "piano-" + (this.district + 1) + ".mp3";
-      const local = (window as Window & { saigonStreetMusic?: Record<string,string> }).saigonStreetMusic;
-      this.player = new Audio(local?.[file] ?? new URL("music/" + file, document.baseURI).href);
-      this.player.loop = true;
-      this.player.volume = this.streetVolume;
+    if (!this.player || this.player.paused) {
+      this.cancelFade();
+      this.playScore();
     }
-    if (this.player.paused) void this.player.play().catch(() => {});
   }
   duck(quiet: boolean) {
     this.quiet = quiet;
-    if (this.player) this.player.volume = this.streetVolume;
+    this.applyScoreVolume();
   }
   hum() {
     [330, 392, 370, 330].forEach((note, i) =>
