@@ -2,35 +2,39 @@
 
 # Sài Gòn Pixel Core
 
-Một game pixel đi cảnh bằng tiếng Việt. Xuống sân bay với Dũng hoặc Trang, nhận lá thư của Trích, ghé hai mươi địa điểm rồi gặp lại nhóm bạn lúc xế chiều ở bờ hồ.
+Game pixel đi cảnh bằng tiếng Việt, dựng từ 20 địa điểm ở Sài Gòn. Kiến trúc, tán cây, nhân vật và ánh sáng được dựng thành các lớp riêng để cùng chuyển động khi người chơi đi qua phố.
 
-**[Chơi ngay trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/)** · [Xem trailer gameplay · 25 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Bộ tư liệu báo chí](docs/press.md)
+[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Trailer 32 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Hồ sơ dựng hình](docs/art-direction.md) · [Tư liệu báo chí](docs/press.md)
 
-[![Xem trailer. Tấm ảnh của nhóm bạn bên hồ lúc xế chiều](docs/trailer.webp)](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+![Màn mở đầu với máy bay ngang đường chân trời Sài Gòn](docs/mo-dau.webp)
 
-## Chọn cách đi
+## Chỉ đạo mỹ thuật
 
-- **Khám phá** cho phép chọn bất kỳ phố nào trên bản đồ. Có thể ghé bờ hồ ngay sau đoạn sân bay. Cứ đi sang phải để vào phố, hoặc dừng ở biển để tập.
-- **Phiêu lưu** mở từng phố khi đã đủ dấu, ảnh, món ăn và nhiệm vụ của phố hiện tại. Dấu chấm than màu vàng trên bản đồ giúp tìm những việc còn dang dở.
+- **Kiến trúc để định hướng.** Lam của Dinh Độc Lập, hai tháp Nhà thờ Đức Bà và các ô ban công của chung cư 42 Nguyễn Huệ tạo hình dáng riêng cho từng phố. Cây, xe đẩy và quầy hàng tạo nhịp cho lớp vỉa hè. Góc chụp và điểm tương tác cần có khoảng trống để đọc được nhân vật.
+- **Màu kể giờ trong ngày.** Trời sáng ở trung tâm, tím hồng trên Nguyễn Huệ, xanh thẫm ven sông. Mặt nước, cửa kính và tán lá bắt sáng ở những nhịp khác nhau. Lúc chuyển từ chiều sang đêm ở bờ hồ, bờ cát và cầu gỗ vẫn giữ đúng vị trí.
+- **Chuyển động theo từng vật thể.** Phố có khung hình đi, chạy và nhảy của Dũng và Trang. Bên hồ, gảy đàn, thu dây câu và chia bài có chu kỳ riêng. Ánh sáng và chuyển động môi trường được ghép với những chu kỳ này trong lúc chạy game.
 
-Nhặt máy ảnh trên ghế trước Dinh Độc Lập. Máy có hai kiểu phim. Đến góc selfie, bấm **C** hoặc chạm **Chụp** trên điện thoại. Ghé bàn đóng dấu để nạp phim. Trên Đường Sách, hỏi bà Sáu về Mướp. Ở Bùi Viện, ghé sàn nhảy của Vy. Bên hồ, chơi đàn với Mi và câu cá cùng Trích để mở máy ảnh vàng. Bạn có thể về phố giữa chừng và quay lại chơi tiếp.
+## Đường đi của hình ảnh
 
-Trong khung ngắm, chọn **Ảnh của bạn** để chọn tệp hoặc mở camera trước. Game xin quyền khi bạn chọn **Mở camera**, tắt camera sau khi lấy khung hình hoặc rời cửa sổ, rồi tách nền ngay trên thiết bị. Ảnh gốc chỉ nằm trong bộ nhớ xử lý. Album của trình duyệt lưu tấm ảnh đã ghép khi bạn bấm chụp. Sau khi chụp, chọn **Lưu ảnh** trên bản in hoặc mở lại ảnh trong album.
+| Công đoạn | Trong dự án |
+| --- | --- |
+| Tách lớp từ tranh nguồn | Python, Pillow, NumPy và OpenCV xuất lớp WebP trong suốt, atlas mặt tiền và mặt nạ vật liệu. [Cắt lớp cảnh](tools/scene-layers.py) · [Tách mặt tiền](tools/cut-facades.py) |
+| Dựng một khung phố | Canvas 2D vẽ trời, kiến trúc, phố, sprite và tiền cảnh. WebGL 2 xử lý ánh sáng theo mặt nạ vật liệu khi dùng được. Thiết bị cảm ứng dùng đường dựng ánh sáng bằng Canvas. [Ghép cảnh](src/art.ts) · [Ánh sáng](src/light-pass.ts) |
+| Tổ chức màn chơi | Tọa độ địa danh, vật cản và vị trí tương tác đi cùng dữ liệu phố. Kiểm thử bố cục kiểm tra góc chụp và lối ra ở cả 20 địa điểm. [Dữ liệu địa điểm](src/locations.ts) · [Bố cục và va chạm](src/world.ts) · [Bài kiểm tra khung hình](tests/composition.py) |
+| Tạo ảnh lưu niệm | Khung selfie dựng lại cảnh và ghép chân dung. Nếu chọn ảnh riêng, mô hình tách nền chạy ngay trên thiết bị. Trình duyệt chỉ lưu ảnh đã ghép vào album. [Khung ngắm](src/selfie.ts) · [Tách nền và phối màu](src/personal-portrait.ts) |
 
-## Điều khiển
+## Làm việc với mã nguồn
 
-Đi bằng **← →** hoặc **A D**, giữ **Shift** để chạy, nhấn **Space** để nhảy. Dùng **E** để trò chuyện hoặc tương tác, **C** cho máy ảnh, **R** để lên xe ngay, **Q** để xuống xe. Mở sổ bằng **B**, bản đồ bằng **M**, xem gợi ý bằng **T**, tạm dừng bằng **P**. Trên điện thoại có nút cảm ứng và lựa chọn cần gạt ở đầu hành trình.
-
-## Chạy trên máy
-
-Dự án phát hành bằng Node.js 24 với npm. Từ thư mục dự án, chạy lần lượt các lệnh sau.
+Dùng Node.js 24 và npm.
 
 ```sh
 npm ci
 npm run dev
+npm test
+npm run build
 ```
 
-`npm test` kiểm tra chuyển động và bố trí màn chơi. `npm run build` kiểm tra TypeScript và tạo bản phát hành trong `dist/`. Các bài chơi thử bằng trình duyệt nằm trong [tests](tests/).
+Bản dựng nằm trong `dist/`. Các công cụ chuẩn bị art nằm trong [tools](tools/), còn game đọc hình đã xuất từ [public/art](public/art/). Các bài kiểm thử trình duyệt nằm trong [tests](tests/). Trong game, mở **?** để xem điều khiển theo thiết bị.
 
 ## Tác giả và giấy phép
 

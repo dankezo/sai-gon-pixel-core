@@ -4,21 +4,19 @@
 
 Ride past the red-brick cathedral, stop for a bowl of phở, then catch the last light with your friends by the lake. *Sài Gòn Pixel Core* is a free browser game by Danny Phan, told in Vietnamese through twenty walkable places.
 
-**[Play in your browser](https://dankezo.github.io/sai-gon-pixel-core/)** · [Watch the gameplay trailer · 0:25](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[Play in your browser](https://dankezo.github.io/sai-gon-pixel-core/)** · [Watch the gameplay trailer · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
-[![Watch the gameplay trailer](trailer.webp)](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+![Opening scene over Sài Gòn](mo-dau.webp)
 
-## Pick your route
+## Art direction and rendering
 
-**Khám phá (Explore)** opens the whole map after the airport. **Phiêu lưu (Adventure)** asks you to finish each street’s checklist before moving on. On Book Street, listen for bà Sáu’s missing cat. At Bùi Viện, follow Vy onto the dance floor. Two lakeside games unlock the golden camera for the group picture.
+The twenty streets are built around recognisable silhouettes: the sun breakers of Independence Palace, the cathedral's towers and the balconies of 42 Nguyễn Huệ. Street foliage and vendors establish a second scale closer to the player. The palette shifts from warm daylight to purple dusk and cool river light.
 
-## Your camera roll
+- **Asset preparation.** Python, Pillow and OpenCV produce transparent WebP planes, façade atlases and material masks. [Scene planes](../tools/scene-layers.py) · [Façade preparation](../tools/cut-facades.py)
+- **Runtime composition.** TypeScript and Canvas 2D composite the sky, buildings, street and sprites. WebGL 2 handles material lighting when available. Touch devices use Canvas lighting. [Scene renderer](../src/art.ts) · [Lighting pass](../src/light-pass.ts)
+- **Animation and framing.** Lakeside guitar, fishing and card gestures have separate sprite cycles. The lakeside sky and water have separate masks for the evening-to-night transition. The viewfinder composites a portrait with a rendered street. [Gesture preparation](../tools/bake-lake-gestures.py) · [Viewfinder](../src/selfie.ts)
 
-Pick up your camera and two exposures outside Independence Palace. At a selfie spot, press **C** or tap **Chụp**. Refill your film at a stamp stand. Change the character’s pose, pick a file, or allow the front camera when asked. The original portrait is processed on your device. The finished picture stays in this browser’s album and can be exported as a PNG.
-
-## Controls
-
-Walk **← → / A D**, sprint **Shift**, jump **Space**. Interact **E**, camera **C**, ride **R**, dismount **Q**. Open the stamp book **B**, map **M**, tips **T**, pause **P**. On touchscreens, choose buttons or a joystick at the start.
+[Art pipeline notes in Vietnamese](art-direction.md)
 
 ## Run locally
 

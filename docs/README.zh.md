@@ -4,23 +4,21 @@
 
 骑车经过红砖教堂，停下来吃一碗河粉，傍晚再去湖边和朋友合影。《Sài Gòn Pixel Core》是 Danny Phan 制作的免费像素风浏览器游戏，全程越南语，共有二十处街景。
 
-**[在线游玩](https://dankezo.github.io/sai-gon-pixel-core/)** · [观看实机预告片 · 0:25](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[在线游玩](https://dankezo.github.io/sai-gon-pixel-core/)** · [观看实机预告片 · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
-[![观看实机预告片](trailer.webp)](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+![西贡上空的开场画面](mo-dau.webp)
 
-## 选择玩法
+## 美术设计与渲染
 
-机场序章结束后，**Khám phá（探索）**可以自由选街区。**Phiêu lưu（冒险）**需要完成本街区的清单才能前往下一站。在书街帮六婆找猫，去裴援街跟 Vy 跳舞，再和湖边的朋友弹琴、钓鱼，解锁拍合照用的金色相机。
+二十处街景各有鲜明的轮廓，例如独立宫的遮阳格栅、主教座堂的双塔和阮惠街 42 号的阳台。行道树和摊位为角色提供参照。色调从清晨的暖色逐渐转为黄昏的紫红，再到江边夜色的冷蓝。
 
-## 拍照与隐私
+- **素材处理。** 使用 Python、Pillow 和 OpenCV 导出透明 WebP 图层、建筑图集以及材质遮罩。[街景分层](../tools/scene-layers.py) · [建筑处理](../tools/cut-facades.py)
+- **实时合成。** TypeScript 和 Canvas 2D 合成天空、建筑、街道与角色。支持时使用 WebGL 2 计算材质光照，触屏设备使用 Canvas 光照。[场景渲染](../src/art.ts) · [光照](../src/light-pass.ts)
+- **动画与取景。** 弹琴、收线和发牌各有独立的动作循环。湖边的天空和水面使用不同的遮罩，便于从傍晚过渡到夜晚。取景框将人像与街景合成。[动作图集](../tools/bake-lake-gestures.py) · [取景框](../src/selfie.ts)
 
-在独立宫前的长椅上拿起相机，里面有两张底片。走到自拍点按 **C**，手机上点 **Chụp**。底片可在盖章处补充。可以换姿势、从设备选择照片，或自行开启前置摄像头。原始人像在本机处理，合成照片保存在当前浏览器相册中，可导出为 PNG。
+[美术技术详解（越南语）](art-direction.md)
 
-## 操作
-
-**← → / A D** 移动，**Shift** 跑步，**空格** 跳跃，**E** 互动，**C** 拍照，**R / Q** 骑车或下车。**B** 打开集章册，**M** 打开地图，**T** 看提示，**P** 暂停。触屏设备在开局时可选择方向键或摇杆。
-
-## 本地运行
+## 在本地运行
 
 使用 Node.js 24 和 npm，在项目目录中依次运行以下命令。
 

@@ -1,29 +1,29 @@
-# Sài Gòn Pixel Core · Press kit
+# Sài Gòn Pixel Core · Tư liệu báo chí
 
-**[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/)** · [Trailer MP4 ngang](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Poster](trailer.webp) · [Ảnh màn hình mở đầu](mo-dau.webp) · [Tác giả Danny Phan](https://dannyphan.me/)
+[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Xem trailer 32 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Ảnh bìa trailer](trailer-cover.webp) · [Ảnh màn mở đầu](mo-dau.webp) · [Danny Phan](https://dannyphan.me/)
 
-![Ảnh nhóm bên hồ trong trailer](trailer.webp)
+[![Khung kết trailer với ảnh nhóm bên hồ](trailer-cover.webp)](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
-## Giới thiệu ngắn
+## Giới thiệu
 
-Dũng và Trang có một ngày để lang thang qua hai mươi địa điểm ở Sài Gòn. Một chiếc xe Cúp đưa bạn ngang Nhà thờ Đức Bà, một cuộc trò chuyện dẫn bạn ra sàn nhảy Bùi Viện, và hai kiểu phim vừa nhặt có thể thành món quà mang về sau chuyến đi.
+Sài Gòn Pixel Core là game pixel đi cảnh miễn phí trên trình duyệt. Dũng và Trang có một ngày để ghé hai mươi địa điểm ở Sài Gòn. Có xe Cúp, một cuốn sổ đóng dấu, vài kiểu phim và một cuộc hẹn lúc chiều ở bờ hồ.
 
-**English.** A free, Vietnamese-language pixel adventure for desktop and mobile browsers. Ride through Saigon, collect stamps and frame your own photos across twenty city locations before meeting a group of friends by the lake. Created by Danny Phan.
+**English.** A free, Vietnamese-language pixel adventure for desktop and mobile browsers. Ride through Sài Gòn, collect stamps and frame snapshots across twenty city locations before meeting friends by the lake. Created by Danny Phan.
 
-## Kịch bản trailer
+## Trailer
 
-| Thời gian | Hình và hành động |
+| Mốc | Cảnh chơi |
 | --- | --- |
-| 00–03 | Mở giữa chuyến xe Cúp ngang Nhà thờ Đức Bà. |
-| 03–08 | Ghép một khung selfie với Trang rồi cắt sang cảnh ăn phở góc nhìn thứ nhất. |
-| 08–16 | Đèn Bùi Viện lên, người chơi bước vào trò nhảy theo nhạc. Mướp xuất hiện thoáng qua ở Đường Sách. |
-| 16–20 | Nhịp dựng chậm lại ở bờ hồ. Nhóm bạn vẫn chia bài bên mép nước. |
-| 20–25 | Tấm ảnh chụp bằng máy vàng khép lại chuyến đi, cùng tên game và địa chỉ chơi. |
+| 00:00–00:06 | Bay ngang thành phố, đáp dù xuống sân bay, rồi chạy xe qua Nhà thờ Đức Bà. |
+| 00:06–00:14 | Đóng dấu ở Dinh Độc Lập, căn selfie trên Đường Sách và ghé ăn bánh mì. |
+| 00:14–00:23 | Bùi Viện lên đèn. Người chơi bắt nhịp trên sàn nhảy, đánh đàn với Mi và kéo cần cùng Trích. |
+| 00:23–00:32 | Cảnh chiều ở bờ hồ, ảnh nhóm từ máy ảnh vàng và địa chỉ chơi. |
 
-Bản phim dùng hình quay trong game, tỉ lệ 16:9, H.264/AAC, 1280 × 720, 30 khung hình/giây. Nhạc piano *Gió ngang bờ cát* được soạn cho cảnh hồ với mẫu đàn Salamander Grand Piano V3 của Alexander Holm (CC BY 3.0). Bản phối trailer dùng thêm đoạn disco của bassimat, tiếng quán của bvsowle và hiệu ứng Kenney. [Nhạc và giấy phép](../public/music/credits.txt) · [Tác giả bản thu và hiệu ứng](../public/sfx/CREDITS.txt).
+Video ngang 16:9, 1920 × 1080, 30 khung hình/giây, H.264/AAC. Nhạc dựng gồm *Saigon Saturdays* của Justin Allan Arnold (CC BY 4.0) và *Gió ngang bờ cát*, bản piano riêng của cảnh hồ. Bản phối dùng thêm đoạn disco của bassimat, tiếng quán của bvsowle và hiệu ứng lật giấy của Kenney. [Nhạc và giấy phép](../public/music/credits.txt) · [Âm thanh và hiệu ứng](../public/sfx/CREDITS.txt)
 
-## Tư liệu
+## Tài liệu
 
-- [Mã nguồn và điều khiển](../README.md)
-- [Hình ảnh tư liệu địa danh, tác giả và nguồn](../src/place-photos.json)
-- [Màn chơi đồng hành tại Hà Nội · Nếp Giấy](https://dankezo.github.io/nep-giay/)
+- [Chỉ đạo mỹ thuật và mã nguồn](../README.md)
+- [Các lớp hình, ánh sáng và sprite](art-direction.md)
+- [Ảnh tư liệu địa danh và ghi công](../src/place-photos.json)
+- [Nếp Giấy · Hà Nội](https://dankezo.github.io/nep-giay/)

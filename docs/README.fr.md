@@ -4,23 +4,21 @@
 
 Passez devant la cathédrale de briques rouges à moto, arrêtez-vous pour un bol de phở, puis retrouvez vos amis au bord du lac avant la nuit. Signé Danny Phan, *Sài Gòn Pixel Core* est un jeu gratuit sur navigateur, en vietnamien, qui traverse vingt lieux de la ville.
 
-**[Jouer sur navigateur](https://dankezo.github.io/sai-gon-pixel-core/)** · [Voir la bande-annonce · 0:25](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[Jouer sur navigateur](https://dankezo.github.io/sai-gon-pixel-core/)** · [Voir la bande-annonce · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
-[![Voir la bande-annonce](trailer.webp)](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+![Scène d’ouverture au-dessus de Saïgon](mo-dau.webp)
 
-## Choisir sa balade
+## Direction artistique et rendu
 
-Après l’aéroport, **Khám phá (Exploration)** donne accès à toute la carte. En **Phiêu lưu (Aventure)**, terminez les activités d’une rue pour débloquer la suivante. Cherchez le chat de bà Sáu dans la rue des livres et retrouvez Vy sur la piste de danse à Bùi Viện. Au lac, jouez de la guitare et pêchez pour débloquer l’appareil doré de la photo de groupe.
+Les vingt rues s’organisent autour de silhouettes reconnaissables, comme les brise-soleil du Palais de l’Indépendance et les balcons du 42 Nguyễn Huệ. Les arbres et les étals donnent une échelle à hauteur de personnage. La palette passe de la lumière chaude du matin aux bleus du bord du fleuve.
 
-## L’album photo
+- **Préparation des images.** Python, Pillow et OpenCV produisent des calques WebP transparents, des atlas de façades et des masques de matériaux. [Découpage des calques](../tools/scene-layers.py) · [Façades](../tools/cut-facades.py)
+- **Composition en temps réel.** TypeScript et Canvas 2D assemblent le décor et les sprites. WebGL 2 calcule l’éclairage des matériaux lorsqu’il est disponible. Sur écran tactile, l’éclairage passe par Canvas. [Rendu](../src/art.ts) · [Éclairage](../src/light-pass.ts)
+- **Animation et cadrage.** Les gestes de guitare, de pêche et de jeu de cartes ont leurs propres cycles. Le ciel et l’eau du lac ont chacun leur masque pour le passage à la nuit. Le viseur assemble un portrait et le décor. [Gestes](../tools/bake-lake-gestures.py) · [Viseur](../src/selfie.ts)
 
-Prenez l’appareil et ses deux poses devant le palais de la Réunification. Au point selfie, appuyez sur **C** ou touchez **Chụp**. Rechargez la pellicule au comptoir des tampons. Vous pouvez changer de pose, choisir une image ou autoriser la caméra frontale. Le portrait d’origine est traité sur votre appareil. Seul le montage est enregistré dans l’album du navigateur. Vous pouvez l’exporter en PNG.
+[Présentation technique en vietnamien](art-direction.md)
 
-## Commandes
-
-**← → / A D** pour marcher, **Maj** pour courir, **Espace** pour sauter. **E** pour interagir, **C** pour photographier, **R / Q** pour monter ou descendre de la moto. **B** ouvre le carnet, **M** la carte, **T** l’aide et **P** la pause. Sur écran tactile, choisissez les boutons ou le joystick au départ.
-
-## Lancer le jeu en local
+## Lancer en local
 
 Avec Node.js 24 et npm, exécutez ces commandes depuis le dossier du projet.
 
