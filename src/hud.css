@@ -869,13 +869,19 @@ button,canvas{touch-action:manipulation}
 #street-actions { display: contents; }
 #stage:not(.touch-layout):not(.riding) #street-actions {
   position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
-  display: flex; align-items: center; gap: 10px;
+  display: grid;
+  grid-template-areas: "action bike";
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  column-gap: 20px;
 }
+#street-actions > #context { grid-area: action; }
+#street-actions > #ride-button { grid-area: bike; }
 #stage:not(.touch-layout):not(.riding) #street-actions > button {
-  position: relative; inset: auto; transform: none;
+  position: relative; inset: auto; transform: none; margin: 0;
 }
 #stage:not(.touch-layout) #context[data-action="yes"]:not([hidden]) {
-  min-width: 48px; padding: 6px 10px; transform: none;
+  min-width: 48px; max-width: min(52vw, 320px); padding: 6px 10px; transform: none;
 }
 .sg-intro .sg-intro-practice .sg-read-sign:not([hidden]) {
   inset: auto max(14px, env(safe-area-inset-right)) max(64px, calc(env(safe-area-inset-bottom) + 59px)) auto;
