@@ -841,8 +841,8 @@ button,canvas{touch-action:manipulation}
   font: inherit; color: inherit;
 }
 @keyframes touch-action-rim {
-  from { border-color: #c58c52; }
-  to { border-color: #ffe8a0; }
+  from { border-color: #d49852; box-shadow: 0 2px #273039; }
+  to { border-color: #fff1ad; box-shadow: 0 0 0 2px #eab85d, 0 3px #273039; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #stage.touch-layout:not(.motion-off) #context[data-action="yes"]:not([hidden])::after,
@@ -866,7 +866,17 @@ button,canvas{touch-action:manipulation}
   border: 0;
   box-shadow: none;
 }
-#stage:not(.touch-layout) #context[data-action="yes"]:not([hidden]),
+#street-actions { display: contents; }
+#stage:not(.touch-layout):not(.riding) #street-actions {
+  position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px;
+}
+#stage:not(.touch-layout):not(.riding) #street-actions > button {
+  position: relative; inset: auto; transform: none;
+}
+#stage:not(.touch-layout) #context[data-action="yes"]:not([hidden]) {
+  min-width: 48px; padding: 6px 10px; transform: none;
+}
 .sg-intro .sg-intro-practice .sg-read-sign:not([hidden]) {
   inset: auto max(14px, env(safe-area-inset-right)) max(64px, calc(env(safe-area-inset-bottom) + 59px)) auto;
   transform: none;
@@ -904,10 +914,27 @@ button,canvas{touch-action:manipulation}
 #hud .trip-hud.hud-folded .location > :not(.hud-fold),
 .lake-chapter.hud-folded > :not(.hud-fold) { display: none; }
 
-.lake-stage .lake-station.at-target:not([hidden]), .lake-stage .lake-time:not([hidden]) {
-  inset: auto max(14px, env(safe-area-inset-right)) calc(max(12px, env(safe-area-inset-bottom)) + 49px) auto;
-  transform: none; isolation: isolate;
+/* Keep the active lakeside action in one centered slot, above the touch controls. */
+.lake-stage .lake-station.at-target:not([hidden]), .lake-stage .lake-time:not([hidden]),
+.lake-stage.touch-layout :is(.lake-station.at-target,.lake-time):not([hidden]) {
+  inset: auto auto var(--lake-action-bottom) 50%;
+  transform: translateX(-50%); isolation: isolate;
 }
-.lake-stage.touch-layout .lake-station.at-target:not([hidden]), .lake-stage.touch-layout .lake-time:not([hidden]) {
-  transform: none;
+.lake-stage { --lake-action-bottom: max(18px,env(safe-area-inset-bottom)); }
+.lake-stage.touch-layout { --lake-action-bottom: calc(max(12px,env(safe-area-inset-bottom)) + 49px); }
+.lake-stage .lake-rest-note {
+  bottom: calc(var(--lake-action-bottom) + 50px); left: 50%; right: auto;
+  width: max-content; transform: translateX(-50%); text-align: center;
+}
+.lake-stage:not(.touch-layout) :is(.lake-station.at-target,.lake-time):not([hidden]) {
+  background: #243b41; border: 2px solid #f3c079; padding: 5px 10px;
+}
+.lake-stage:not(.touch-layout) .friend-marker.at-target span {
+  background: none; border: 0; padding: 0; box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stage:not(.touch-layout):not(.motion-off) #context[data-action="yes"]:not([hidden]),
+  .lake-stage:not(.touch-layout):not(.motion-off) :is(.lake-station.at-target,.lake-time):not([hidden]) {
+    animation: touch-action-rim .75s ease-in-out infinite alternate;
+  }
 }

@@ -518,7 +518,7 @@ export function openLake(
     pin.type = "button";
     pin.className = "lake-station friend-marker";
     const name = document.createElement("span");
-    name.textContent = i ? "Câu cá" : "Chơi đàn";
+    name.textContent = (touch ? "" : "[E] ") + (i ? "Câu cá" : "Chơi đàn");
     pin.append(name);
     pin.setAttribute("aria-label", jobNames[id]);
     root.append(pin);
@@ -1373,7 +1373,9 @@ export function openLake(
         if (step==="group") {
           const label = near && !returnEntry ? "Căn ảnh cả nhóm" : "Đến chiếu bài";
           if (waypoint.getAttribute("aria-label") !== label) {
-            waypoint.setAttribute("aria-label",label);
+            waypoint.setAttribute("aria-label", label);
+            waypoint.replaceChildren(document.createTextNode(touch ? "" : near ? "[E] " : "[C] "), icon("camera"));
+            if (near) waypoint.append("Chụp");
           }
         }
         const px = (wx-cam)*screenW/viewW;

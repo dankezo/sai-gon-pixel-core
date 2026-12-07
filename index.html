@@ -80,12 +80,14 @@
         </div>
         <div id="toast" role="status"></div>
       </div>
-      <button id="ride-button" aria-label="Lên xe Cúp" title="Lên xe Cúp (R)">
-        <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span><span id="ride-seconds" aria-hidden="true"></span><kbd id="ride-key" class="hud-key" aria-hidden="true">R</kbd>
-      </button>
+      <div id="street-actions">
+        <button id="context" hidden></button>
+        <button id="ride-button" aria-label="Lên xe Cúp" title="Lên xe Cúp (R)">
+          <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span><span id="ride-seconds" aria-hidden="true"></span><kbd id="ride-key" class="hud-key" aria-hidden="true">R</kbd>
+        </button>
+      </div>
 
       <progress id="stamina" aria-label="Thể lực" max="1" value="1" hidden></progress>
-      <button id="context" hidden></button>
       <details id="keys">
         <summary aria-label="Mở hoặc gấp hướng dẫn [T]"><small class="tips-key">[T]</small><b aria-hidden="true">?</b></summary>
         <div class="key-list">

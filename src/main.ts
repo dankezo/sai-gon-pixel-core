@@ -366,8 +366,7 @@ function fit() {
     } else {
       toolbar.prepend(by("camera"), by("album"));
       by("touch").before(keys);
-      by("stamina").before(rideControl);
-      by("touch").before(by("context"));
+      by("street-actions").append(by("context"), rideControl);
     }
   }
   by("touch").hidden = !touch;
