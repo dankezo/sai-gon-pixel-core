@@ -417,6 +417,11 @@
 #scene-load.held-frame .load-note{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));animation:notice-load .45s both}
 #scene-load.held-frame[data-painted] .load-note{visibility:hidden}
 #scene-load.revealing{opacity:0;pointer-events:none;transition:opacity .38s cubic-bezier(.45,0,.24,1)}
+#scene-load.trial-curtain { background: #202e34 !important; }
+#scene-load.trial-curtain.revealing { transition-duration: .21s; }
+#scene-load.trial-curtain:not(.load-failed) .load-note { animation: waiting-at-gate .15s .6s both; }
+#scene-load.trial-curtain[data-painted] .load-note { visibility: hidden; }
+@keyframes waiting-at-gate { from { opacity: 0; } to { opacity: 1; } }
 #scene-load button{color:#293139;background:#ffd790;border:2px solid #665440;font:inherit}
 #stage,#special,#modal,.activity,.activity-chat,#scene-load,.fresh-print{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage img,#special img,#modal img{pointer-events:none;-webkit-user-drag:none}

@@ -509,3 +509,8 @@
   .sg-intro-hero .sg-intro-portrait { width:29px; height:31px; }
   .sg-mode-note { font-size:13px; }
 }
+
+.sg-intro.departing :is(.sg-intro-caption, .sg-trial-help, .sg-read-sign, .sg-intro-pad) {
+  opacity: 0;
+  transition: opacity .12s ease-out;
+}

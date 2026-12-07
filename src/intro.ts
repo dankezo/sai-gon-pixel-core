@@ -18,6 +18,11 @@ import {
 import { World, type Hero } from "./world";
 
 type Controls = "buttons" | "stick";
+export type WalkingInput = {
+  direction?: "left" | "right";
+  pointer?: number;
+  stick?: { center: number; deadZone: number };
+};
 export interface IntroOptions {
   returning: boolean;
   onFirstFrame: () => void;
@@ -30,7 +35,7 @@ export interface IntroOptions {
   motion: boolean;
   hero: Hero;
   controls: Controls;
-  onStart: (hero: Hero, controls: Controls) => void;
+  onStart: (hero: Hero, controls: Controls, movement: () => WalkingInput | undefined) => void;
   onResume: (hero: Hero, controls: Controls) => void;
 }
 type Lesson =
@@ -273,7 +278,10 @@ export function openIntro(
     KeyE: "interact",
   };
 
+  let departing = false;
+  let directionPointer: number | undefined;
   function clear() {
+    directionPointer = undefined;
     held.clear();
     jumpPressed = false;
     carry = 0;
@@ -292,8 +300,17 @@ export function openIntro(
       focusBefore.focus({ preventScroll: true });
   }
   function start() {
-    options.onStart(hero, controls);
-    cleanup();
+    departing = true;
+    root.classList.add("departing");
+    options.onStart(hero, controls, () => {
+      const direction = held.has("right") ? "right" : held.has("left") ? "left" : undefined;
+      if (directionPointer !== undefined && stick.hasPointerCapture(directionPointer)) {
+        const rect = stick.getBoundingClientRect();
+        return { direction, pointer: directionPointer,
+          stick: { center: rect.left + rect.width / 2, deadZone: rect.width * .36 * .18 } };
+      }
+      return direction ? { direction, pointer: directionPointer } : undefined;
+    });
   }
   function resume() {
     options.onResume(hero, controls);
@@ -451,7 +468,7 @@ export function openIntro(
     }
   }
   function press(control: string) {
-    if (!training || guide.open || view.open || held.has(control))
+    if ((departing && control !== "left" && control !== "right") || !training || guide.open || view.open || held.has(control))
       return;
     if (control === "interact" && readable()) { openSign(); return; }
     held.add(control);
@@ -468,12 +485,16 @@ export function openIntro(
     b.onpointerdown = (e) => {
       e.preventDefault();
       b.setPointerCapture(e.pointerId);
+      if (control === "left" || control === "right") directionPointer = e.pointerId;
       press(control);
     };
     b.onlostpointercapture =
       b.onpointerup =
       b.onpointercancel =
-        () => held.delete(control);
+        (e) => {
+          if (directionPointer === e.pointerId) directionPointer = undefined;
+          held.delete(control);
+        };
     return b;
   }
   const stick = element("div", "sg-intro-stick");
@@ -494,6 +515,7 @@ export function openIntro(
   stick.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
   stick.onpointerdown = (e) => {
     e.preventDefault();
+    directionPointer = e.pointerId;
     stick.setPointerCapture(e.pointerId);
     point(e);
   };
@@ -504,6 +526,7 @@ export function openIntro(
     stick.onpointercancel =
     stick.onlostpointercapture =
       () => {
+        directionPointer = undefined;
         held.delete("left");
         held.delete("right");
         knob.style.translate = "";
@@ -620,7 +643,7 @@ export function openIntro(
           jumpPressed = false;
           carry -= 1 / 60;
         }
-        if (world.x >= route.end - 18) { start(); return; }
+        if (!departing && world.x >= route.end - 18) start();
         const next: Lesson = world.x > route.letter+45 ? "done"
           : world.collectedSecrets.has("thu-tap") ? "read"
           : world.x > route.camera+42 || captured ? "letter"

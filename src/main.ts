@@ -13,7 +13,7 @@ import { restartSave } from "./save";
 import { passport, documentaryPhoto } from "./passport";
 import { create as makeStick } from "nipplejs";
 import { MuopDisco } from "./muop";
-import { openIntro } from "./intro";
+import { openIntro, type WalkingInput } from "./intro";
 import { openDining } from "./dining";
 import { openLake, preloadLake } from "./lake";
 import { musicCredit } from "./music-credit";
@@ -419,14 +419,48 @@ function placeMuop() {
   if (granny && save.jobs.includes("cat") && !world.spots.some(s=>s.kind==="pet"))
     world.spots.push({kind:"pet",id:"muop",name:"Vuốt Mướp",x:granny.x+16,y:0,note:""});
 }
+const streetAssets = new Map<string, Promise<void>>();
+function prepareStreet(m: LocationMap) {
+  const cached = streetAssets.get(m.site.id);
+  if (cached) return cached;
+  const n = m.chapter;
+  const treeArt = ["tree", "tamarind"].flatMap((tree) =>
+    ["east", "west", "top", "wood"].map((part) =>
+      loadPainting(tree + n + "-" + part),
+    ),
+  );
+  const request = Promise.all([
+    sharedStreetArt(),
+    loadScene(m.site.id),
+    loadStreetCast(m.theme),
+    ...treeArt,
+    loadPainting("tree-grove"),
+    loadPainting("tree-shadow"),
+    loadPainting("scene-helpers"),
+    loadPainting("scene-props"),
+  ]).then(() => {}).catch(error => {
+    streetAssets.delete(m.site.id);
+    throw error;
+  });
+  streetAssets.set(m.site.id, request);
+  return request;
+}
+
+function layoutStreet(m: LocationMap, x: number) {
+  world = new World(m.chapter, save.hero, x);
+  world.useMap(m.site.id, m.start, m.end, m.site.x);
+  addStreetStops(world, m);
+  visibleTrees = new Set(streetTrees[m.chapter].map(tree => tree.x).filter(x => world.showStreetTree(x)));
+}
+
 function enter(
   n: number,
   x = 116,
   hearts = n === world.chapter && mapAt(n, x).site.id === world.mapId
     ? world.hearts
     : 3,
+  transition = holdScene(mapAt(n,x).site.name),
 ) {
-  const transition = holdScene(mapAt(n,x).site.name);
   const fromLake = save.atLake && !special.hidden;
   if (fromLake) {
     leaveSpecial();
@@ -439,16 +473,11 @@ function enter(
   locationMap = next;
   const m = locationMap;
   if (!save.visited!.includes(m.site.id)) save.visited!.push(m.site.id);
-  world = new World(n, save.hero, x);
-  world.useMap(m.site.id, m.start, m.end, m.site.x);
-  addStreetStops(world, m);
+  layoutStreet(m, x);
   stopDisco();
   strokes = 0;
   placeMuop();
   if (m.site.id === "duongsach") void loadPainting("scene-oiia").catch(() => {});
-  visibleTrees = new Set(
-    streetTrees[n].map((tree) => tree.x).filter((x) => world.showStreetTree(x)),
-  );
   cachedQuest = "";
   heardShutter = false;
   stage.dataset.location = m.site.id;
@@ -471,20 +500,7 @@ function enter(
   save.started = true;
   cam = cameraTarget();
   world.stamped = save.stamps;
-  const treeArt = ["tree", "tamarind"].flatMap((tree) =>
-    ["east", "west", "top", "wood"].map((part) =>
-      loadPainting(tree + n + "-" + part),
-    ),
-  );
-  const ready = Promise.all([
-    sharedStreetArt(),
-    loadScene(m.site.id),
-    loadStreetCast(m.theme),
-    ...treeArt,
-    loadPainting("tree-grove"),
-    loadPainting("scene-helpers"),
-    loadPainting("scene-props"),
-  ]).then(() => {
+  const ready = prepareStreet(m).then(() => {
     if (generation !== entryGeneration) return;
     waitingForScene = false;
     render();
@@ -500,8 +516,12 @@ function enter(
         void Promise.all([loadScene(next.site.id),loadStreetCast(next.theme)]).catch(() => {});
       if (index === itinerary.length-1) preloadLake();
     };
-    if ("requestIdleCallback" in window) window.requestIdleCallback(ahead, {timeout:1400});
-    else setTimeout(ahead,450);
+    const prefetch = () => {
+      if ("requestIdleCallback" in window) window.requestIdleCallback(ahead, {timeout:1400});
+      else setTimeout(ahead,450);
+    };
+    if (world.entryTime > 0) setTimeout(prefetch, 900);
+    else prefetch();
   }).catch(() => {
     if (generation === entryGeneration) transition.failed(() => { void enter(n,x,hearts); });
   });
@@ -2121,9 +2141,9 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("qa"))
       render,
     },
   });
-function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
+function startStreet(hero: typeof save.hero, controls: typeof save.controls,
+  transition = holdScene("Đang sang phố…"), movement?: WalkingInput) {
   const firstArrival = !save.started;
-  holdScene("Đang sang phố…");
   leaveSpecial();
   save.hero = hero;
   save.controls = controls;
@@ -2132,11 +2152,48 @@ function startStreet(hero: typeof save.hero, controls: typeof save.controls) {
       itinerary[
         Math.max(0, itinerary.indexOf(mapAt(save.chapter, save.x)) - 1)
       ];
-    enter(prev.chapter, prev.start + 116, 3);
-  } else enter(save.chapter, save.x, save.hearts);
+    enter(prev.chapter, prev.start + 116, 3, transition);
+  } else enter(save.chapter, save.x, save.hearts, transition);
   if (firstArrival && save.motion) world.enterFromLeft(world.x - cam + 24);
   if (save.atLake && canVisitLake()) visitLake();
+  else if (movement) continueWalk(movement);
 }
+
+function continueWalk({ direction, pointer, stick }: WalkingInput) {
+  if (pointer !== undefined) {
+    try { stage.setPointerCapture(pointer); } catch { return; }
+    // The finger is still down on the old controls. Track its remaining gesture
+    // until lift, when the street controls can take the next touch normally.
+    const gesture = new AbortController();
+    if (stick) stage.addEventListener("pointermove", event => {
+      if (event.pointerId !== pointer) return;
+      if (direction) held.delete(direction);
+      const dx = event.clientX - stick.center;
+      direction = Math.abs(dx) > stick.deadZone ? (dx < 0 ? "left" : "right") : undefined;
+      if (direction) held.add(direction);
+    }, { signal: gesture.signal });
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      if (direction) held.delete(direction);
+      gesture.abort();
+    };
+    stage.addEventListener("lostpointercapture", release, { signal: gesture.signal });
+  }
+  if (direction) held.add(direction);
+}
+
+function leaveTrial(hero: typeof save.hero, controls: typeof save.controls,
+  movement: () => WalkingInput | undefined) {
+  const next = itinerary[0];
+  const transition = holdScene(next.site.name, "curtain", save.motion);
+  const cross = () => Promise.all([prepareStreet(next), transition.covered])
+    .then(() => {
+      if (transition.current()) startStreet(hero, controls, transition, movement());
+    })
+    .catch(() => transition.failed(cross));
+  void cross();
+}
+
 fit();
 function openLanding(newJourney = false) {
   const transition = holdScene("Đang mở sổ Sài Gòn…");
@@ -2149,7 +2206,19 @@ function openLanding(newJourney = false) {
   ]).then(() => {
     if (!transition.current()) return;
     mount();
-    void loadScene("dinh").catch(() => {});
+    if (newJourney || !save.started) {
+      const first = itinerary[0];
+      void prepareStreet(first).then(() => {
+        if (!transition.current() || streetStarted || !stage.inert) return;
+        // Prime the real street canvases behind the title. This includes the first
+        // shader draw, sprite rasters and paving tiles without advancing the save.
+        if (special.querySelector('.sg-intro[data-mode="practice"]')) return;
+        locationMap = first;
+        layoutStreet(first, save.x);
+        cam = cameraTarget();
+        render();
+      }).catch(() => {});
+    }
   }).catch(() => transition.failed(prepare));
   function mount() {
     stopSpecial = openIntro(special, {
@@ -2160,7 +2229,7 @@ function openLanding(newJourney = false) {
       controls: save.controls,
       sound: save.sound,
       motion: save.motion,
-      onStart: startStreet,
+      onStart: leaveTrial,
       onResume: startStreet,
       onRestart: confirmRestart,
       onAlbum: openPhotos,
