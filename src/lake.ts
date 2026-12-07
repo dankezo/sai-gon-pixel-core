@@ -426,7 +426,7 @@ export function openLake(
     const turn = Math.max(0,(progress-.53)/.47);
     return {
       progress, casts,
-      x: casts ? 913 : 280 + (825-280)*progress,
+      x: casts ? 913 : 280 + (852-280)*progress,
       y: casts ? 270 : 351 - 24*turn*turn*(3-2*turn),
       size: casts ? 62 : Math.round(92-10*progress)
     };
