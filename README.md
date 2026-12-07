@@ -2,39 +2,45 @@
 
 # Sài Gòn Pixel Core
 
-Game pixel đi cảnh bằng tiếng Việt, dựng từ 20 địa điểm ở Sài Gòn. Kiến trúc, tán cây, nhân vật và ánh sáng được dựng thành các lớp riêng để cùng chuyển động khi người chơi đi qua phố.
+Một trò chơi đi cảnh bằng tiếng Việt của **Danny Phan**, nối tiếp *Hanoi Nếp Giấy*. Qua năm chương và hai mươi địa điểm, Dũng hoặc Trang đi từ hàng hiên trên đường Lê Duẩn đến cuộc hẹn bên hồ. Con dấu giữ lại đường nét đặc trưng của mỗi địa danh. Tấm ảnh giữ lại góc mà người chơi đã chọn để dừng chân.
 
-[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Trailer 48 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Hồ sơ dựng hình](docs/art-direction.md) · [Tư liệu báo chí](docs/press.md)
+**[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/)** · [Xem trailer gameplay](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Hồ sơ mỹ thuật](docs/art-direction.md) · [Bộ tư liệu báo chí](docs/press.md)
 
-![Màn mở đầu với máy bay ngang đường chân trời Sài Gòn](docs/mo-dau.webp)
+![Trang trên vỉa hè trước chung cư 42 Nguyễn Huệ, với các ô ban công sáng đèn và xe chạy dưới lòng đường](docs/nguyen-hue-scene.webp)
 
-## Chỉ đạo mỹ thuật
+*Chung cư 42 Nguyễn Huệ, 18:25 trong game. Ảnh lấy trực tiếp từ Canvas. Dãy ban công ở hậu cảnh, người đi bộ trên vỉa hè, xe chạy dưới lòng đường ở tiền cảnh.*
 
-- **Kiến trúc để định hướng.** Lam của Dinh Độc Lập, hai tháp Nhà thờ Đức Bà và các ô ban công của chung cư 42 Nguyễn Huệ tạo hình dáng riêng cho từng phố. Cây, xe đẩy và quầy hàng tạo nhịp cho lớp vỉa hè. Góc chụp và điểm tương tác cần có khoảng trống để đọc được nhân vật.
-- **Màu kể giờ trong ngày.** Trời sáng ở trung tâm, tím hồng trên Nguyễn Huệ, xanh thẫm ven sông. Mặt nước, cửa kính và tán lá bắt sáng ở những nhịp khác nhau. Lúc chuyển từ chiều sang đêm ở bờ hồ, bờ cát và cầu gỗ vẫn giữ đúng vị trí.
-- **Chuyển động theo từng vật thể.** Phố có khung hình đi, chạy và nhảy của Dũng và Trang. Bên hồ, gảy đàn, thu dây câu và chia bài có chu kỳ riêng. Ánh sáng và chuyển động môi trường được ghép với những chu kỳ này trong lúc chạy game.
+## Nhà thờ Đức Bà được dựng từ bốn mảnh
 
-## Đường đi của hình ảnh
+Hai tháp chuông cho người đi đường nhận ra nhà thờ từ xa. Ở kích thước sprite, chi tiết dễ mất nhất lại là khoảng trời giữa hai đỉnh tháp. Khi chuẩn bị hình, công cụ Python dùng OpenCV và Pillow để cắt theo đường viền rồi tách riêng tháp tây, tháp đông, đầu hồi và khối tường giữa. Mỗi mảnh có hai bộ tọa độ, một để lấy hình từ atlas, một để đặt nó vào mặt đứng. [Công cụ cắt](tools/cut-facades.py) · [Tọa độ bốn mảnh](src/facades.json)
 
-| Công đoạn | Trong dự án |
-| --- | --- |
-| Tách lớp từ tranh nguồn | Python, Pillow, NumPy và OpenCV xuất lớp WebP trong suốt, atlas mặt tiền và mặt nạ vật liệu. [Cắt lớp cảnh](tools/scene-layers.py) · [Tách mặt tiền](tools/cut-facades.py) |
-| Dựng một khung phố | Canvas 2D vẽ trời, kiến trúc, phố, sprite và tiền cảnh. WebGL 2 xử lý ánh sáng theo mặt nạ vật liệu khi dùng được. Thiết bị cảm ứng dùng đường dựng ánh sáng bằng Canvas. [Ghép cảnh](src/art.ts) · [Ánh sáng](src/light-pass.ts) |
-| Tổ chức màn chơi | Tọa độ địa danh, vật cản và vị trí tương tác đi cùng dữ liệu phố. Kiểm thử bố cục kiểm tra góc chụp và lối ra ở cả 20 địa điểm. [Dữ liệu địa điểm](src/locations.ts) · [Bố cục và va chạm](src/world.ts) · [Bài kiểm tra khung hình](tests/composition.py) |
-| Tạo ảnh lưu niệm | Khung selfie dựng lại cảnh và ghép chân dung. Nếu chọn ảnh riêng, mô hình tách nền chạy ngay trên thiết bị. Trình duyệt chỉ lưu ảnh đã ghép vào album. [Khung ngắm](src/selfie.ts) · [Tách nền và phối màu](src/personal-portrait.ts) |
+![Ba hình từ dữ liệu thật: atlas chứa bốn mảnh nhà thờ, mặt đứng đã lắp ráp và mặt nạ vật liệu RGB](docs/duc-ba-facade.webp)
 
-## Làm việc với mã nguồn
+Từ trái sang phải là **atlas 364 × 383 px**, **mặt đứng 282 × 383 px** và **mặt nạ cùng kích thước với mặt đứng**. Có thể thấy đầu hồi nằm ở mép phải atlas rồi trở về đúng chỗ giữa hai tháp. Việc ráp chỉ diễn ra khi tải công trình. Sau đó, kênh đỏ và xanh lam điều khiển nét hứng sáng và phần khuất, còn kênh xanh lục đánh dấu những vùng có thể sáng như cửa kính. Vì vậy cửa có thể lên đèn lúc chạng vạng mà vẫn giữ màu gạch ở hai bên. [Mã ráp mặt đứng](src/facades.ts) · [Shader ánh sáng](src/light-pass.ts)
 
-Dùng Node.js 24 và npm.
+## Khi camera đi ngang 100 pixel
+
+Với quãng đường đó, hai lớp mây dịch khoảng **8 và 18 pixel**, chưa tính gió. Hai lớp đường chân trời dịch **29 và 45 pixel**. Mặt tiền cắt từ atlas dịch khoảng **86 pixel**. Tọa độ của từng lớp được làm tròn đến pixel trước khi vẽ. Nhờ chênh lệch này, người chơi thấy mình vừa đi qua một thân cây dù hai tháp chuông ở xa vẫn còn trong khung. [Phép chiếu và thứ tự vẽ](src/art.ts)
+
+Mặt tiền có thể trượt theo phối cảnh, còn vị trí tương tác được tính trong tọa độ của phố. Một góc selfie cần đạt hai điều kiện. Người chơi phải nhìn rõ địa danh qua khung ngắm và có chỗ dừng chân giữa dòng người. Bộ kiểm thử chạy qua cả 20 phố, yêu cầu tâm góc chụp cách biên bản đồ ít nhất 88 đơn vị thế giới và kiểm tra khoảng trống với gốc cây, người đứng chụp, quầy ăn và lối ra. [Bố trí vỉa hè](src/world.ts) · [Kiểm thử khoảng cách](tests/world.test.ts) · [Kiểm thử khung hình](tests/composition.py)
+
+## Những quyết định ảnh hưởng đến khung hình
+
+- **Ánh sáng trên điện thoại.** Với thiết bị có con trỏ chính dạng cảm ứng thô, game dùng Canvas 2D. Mặt nạ của công trình được chuẩn bị thành hai lớp sáng và kính để trộn khi vẽ. Trên thiết bị phù hợp, WebGL 2 đọc trực tiếp ảnh màu và mặt nạ. Cả hai cách dùng chung hình dáng công trình. [Hai cách vẽ cùng mặt tiền](src/facades.ts) · [Điều kiện chọn bộ dựng](src/light-pass.ts)
+- **Đổi phố.** Game giữ cảnh cũ đến khi tranh cảnh mới sẵn sàng, vẽ khung đầu rồi mới để lộ phố mới. Sau đó trình duyệt tranh thủ tải trước tranh và nhân vật cho tối đa hai phố kế tiếp. Mỗi lần vào phố có một mã lượt để hình tải về muộn không ghi đè phố người chơi vừa chọn. [Luồng vào phố](src/main.ts) · [Bài thử mạng chậm](tests/trial_transition.py)
+- **Chuyển động của Trích.** Nhân vật câu cá dùng các ô sprite 112 × 112 px. Đầu cần có tọa độ riêng trong từng tư thế. Dây câu nối điểm ấy với phao và giảm độ chùng khi người chơi kéo trúng nhịp. Cảnh ven hồ và minigame cùng gọi một hàm vẽ dây nên hai cảnh giữ được điểm nối ở đầu cần. [Dây câu](src/fishing-line.ts) · [Minigame](src/activities.ts) · [Cảnh bên hồ](src/lake.ts)
+- **Chân dung trong album.** Khi người chơi dùng ảnh riêng, một Web Worker chạy mô hình tách nền trên thiết bị. Ảnh chân dung được thu về tối đa 160 px ở cạnh dài và giảm còn tối đa 40 màu lấy từ chính chủ thể. Album lưu ảnh đã ghép vào IndexedDB. [Xử lý chân dung](src/personal-portrait.ts) · [Khung ngắm](src/selfie.ts) · [Lưu ảnh](src/save.ts)
+
+## Dựng dự án và kiểm tra
+
+Dùng Node.js 24 và chạy hai lệnh sau từ thư mục gốc.
 
 ```sh
 npm ci
 npm run dev
-npm test
-npm run build
 ```
 
-Bản dựng nằm trong `dist/`. Các công cụ chuẩn bị art nằm trong [tools](tools/), còn game đọc hình đã xuất từ [public/art](public/art/). Các bài kiểm thử trình duyệt nằm trong [tests](tests/). Trong game, mở **?** để xem điều khiển theo thiết bị.
+`npm test` chạy các bài kiểm thử luật chơi và bố cục. `npm run build` kiểm tra kiểu TypeScript, dựng bản web trong `dist/` và tạo bản chơi độc lập `dist/choi-ngay.html`. Để kiểm tra thay đổi về tốc độ vẽ, bài đo nhịp khung hình ghi **125 khoảng giữa các khung** trên mỗi tuyến và báo cả phân vị 95. Chỉ so hai lần đo khi dùng cùng trình duyệt, tuyến đường và kích thước màn hình. [Bài đo khung hình](tests/frame_pacing.py) · [Đóng gói bản độc lập](tools/portable.mjs)
 
 ## Tác giả và giấy phép
 
