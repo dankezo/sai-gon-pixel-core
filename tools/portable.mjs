@@ -25,6 +25,11 @@ html = html.replace(
     ) +
     "</style>",
 );
+html = html.replace(/href="(?:\.\/)?favicon\.svg"/,
+  'href="data:image/svg+xml;base64,' + readFileSync("dist/favicon.svg").toString("base64") + '"');
+const portraitFiles = Object.fromEntries(readdirSync("dist/portrait-engine")
+  .filter(name => /\.(js|mjs|wasm|onnx)$/.test(name))
+  .map(name => [name,readFileSync(join("dist/portrait-engine",name)).toString("base64")]));
 const art = Object.fromEntries(
   readdirSync("dist/art")
     .filter((f) =>
@@ -73,7 +78,7 @@ const music = Object.fromEntries(readdirSync("dist/music").filter(f => f.startsW
   .map(f => [f, "data:audio/mpeg;base64," + readFileSync(join("dist/music", f)).toString("base64")]));
 html = html.replace(
   "<head>",
-  "<head><script>window.saigonArt=" +
+  "<head><script>window.saigonPortraitFiles="+JSON.stringify(portraitFiles)+";window.saigonArt=" +
     JSON.stringify(art) +
     ";window.saigonPlaces=" +
     JSON.stringify(places) +
@@ -91,4 +96,9 @@ html = html.replace(
     ";window.saigonDishPosters=" + JSON.stringify(posters) +
     "</script>",
 );
+const notices = ["ORT-LICENSE","ORT-ThirdPartyNotices.txt","MEDIAPIPE-LICENSE.txt"]
+  .map(file => readFileSync(join("dist/portrait-engine",file),"utf8"));
+html = html.replace("</body>",() =>
+  '<script type="application/json" id="portrait-licenses">' +
+  JSON.stringify(notices).replace(/</g,"\\u003c") + "</script></body>");
 writeFileSync("dist/choi-ngay.html", html);

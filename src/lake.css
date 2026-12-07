@@ -365,3 +365,8 @@
 .lake-stage .lake-street-exit{position:absolute;inset:auto;max-width:9em;width:max-content;height:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;min-height:40px;padding:3px 10px;font:20px var(--pixel);color:#ffe5aa;background:#284040e8;border:2px solid #a58b66}
 .lake-end-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .lake-stage .lake-end-actions button{width:auto;min-height:40px;margin:0;padding:4px 9px;font:19px var(--pixel)}
+
+.friend-marker:not(.at-target)::before{position:absolute;bottom:4px;left:50%;margin-left:-8px}
+
+.lake-stage .lake-street-exit.during-scene{bottom:auto;top:max(59px,calc(env(safe-area-inset-top) + 53px))}
+@media(max-width:500px){.lake-stage .lake-street-exit.during-scene{top:max(54px,calc(env(safe-area-inset-top) + 50px));left:auto;right:8px}}

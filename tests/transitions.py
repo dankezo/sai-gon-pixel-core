@@ -77,7 +77,7 @@ def run(browser,url):
     try: pg.get_by_role("button",name="Ghé võng").wait_for(timeout=18000)
     finally: pg.keyboard.up("ArrowRight")
     pg.get_by_role("button",name="Ghé võng").tap()
-    assert pg.locator(".lake-stage").get_attribute("data-step") in ("camera","group")
+    assert pg.locator(".lake-stage").get_attribute("data-step") == "friends"
     back=pg.get_by_role("button",name="‹ Về phố")
     r=back.bounding_box()
     assert r["width"]<145 and r["height"]<65 and r["y"]>700,r
@@ -89,7 +89,8 @@ def run(browser,url):
     assert pg.locator(".lake-canvas").evaluate("c=>document.elementFromPoint(innerWidth*.3,innerHeight*.75)===c")
     pg.screenshot(path=OUT/"ho-loi-ve-pho-ngang.png")
     back.tap()
-    pg.get_by_role("dialog",name="Bản đồ hành trình").wait_for()
+    pg.locator(".lake-stage").wait_for(state="detached")
+    assert pg.evaluate("!__sg.save.atLake && __sg.save.lakeStep==='friends'")
     assert not errors,errors
     session.detach()
     pg.close()

@@ -5,9 +5,6 @@ def play_lake(page, out=None):
     page.get_by_role("button",name="Tiếp",exact=True).click()
     assert page.locator(".lake-duet").get_attribute("data-speaker")=="hero"
     page.get_by_role("button",name="Ra bờ cát",exact=True).click()
-    reach_photo_group(page)
-    if out: page.screenshot(path=out/"ho-anh-nhom.png")
-    page.get_by_role("button",name="Chụp ảnh cả nhóm",exact=True).click()
     from activities import start, rhythm, fish
     for name, key in [("Bốn dây chiều hồ","guitar"),("Câu cá với Trích","fish")]:
         if key not in page.evaluate("__sg.save.jobs"):
@@ -15,6 +12,10 @@ def play_lake(page, out=None):
             start(page)
             if key=="guitar":rhythm(page,True)
             else:fish(page)
+    reach_photo_group(page)
+    if out: page.screenshot(path=out/"ho-anh-nhom.png")
+    page.get_by_role("button",name="Chụp ảnh cả nhóm",exact=True).click()
+    page.get_by_role("button",name="Cất ảnh",exact=True).click()
     page.get_by_role("button",name="Đi tới võng",exact=True).click()
     page.get_by_role("button",name="Ngủ võng",exact=True).wait_for(timeout=12000)
     page.wait_for_timeout(350)

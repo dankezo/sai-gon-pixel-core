@@ -37,7 +37,9 @@ export function showPrint(
   copy.height = source.height;
   copy.getContext("2d")?.drawImage(source, 0, 0);
   const caption = document.createElement("figcaption");
-  caption.textContent = "Ảnh vừa chụp";
+  caption.setAttribute("role","status");
+  caption.textContent = "Đang in ảnh…";
+  photo.classList.add("printing");
   photo.append(copy, caption);
   host.append(photo);
   const dismiss = document.createElement("button");
@@ -95,8 +97,21 @@ export function showPrint(
     };
   };
   dismiss.onclick = file;
-  photo.append(dismiss);
-  setTimeout(file, 2900);
+  const save = document.createElement("button");
+  save.type = "button";
+  save.textContent = "Lưu ảnh";
+  save.onclick = () => copy.toBlob(blob => {
+    if (!blob) return;
+    const link = document.createElement("a"), url = URL.createObjectURL(blob);
+    link.href = url; link.download = "sai-gon-pixel.png"; link.click();
+    setTimeout(() => URL.revokeObjectURL(url),3000);
+  },"image/png");
+  const controls = document.createElement("div");
+  controls.className = "print-actions"; controls.hidden = true;
+  controls.append(save,dismiss); photo.append(controls);
+  setTimeout(() => {
+    photo.classList.remove("printing"); caption.textContent = "Ảnh vừa chụp"; controls.hidden = false;
+  }, motion && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 520 : 0);
 }
 export function shutterFlash(parent: HTMLElement, motion: boolean) {
   const flash = document.createElement("div");
@@ -197,6 +212,7 @@ export async function viewfinder(
     g.fillRect(0, 0, c.width, c.height);
     return c;
   }));
+  let personal: HTMLCanvasElement | null = null;
   let pose = 0;
   let pan = 0,
     tilt = 0,
@@ -244,21 +260,23 @@ export async function viewfinder(
     const height = Math.round(
       Math.min(h * (tall ? 0.49 : 0.72), w * (tall ? 0.69 : 0.44)) * size,
     );
-    const face = faces[pose];
-    const width = Math.round((height * face.width) / face.height);
+    const face = personal ?? faces[pose];
+    const width = Math.min(Math.round((height * face.width) / face.height),personal ? w*.48 : w);
+    const drawHeight = Math.round(width * face.height / face.width);
     // The painted forearm exits at the left edge of the portrait master.
     const travel = w * 0.065,
       bleed = travel + 3;
     const y = h - height + 4 + (tilt + 1) * h * 0.024;
     g.save();
-    g.translate((side < 0 ? -bleed : w + bleed) + pan * travel, 0);
+    const inset = personal ? w*.045 : -bleed;
+    g.translate((side < 0 ? inset : w - inset) + pan * travel, 0);
     if (side > 0) g.scale(-1, 1);
     g.drawImage(
-      portraits[pose][frame],
+      personal ?? portraits[pose][frame],
       0,
-      Math.round(y - breath),
+      Math.round(y + height - drawHeight - breath),
       width,
-      height + Math.round(breath),
+      drawHeight + Math.round(breath),
     );
     g.restore();
   }
@@ -311,6 +329,7 @@ export async function viewfinder(
   }
   requestAnimationFrame(animate);
   return {
+    setPersonal(value: HTMLCanvasElement | null) { personal = value; draw(performance.now()); },
     setPose(index: number) { pose = index; draw(performance.now()); },
     shift: (amount: number) => move(amount, 0),
     flip() {

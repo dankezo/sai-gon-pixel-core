@@ -1,3 +1,5 @@
+import { personalPortrait } from "./personal-portrait";
+import { brandPhoto } from "./photo-brand";
 import { runActivity, activityOpen, jobNames } from "./activities";
 import { lakeWeather } from "./lake-weather";
 import "./lake.css";
@@ -31,6 +33,7 @@ const steps: Record<LakeStep, [string, string, string]> = {
     "Chừa miếng nào chưa? Tui chạy từ ngoài đường vô mà nghe tiếng chia bài tới đây luôn á!",
     "Ra bờ cát",
   ],
+  friends: ["Mi và Trích", "Chơi đàn với Mi và câu cá cùng Trích.", ""],
   roam: ["", "", ""],
   camera: [
     "Bên tấm chiếu",
@@ -141,6 +144,7 @@ export function openLake(
   save: Save,
   callbacks: {
     firstFrame: () => void;
+    previousStreet: () => void;
     loadFailed: (retry: () => void) => void;
     nightMix: (dark: boolean) => void;
     persist: () => void;
@@ -176,7 +180,7 @@ export function openLake(
   let jumpAt = -Infinity, lastChirp = -10;
   let roamNight = false,
     napUntil = 0;
-  let returnEntry = ["roam", "camera", "group", "hammock"].includes(save.lakeStep);
+  let returnEntry = ["roam", "friends", "camera", "group", "hammock"].includes(save.lakeStep);
   let entryDestination: number | undefined;
   let walkToPierAt = -Infinity,
     fishingWalk: HTMLCanvasElement | undefined;
@@ -205,6 +209,7 @@ export function openLake(
     presented = false,
     busy = false,
     since = 0;
+  let personal: HTMLCanvasElement | null = null, developing = false;
   let groupPose = 0;
   let faceShift = 0,
     night = [
@@ -294,7 +299,7 @@ export function openLake(
   const streets = document.createElement("button");
   streets.className="lake-street-exit";
   streets.textContent="‹ Về phố";
-  streets.onclick=callbacks.map;
+  streets.onclick=callbacks.previousStreet;
   root.append(streets);
   const shot = document.createElement("div");
   shot.className = "lake-shot";
@@ -314,6 +319,9 @@ export function openLake(
   }
   framingArrows(sheet, shiftGroup);
   const changePose = poseButton(index => { groupPose = index; drawShot(); });
+  const picker = personalPortrait(image => { personal=image; changePose.hidden=Boolean(image); drawShot(); },
+    value => { developing=value; action.disabled=value || busy; });
+  life.signal.addEventListener("abort",picker.cancel,{once:true});
   let lastShot = -100;
   function drawShot() {
     if (!ready || shot.hidden) return;
@@ -410,22 +418,39 @@ export function openLake(
   }
 
   let pendingStation: "guitar" | "fish" | undefined;
+  function trichPosition() {
+    const greeting = ["arrival","welcome","hello"].includes(step);
+    const progress = greeting ? 0 : Math.min(1,Math.max(0,(t-walkToPierAt)/6.2));
+    const casts = progress === 1 && save.jobs.includes("fish");
+    // Follow the sand in front of the mat, then head toward the dock.
+    const turn = Math.max(0,(progress-.53)/.47);
+    return {
+      progress, casts,
+      x: casts ? 913 : 280 + (825-280)*progress,
+      y: casts ? 270 : 351 - 24*turn*turn*(3-2*turn),
+      size: casts ? 62 : Math.round(92-10*progress)
+    };
+  }
+  function stationApproach(id: "fish" | "guitar") {
+    return id === "fish" ? trichPosition().x - 28 : 265;
+  }
   const stations = (["guitar", "fish"] as const).map((id, i) => {
     const pin = document.createElement("button");
     pin.type = "button";
-    pin.className = "lake-station";
+    pin.className = "lake-station friend-marker";
     pin.textContent = i ? "Câu cá" : "Chơi đàn";
     pin.setAttribute("aria-label", jobNames[id]);
     root.append(pin);
     pin.onclick = () => {
       pendingStation = id;
-      dest = i ? 882 : 247;
+      dest = stationApproach(id);
       if (returnEntry) entryDestination = dest;
     };
-    return { id, pin, x: i ? 882 : 247 };
+    return { id, pin };
   });
+  const friendsDone = () => ["guitar","fish"].every(id => save.jobs.includes(id));
   const requiredAtLake = () =>
-    (!save.photos.includes(albumKey) && !save.exportedLakePhoto) || !["guitar", "fish"].every((id) => save.jobs.includes(id));
+    (!save.photos.includes(albumKey) && !save.exportedLakePhoto) || !friendsDone();
   async function atStation(id: "guitar" | "fish") {
     pressed.clear();
     dest = pos;
@@ -453,11 +478,13 @@ export function openLake(
     callbacks.activityAudio(false);
     pressed.clear();
     last = 0;
-    textUI();
+    if (step === "friends" && friendsDone()) change("camera");
+    else textUI();
   }
   function textUI() {
     root.dataset.step = step;
-    streets.hidden = !navigable();
+    streets.hidden = step === "complete";
+    streets.classList.toggle("during-scene", !navigable());
     albumPage.hidden = step !== "framing" && step !== "complete";
     if (!albumPage.hidden && shot.parentElement !== albumPage)
       albumPage.append(shot, box);
@@ -494,7 +521,7 @@ export function openLake(
       portraitsFor(step === "reply" || step === "hello" || step === "awake");
     box.hidden = navigable() || step === "arrival";
     jump.hidden = !navigable();
-    waypoint.hidden = !navigable() || ((step === "hammock" || step === "roam") && requiredAtLake());
+    waypoint.hidden = step === "friends" || !navigable() || ((step === "hammock" || step === "roam") && requiredAtLake());
     const destination = step === "camera" ? "Đi tới máy ảnh" : step === "group" ? "Đến chiếu bài" : "Đi tới võng";
     waypoint.setAttribute("aria-label",destination);
     waypoint.classList.toggle("group-lens",step==="group");
@@ -536,7 +563,7 @@ export function openLake(
     box.append(action);
     box.querySelector(".lake-end-actions")?.remove();
     extra.replaceChildren();
-    if (step === "framing") extra.append(changePose);
+    if (step === "framing") extra.append(changePose,picker.box);
     if (step === "question") {
       for (const answer of ["Quá oke!", "Cũng được đấy chứ..."] as const) {
         const b = document.createElement("button");
@@ -579,7 +606,7 @@ export function openLake(
   }
   function change(next: LakeStep) {
     if (next === "night") nightSince = t;
-    if (step === "hello" && next === "camera") walkToPierAt = t;
+    if (step === "hello" && (next === "friends" || next === "camera")) walkToPierAt = t;
     if (next === "welcome" || next === "hello") pos = 232;
     step = next;
     save.lakeStep = next;
@@ -604,10 +631,10 @@ export function openLake(
   ) {
     g.imageSmoothingEnabled = false;
     g.drawImage(pictures.group, 0, 0, w, h);
-    const portrait = pictures[groupPose ? "face"+groupPose : "face"];
-    const size = h * 0.64,
+    const portrait = personal ?? pictures[groupPose ? "face"+groupPose : "face"];
+    const size = personal ? Math.min(h*.62,w*.36*portrait.height/portrait.width) : h * 0.64,
       faceWidth = (size * portrait.width) / portrait.height,
-      x = -w * 0.043 + (faceShift * w) / 1200;
+      x = (personal ? w*.045 : -w*.043) + (faceShift * w) / 1200;
     g.drawImage(
       portrait,
       x,
@@ -615,9 +642,10 @@ export function openLake(
       faceWidth,
       size,
     );
+    brandPhoto(g,w,h);
   }
   async function capture() {
-    if (busy || !ready || !save.lakeFilm) return;
+    if (busy || developing || !ready || !save.lakeFilm) return;
     busy = true;
     action.disabled = true;
     const image = document.createElement("canvas");
@@ -676,7 +704,7 @@ export function openLake(
         change("hello");
         break;
       case "hello":
-        change("camera");
+        change(friendsDone() ? "camera" : "friends");
         break;
       case "framing":
         void capture();
@@ -734,7 +762,7 @@ export function openLake(
     opt,
   );
   function navigable() {
-    return ["camera","group","hammock","roam"].includes(step);
+    return ["friends","camera","group","hammock","roam"].includes(step);
   }
   document.addEventListener(
     "visibilitychange",
@@ -795,7 +823,7 @@ export function openLake(
         e.preventDefault(); if (!e.repeat) leap(); return;
       }
       if (e.code === "KeyE" && !e.repeat && navigable() && !roamNight) {
-        const station = stations.find((v) => Math.abs(v.x - pos) < 40);
+        const station = stations.find((v) => !v.pin.hidden && Math.abs(stationApproach(v.id) - pos) < 38);
         if (station) {
           e.preventDefault();
           void atStation(station.id);
@@ -918,6 +946,10 @@ export function openLake(
         const dir =
           Number(pressed.has("ArrowRight") || pressed.has("KeyD")) -
           Number(pressed.has("ArrowLeft") || pressed.has("KeyA"));
+        if (dir < 0 && pos <= 51) {
+          callbacks.previousStreet();
+          return;
+        }
         if (dir) dest = Math.max(50, Math.min(955, pos + dir * 30));
         const dx = dest - pos;
         walking = Math.abs(dx) > 1;
@@ -927,14 +959,15 @@ export function openLake(
         }
         if (pendingStation) {
           const station = stations.find((v) => v.id === pendingStation)!;
-          if (Math.abs(pos - station.x) < 10) {
+          dest = stationApproach(station.id);
+          if (Math.abs(pos - dest) < 10) {
             pendingStation = undefined;
             void atStation(station.id);
           }
         }
         if (
           !pendingStation &&
-          step === "camera" &&
+          step === "camera" && friendsDone() &&
           Math.abs(pos - cameraX) < 13
         ) {
           save.lakeFilm = 1;
@@ -1122,19 +1155,16 @@ export function openLake(
         );
         ctx.restore();
       } else if (!afterSleep) {
-        const here = ["arrival", "welcome", "hello"].includes(step);
+        const trich = trichPosition();
         const pose = save.motion
           ? [0, 0, 1, 2, 3, 0, 0, 0][Math.floor(anim * 1.7) % 8]
           : 0;
-        const progress = here ? 0 : Math.max(0,Math.min(1,(t-walkToPierAt)/6.2));
-        const casts = !here && progress === 1 && save.jobs.includes("fish");
+        const { progress, casts, size, x:footX, y:footY } = trich;
         if (casts) {
-          companion(5,pose,902,270,67);
+          companion(5,pose,footX,footY,size);
         } else if (fishingWalk) {
           const moving = progress > 0 && progress < 1;
           const stride = moving && save.motion ? 1 + Math.floor(t*8)%4 : 0;
-          const footX = 280 + (866-280)*progress, footY = 350-23*progress;
-          const size = Math.round(92-7*progress);
           ctx.fillStyle = "#593e433e";
           ctx.beginPath(); ctx.ellipse(footX,footY-2,10,2.5,0,0,Math.PI*2); ctx.fill();
           ctx.save(); ctx.translate(Math.round(footX),Math.round(footY));
@@ -1177,7 +1207,7 @@ export function openLake(
           step === "walk")
       ) {
         ctx.save();
-        ctx.translate(Math.round(pos), 353 - progress * 39);
+        ctx.translate(Math.round(pos), 361 - progress * 47);
         ctx.scale(facing * (1 - 0.5 * progress), 1 - 0.5 * progress);
         ctx.fillStyle = "#4e364962";
         ctx.beginPath();
@@ -1220,8 +1250,11 @@ export function openLake(
       }
       for (const station of stations) {
         if (station.pin.hidden) continue;
-        station.pin.classList.toggle("at-target",Math.abs(station.x-pos)<=42);
-        const x = ((station.x - cam) * screenW) / viewW;
+        station.pin.classList.toggle("at-target",Math.abs(stationApproach(station.id)-pos)<=36);
+        const trich = trichPosition();
+        const headX = station.id === "guitar" ? 239 + Math.round(Math.sin(anim*1.3)*3) : trich.x - (trich.casts ? 10 : 0);
+        const headY = station.id === "guitar" ? 230 : trich.y - trich.size + 2;
+        const x = ((headX - cam) * screenW) / viewW;
         const edge =
           x < 38 ? "left" : x > screenW - 38 ? "right" : "here";
         if (station.pin.dataset.edge !== edge) station.pin.dataset.edge = edge;
@@ -1231,14 +1264,14 @@ export function openLake(
         station.pin.style.top =
           Math.round(
             edge === "here"
-              ? (((station.id === "guitar" ? 199 : save.jobs.includes("fish") ? 219 : 260) -
+              ? ((headY -
                   (H - visibleH) * 0.72) *
                   screenH) /
                   visibleH
               : screenH * (station.id === "guitar" ? 0.46 : 0.56),
           ) + "px";
       }
-      if (step === "camera") {
+      if (step === "camera" && friendsDone()) {
         const y = 338 + Math.round(Math.sin(anim * 2) * 2);
         const x = cameraX;
         ctx.shadowColor = "#ffcb4a";

@@ -347,7 +347,7 @@
 .trip-heading{display:flex;align-items:flex-start;gap:9px;min-width:0}
 .trip-heading #hearts{font:normal clamp(20px,2vw,27px)/1.2 var(--pixel);color:#ff977b;letter-spacing:2px;background:transparent;border:0;box-shadow:none;padding:3px 0;text-shadow:1px 1px #522f40,-1px 1px #522f40,1px -1px #522f40,-1px -1px #522f40;align-self:flex-start}
 #hud #quest{display:flex;flex-wrap:wrap;gap:2px 7px;padding:3px 5px;width:fit-content;max-width:min(40vw,320px);background:#1c2b32d4;border:0;font:15px/1.1 var(--pixel);color:#fff2cc}
-#quest .checked{color:#96e0ab}#ride-button .hud-key{color:#342537;font:bold 18px/1 var(--pixel)}#ride-button.summoned{outline:2px solid #fff1a2}
+#quest .checked{color:#96e0ab}#ride-button .hud-key{color:#342537;font:bold 18px/1 var(--pixel)}
 #camera #film-count{color:#ffdc97;font:17px var(--pixel)}
 #modal-inner .location-photo{width:min(100%,calc(var(--photo-ratio,1.5) * 48dvh));margin:8px auto 12px}
 #modal-inner .location-photo img{display:block;width:100%;max-height:none;height:auto;aspect-ratio:auto;object-fit:contain;background:transparent}
@@ -450,3 +450,12 @@ button,canvas{touch-action:manipulation}
 @media(pointer:coarse){#stage #keys{bottom:calc(max(85px,env(safe-area-inset-bottom)) + 14px);left:12px} #keys .key-list{display:none} #keys .touch-help{display:block;max-width:195px;margin:0;padding:10px 40px 10px 10px}}
 
 .viewfinder .actions .pose-choice,.sg-intro-camera-actions .pose-choice,.lake-box .pose-choice{width:auto;flex:none;font:18px/1.1 var(--pixel);padding:6px 9px;background:#f7dfa9;color:#42351f;border:2px solid #574b41;cursor:pointer}
+.portrait-picker{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+.portrait-picker span:not(:empty){flex-basis:100%;font:14px/1.3 system-ui;text-align:center}
+.portrait-picker [hidden],.fresh-print .print-actions[hidden]{display:none!important}
+.fresh-print .print-actions{display:flex;justify-content:center;gap:8px}
+.fresh-print .print-actions button{margin:4px 0;min-width:76px}
+.fresh-print.printing{overflow:hidden}
+.fresh-print.printing canvas{animation:paper-emerges .52s ease-out both}
+@keyframes paper-emerges{from{clip-path:inset(0 0 96%);filter:brightness(1.6)}to{clip-path:inset(0);filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.fresh-print.printing canvas{animation:none}}

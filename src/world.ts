@@ -381,7 +381,7 @@ export const streetChallenges = [
   {
     id: "river-lamps",
     name: "Ba ngọn đèn ven sông",
-    hint: "Gọi xe Cúp gần cầu Ba Son, lên xe rồi chạy qua ba ngọn đèn đồng liên tiếp.",
+    hint: "Lên xe Cúp gần cầu Ba Son rồi chạy qua ba ngọn đèn đồng liên tiếp.",
   },
   {
     id: "market-bag",
@@ -1467,7 +1467,6 @@ export class World {
   mapId = "";
   photoX = 0;
   photoGuests: number[] = [];
-  calledBike = false;
   bikeGlow = 0;
   stamina = 1;
   private nextTalk = 1.4;
@@ -1510,8 +1509,7 @@ export class World {
     );
     for (const site of this.spots)
       if (site.kind === "selfie") site.kind = "place";
-    if (id !== "vong-tap")
-      this.spots = this.spots.filter((s) => s.kind !== "ride");
+    this.spots = this.spots.filter((s) => s.kind !== "ride");
     const roots = streetTrees[this.chapter];
     const clearance = (x: number, preserveTrees = true) =>
       Math.min(
@@ -1601,23 +1599,6 @@ export class World {
       name: "Góc selfie",
       note: "",
     });
-    if (id === "vong-tap" && !this.spots.some((s) => s.kind === "ride")) {
-      const x = choose(
-        start + 42,
-        end - 55,
-        (x) =>
-          Math.min(48, clearance(x), Math.abs(x - this.checkpoint) - 18) -
-          Math.abs(x - (end - 105)) * 0.07,
-      );
-      this.spots.push({
-        kind: "ride",
-        id: "bike-" + id,
-        x,
-        y: 0,
-        name: "Xe Cúp",
-        note: "",
-      });
-    }
     this.platforms = this.platforms.filter(
       (p) => p.right > start && p.left < end,
     );
@@ -1901,12 +1882,11 @@ export class World {
   }
   ride(now = Date.now()) {
     if (
-      (this.mapId === "vong-tap" && this.near()?.kind !== "ride") ||
+      this.mapId === "vong-tap" ||
       this.rideLeft > 0 ||
       this.fuelWait(now)
     )
       return false;
-    this.calledBike = false;
     this.bikeGlow = 0.8;
     this.rideLeft = 10;
     this.lampCount = 0;
@@ -2634,15 +2614,6 @@ export class World {
         }
         ctx.restore();
       }
-    }
-    if (this.calledBike && !this.rideLeft) {
-      const x = this.x + this.facing * 26;
-      groundShadow(ctx, x, -2, 28, 4, this.chapter);
-      ctx.save();
-      ctx.shadowColor = "#ffe795";
-      ctx.shadowBlur = 3 + 2 * Math.sin(time * 5);
-      riderBike(ctx, x, -2, "#6cb59c");
-      ctx.restore();
     }
     for (const s of this.spots) {
       if (!visible(s.x) || ["selfie", "job", "pet"].includes(s.kind)) continue;

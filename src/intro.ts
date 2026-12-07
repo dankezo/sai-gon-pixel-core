@@ -1,3 +1,4 @@
+import { personalPortrait } from "./personal-portrait";
 import { lookup } from "./assets";
 import { flight, terminalPaving, trainingPark } from "./arrival";
 import "./intro.css";
@@ -33,12 +34,12 @@ export interface IntroOptions {
   onResume: (hero: Hero, controls: Controls) => void;
 }
 type Lesson =
-  "walk" | "camera" | "photo" | "bike" | "ride" | "letter" | "read" | "done";
+  "walk" | "camera" | "photo" | "letter" | "read" | "done";
 
 const practiceText: Record<Lesson, [string, string, string]> = {
   walk: [
     "Đi bộ trên vỉa hè",
-    "Đi sang phải. Dừng cạnh tấm biển có mũi tên để đọc chỉ dẫn.",
+    "Cứ đi sang phải để vào phố. Bạn có thể dừng đọc biển hoặc thử máy ảnh trên ghế.",
     "← → hoặc A D",
   ],
   camera: [
@@ -50,16 +51,6 @@ const practiceText: Record<Lesson, [string, string, string]> = {
     "Chụp tấm đầu tiên",
     "Mở khung ngắm, kéo để căn mặt với khung cảnh rồi bấm chụp.",
     "C mở máy ảnh",
-  ],
-  bike: [
-    "Tìm xe Cúp",
-    "Đi tiếp về bên phải đến chiếc Cúp xanh. Lại gần rồi lên xe.",
-    "E để lên xe",
-  ],
-  ride: [
-    "Dừng ở biển thư",
-    "Xe tự chạy. Tới biển thư, bấm Q hoặc chạm Xuống xe.",
-    "Q · Xuống xe",
   ],
   letter: [
     "Nhặt thư của Trích",
@@ -73,7 +64,7 @@ const practiceText: Record<Lesson, [string, string, string]> = {
   ],
   done: [
     "Sẵn sàng lên phố",
-    "Trả máy tập ở đây nhé. Khi vào phố thật, chiếc máy ảnh của bạn nằm trên ghế Lê Duẩn.",
+    "Đi qua lối ra bên phải để đến Lê Duẩn.",
     "",
   ],
 };
@@ -170,8 +161,8 @@ export function openIntro(
   helpToggle.setAttribute("aria-label", "Mở hoặc gấp gợi ý");
   const cue = element("span","sg-lesson-icon");
   cue.setAttribute("aria-hidden","true");
-  const lessonIcons: Record<Lesson,string> = {walk:"right",camera:"jump",photo:"camera",bike:"bike",
-    ride:"bike",letter:"mail",read:"mail",done:"map"};
+  const lessonIcons: Record<Lesson,string> = {walk:"right",camera:"jump",photo:"camera",
+    letter:"mail",read:"mail",done:"map"};
   help.append(helpToggle, detail);
   const keys = element("span", "sg-intro-keys");
   const trialAction = element("div", "sg-intro-task-button");
@@ -185,13 +176,13 @@ export function openIntro(
   const signPrompt = action(touchLabel(), "sg-read-sign", openSign);
   signPrompt.hidden = true;
   function touchLabel() { return matchMedia("(pointer:coarse)").matches ? "Đọc" : "[E] Đọc"; }
-  const route = { first:309, jump:433, camera:502, bikeSign:628, bike:715, brake:935, letter:1020, end:1140 };
+  const route = { first:309, jump:421, camera:477, letter:623, end:762 };
   const signs: { x:number; lesson:Lesson; icon:string }[] = [
     {x:route.first,lesson:"walk",icon:"→"}, {x:route.jump,lesson:"camera",icon:"↑"},
-    {x:route.bikeSign,lesson:"bike",icon:"R"}, {x:route.brake-12,lesson:"letter",icon:"✉"}
+    {x:route.letter-39,lesson:"letter",icon:"✉"}, {x:route.end-50,lesson:"done",icon:"→"}
   ];
   function readable() {
-    if (!training || ["photo","read","done","ride"].includes(lesson)) return;
+    if (!training) return;
     return signs.find(s => Math.abs(s.x-world.x) <= 30);
   }
   function openSign() {
@@ -214,7 +205,7 @@ export function openIntro(
     ink.fillText(sign.icon,48,22);
     illustration.setAttribute("aria-hidden","true");
     guide.replaceChildren(illustration,element("small","", "BIỂN CHỈ DẪN"), element("h2","",name),
-      element("p","",body),element("strong","",touch ? ({walk:"Giữ nút phải",camera:"Chạm Nhảy",bike:"Chạm Lên xe",letter:"Đi bộ chạm thư"} as Partial<Record<Lesson,string>>)[sign.lesson] ?? "" : key),closeSign);
+      element("p","",body),element("strong","",touch ? ({walk:"Giữ nút phải",camera:"Chạm Nhảy",letter:"Đi bộ chạm thư"} as Partial<Record<Lesson,string>>)[sign.lesson] ?? "" : key),closeSign);
     guide.show();
     closeSign.focus({preventScroll:true});
   }
@@ -278,8 +269,6 @@ export function openIntro(
     ArrowUp: "jump",
     KeyC: "photo",
     KeyE: "interact",
-    KeyR: "interact",
-    KeyQ: "dismount",
   };
 
   function clear() {
@@ -359,21 +348,8 @@ export function openIntro(
 
   function setLesson(next: Lesson) {
     lesson = next;
-    if (next === "letter" && !world.spots.some((s) => s.id === "thu-tap"))
-      world.spots.push({
-        kind: "secret",
-        x: route.letter,
-        y: 0,
-        id: "thu-tap",
-        name: "Thư của Trích",
-        note: "",
-      });
     root.dataset.lesson = next;
-    const order = Object.keys(practiceText).indexOf(next);
-    lessonCount.textContent =
-      next === "done"
-        ? "VÒNG 0 · ĐÃ HOÀN THÀNH"
-        : "VÒNG 0 · " + (order + 1) + " / 7";
+    lessonCount.textContent = "VÒNG 0 · SÂN BAY";
     [title.textContent, detail.textContent, keys.textContent] = practiceText[next];
     cue.replaceChildren(icon(lessonIcons[next]));
     title.prepend(cue);
@@ -386,30 +362,14 @@ export function openIntro(
           controls === "stick" ? "Đẩy cần sang phải →" : "Giữ mũi tên phải →",
         camera: "Chạm nút nhảy cạnh ghế",
         photo: "Chạm Mở máy ảnh",
-        bike: "Chạm Lên xe khi đứng cạnh xe",
-        ride: "Tới biển thư, chạm Xuống xe",
       };
       if (hints[next]) keys.textContent = hints[next]!;
     }
-    if (next === "photo" || next === "read" || next === "done") world.vx = 0;
-    pad.hidden = next === "photo" || next === "read" || next === "done";
-    keys.hidden = next === "done" || next === "read";
+    pad.hidden = false;
+    keys.hidden = !practiceText[next][2];
     trialAction.replaceChildren();
     if (next === "photo")
-      trialAction.append(
-        action("Mở máy ảnh", "sg-intro-cta", () => void takePhoto(), "camera"),
-      );
-    if (next === "read")
-      trialAction.append(
-        action("Đã đọc thư", "sg-intro-cta", () => setLesson("done"), "mail"),
-      );
-    if (next === "done") {
-      clear();
-      trialAction.append(
-        action("Bắt đầu hành trình", "sg-intro-cta", start, "play"),
-      );
-      trialAction.querySelector("button")?.focus({ preventScroll: true });
-    }
+      trialAction.append(action("Mở máy ảnh", "sg-intro-cta", () => void takePhoto(), "camera"));
   }
   function begin() {
     stopCabinVoice();
@@ -422,10 +382,9 @@ export function openIntro(
     practice.hidden = false;
     world = new World(0, hero, 267);
     world.useMap("vong-tap", 245, route.end, route.first);
-    world.spots = world.spots.filter(
-      (s) => s.kind === "camera" || s.kind === "ride",
-    );
-    for (const stop of world.spots) stop.x = stop.kind === "camera" ? route.camera : route.bike;
+    world.spots = world.spots.filter(s => s.kind === "camera");
+    for (const camera of world.spots) camera.x = route.camera;
+    world.spots.push({kind:"secret", x:route.letter, y:0, id:"thu-tap", name:"Thư của Trích", note:""});
     world.platforms = [{left:route.camera-21, right:route.camera+21, y:-13, style:"bench"}];
 
     camera = Math.max(0, world.x - scene.width * 0.32);
@@ -435,7 +394,7 @@ export function openIntro(
     scene.focus({ preventScroll: true });
   }
   async function takePhoto() {
-    if (!training || lesson !== "photo" || view.open || closed) return;
+    if (!training || !world.hasCamera || view.open || closed) return;
     clear();
     view.replaceChildren();
     const top = element("header", "sg-intro-camera-head");
@@ -452,10 +411,10 @@ export function openIntro(
       () => {
         if (!ready) return;
         captured = true;
-        showPrint(root, preview);
+        showPrint(root, preview, undefined, !reduced);
         view.close();
         shutterFlash(root, !reduced);
-        setLesson("bike");
+        setLesson("letter");
       },
       "camera",
     );
@@ -474,7 +433,10 @@ export function openIntro(
       );
       if (closed || !view.open || !preview.isConnected) return;
       framingArrows(preview, controller.shift);
-      row.prepend(poseButton(controller.setPose));
+      const pose = poseButton(controller.setPose);
+      const picker = personalPortrait(image => {controller.setPersonal(image);pose.hidden=Boolean(image);}, value => {snap.disabled=value;});
+      view.addEventListener("close",picker.cancel,{once:true});
+      row.prepend(pose,picker.box);
       row.prepend(action("Đổi bên", "sg-intro-secondary", controller.flip));
       ready = true;
       snap.disabled = false;
@@ -487,22 +449,12 @@ export function openIntro(
     }
   }
   function press(control: string) {
-    if (!training || lesson === "done" || view.open || held.has(control))
+    if (!training || guide.open || view.open || held.has(control))
       return;
     if (control === "interact" && readable()) { openSign(); return; }
     held.add(control);
     if (control === "jump") jumpPressed = true;
     if (control === "photo") void takePhoto();
-    if (control === "interact" && lesson === "bike" && captured && world.ride())
-      setLesson("ride");
-    if (
-      (control === "dismount" || control === "interact") &&
-      lesson === "ride" &&
-      world.x >= route.brake
-    ) {
-      world.dismount();
-      setLesson("letter");
-    }
   }
   function holdButton(label: string, control: string, mark: string) {
     const b = element("button", "sg-intro-control");
@@ -555,11 +507,7 @@ export function openIntro(
     holdButton("Đi trái", "left", "left"),
     holdButton("Đi phải", "right", "right"),
   );
-  const interact = holdButton("Lên xe", "interact", "bike");
-  interact.classList.add("sg-ride-control");
-  const rideLabel = element("span", "", "Lên xe");
-  interact.append(rideLabel);
-  tools.append(interact, holdButton("Nhảy", "jump", "jump"));
+  tools.append(holdButton("Nhảy", "jump", "jump"));
   pad.append(dpad, stick, tools);
   caption.append(lessonCount, title, keys, trialAction);
   practice.append(caption, help, pad, signPrompt, guide);
@@ -651,17 +599,9 @@ export function openIntro(
         frame=requestAnimationFrame(animate);
         return;
       }
-      if (training && lesson !== "done" && !guide.open) {
+      if (training && !guide.open) {
         carry += delta;
         while (carry >= 1 / 60) {
-          if (
-            lesson === "photo" ||
-            lesson === "read" ||
-            (lesson === "ride" && world.x >= route.brake+12)
-          ) {
-            carry = 0;
-            break;
-          }
           world.step(1 / 60, {
             dir: Number(held.has("right")) - Number(held.has("left")),
             jump: held.has("jump"),
@@ -670,47 +610,13 @@ export function openIntro(
           jumpPressed = false;
           carry -= 1 / 60;
         }
-        if (lesson === "walk" && world.x >= route.first+25) setLesson("camera");
-        if (lesson === "camera" || lesson === "bike") {
-          const target = world.spots.find(
-            (s) => s.kind === (lesson === "camera" ? "camera" : "ride"),
-          )!;
-          const dx = target.x - world.x,
-            near = Math.abs(dx) < (lesson === "camera" ? 10 : 26);
-          const tip = near
-            ? lesson === "camera"
-              ? "Nhảy tại đây ↑"
-              : touch
-                ? "Lên xe ngay · chạm nút"
-                : "Lên xe ngay · E"
-            : dx < 0
-              ? "← Quay sang trái"
-              : "Đi tiếp sang phải →";
-          if (keys.textContent !== tip) keys.textContent = tip;
-        }
-        if (lesson === "camera" && world.hasCamera) setLesson("photo");
-        if (
-          lesson === "ride" &&
-          world.x >= route.brake &&
-          !keys.textContent?.includes("tại biển thư")
-        )
-          keys.textContent = touch
-            ? "Chạm Xuống xe tại biển thư"
-            : "Q · Xuống xe tại biển thư";
-        if (lesson === "letter" && world.collectedSecrets.has("thu-tap")) {
-          clear();
-          setLesson("read");
-        }
-        if (lesson === "ride" && !world.rideLeft) {
-          world.fuelReadyAt = 0;
-          setLesson("bike");
-        }
-        interact.hidden = lesson !== "bike" && lesson !== "ride";
-        const rideHint = lesson === "ride" ? "Xuống xe" : "Lên xe";
-        if (rideLabel.textContent !== rideHint) {
-          rideLabel.textContent = rideHint;
-          interact.setAttribute("aria-label", rideHint);
-        }
+        if (world.x >= route.end - 18) { start(); return; }
+        const next: Lesson = world.x > route.letter+45 ? "done"
+          : world.collectedSecrets.has("thu-tap") ? "read"
+          : world.x > route.camera+42 || captured ? "letter"
+          : world.hasCamera ? "photo" : world.x >= route.first+25 ? "camera" : "walk";
+        if (lesson !== next) setLesson(next);
+        if (next === "camera" && Math.abs(world.x-route.camera)<12) keys.textContent = "Nhảy tại đây ↑";
         camera +=
           (Math.max(0, world.x - scene.width * 0.37) - camera) *
           Math.min(1, delta * 9);

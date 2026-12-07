@@ -428,7 +428,7 @@
 
 @media(pointer:fine) and (hover:hover){.sg-intro-pad{display:none}}
 
-.sg-sign-reader[open]{position:absolute;inset:auto auto max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));margin:0;z-index:5;max-height:75%;overflow:auto}
+.sg-sign-reader[open]{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;z-index:5;max-height:75%;overflow:auto}
 .sg-guide-art{width:82px;height:auto;float:right;margin:0 0 4px 10px;image-rendering:pixelated}
 
 .sg-lesson-icon{display:inline-block;vertical-align:-2px;margin-right:6px}
@@ -439,3 +439,6 @@
 .sg-trial-help[open] summary{float:right;font-size:0}.sg-trial-help[open] summary::after{content:"×";font:24px var(--pixel)}
 .sg-trial-help .sg-intro-detail{padding:8px 2px 8px 12px;font-size:14px}
 @media(pointer:coarse){.sg-trial-help{bottom:calc(max(82px,env(safe-area-inset-bottom)) + 12px)}}
+
+.sg-intro-caption{left:50%;right:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:calc(100% - 24px)}
+@media(max-width:540px){.sg-intro .sg-intro-caption{left:50%;max-width:calc(100% - 24px)}}

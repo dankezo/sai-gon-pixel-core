@@ -96,6 +96,9 @@ export class CityAudio {
     osc: OscillatorNode;
     gain: GainNode;
     pan: StereoPannerNode;
+    filter: BiquadFilterNode;
+    sampleAt: number;
+    near: number;
   };
   motor(level: number, position: number) {
     const c = this.ctx;
@@ -115,11 +118,16 @@ export class CityAudio {
       gain.connect(pan);
       pan.connect(c.destination);
       osc.start();
-      this.engine = { osc, gain, pan };
+      this.engine = { osc, gain, pan, filter: lp, sampleAt: -1, near: 0 };
     }
     const e = this.engine,
       at = c.currentTime;
-    e.gain.gain.setTargetAtTime(level * level * 0.039, at, 0.14);
+    if ((!level && !e.near) || (level && at - e.sampleAt < .05)) return;
+    e.sampleAt = at;
+    e.near = level;
+    // Upper engine harmonics carry the pass-by on a phone speaker.
+    e.filter.frequency.setTargetAtTime(240 + 390 * level, at, .11);
+    e.gain.gain.setTargetAtTime(level * level * 0.066, at, 0.14);
     e.pan.pan.setTargetAtTime(position * 0.8, at, 0.1);
     e.osc.frequency.setTargetAtTime(56 + level * 14 - position * 7, at, 0.14);
   }

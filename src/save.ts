@@ -2,6 +2,7 @@ export const lakeSteps = [
   "arrival",
   "welcome",
   "hello",
+  "friends",
   "roam",
   "camera",
   "group",

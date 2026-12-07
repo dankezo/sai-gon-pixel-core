@@ -1,3 +1,4 @@
+import { personalPortrait } from "./personal-portrait";
 import {
   runActivity,
   activityOpen,
@@ -258,7 +259,6 @@ function modal(kicker: string, title: string, body = "") {
     render();
   }
   by("stage").querySelector(".fresh-print")?.remove();
-  world.calledBike = false;
   audio.motor(0, 0);
   audio.crowd(0);
   audio.nightlife(0);
@@ -765,7 +765,11 @@ function photoGallery(list: HTMLElement, fromHome = false) {
           const picture = display();
           picture.className = "album-enlarged";
           panel.append(picture);
-          actions(button("Về album", fromHome ? openPhotos : album, "primary"));
+          const download = document.createElement("a");
+          download.href = picture.src;
+          download.download = name + (blob.type === "image/jpeg" ? ".jpg" : ".png");
+          download.textContent = "Lưu ảnh";
+          actions(download,button("Về album", fromHome ? openPhotos : album, "primary"));
         };
       })
       .catch(() => {});
@@ -942,6 +946,9 @@ function visitLake() {
     save.lakeStep = "roam";
   if (["roam","hammock"].includes(save.lakeStep) && !save.photos.includes("lakeside#buoi-chieu") && !save.exportedLakePhoto)
     save.lakeStep = save.lakeFilm ? "group" : "camera";
+  const friendsDone = ["guitar","fish"].every(job => save.jobs.includes(job));
+  if (save.lakeStep === "camera" && !friendsDone) save.lakeStep = "friends";
+  if (save.lakeStep === "friends" && friendsDone) save.lakeStep = "camera";
   save.atLake = true;
   saveNow();
   stage.inert = true;
@@ -950,6 +957,7 @@ function visitLake() {
   audio.atLake(true, save.music);
   stopSpecial = openLake(special, save, {
     firstFrame: transition.reveal,
+    previousStreet: () => enter(world.chapter, world.x, world.hearts),
     loadFailed: transition.failed,
     nightMix: dark => audio.lakeNight(dark),
     persist: saveNow,
@@ -993,10 +1001,7 @@ function updateRideControl(_near?: Spot) {
     ? "Xuống xe · " + Math.ceil(world.rideLeft) + " s"
     : wait
       ? "Xăng · " + wait + " s"
-      : world.calledBike
-        ? "Lên xe"
-        : "Xe Cúp";
-  rideControl.classList.toggle("summoned", world.calledBike);
+      : "Lên xe Cúp";
   if (rideShortcut.textContent !== key) rideShortcut.textContent = key;
   if (
     rideText.textContent !== label ||
@@ -1007,18 +1012,13 @@ function updateRideControl(_near?: Spot) {
     rideControl.title = label + " (" + key + ")";
   }
 }
-function rideButton(summon = false) {
+function rideButton() {
   if (world.delivery > 0 || world.hearts <= 0 || activityOpen()) return;
   if (world.rideLeft) {
     world.dismount();
     say("Đã xuống xe.");
   } else if (world.fuelWait()) {
     say("Xe còn " + world.fuelWait() + " giây để hồi xăng.");
-    return;
-  } else if (summon && !world.calledBike) {
-    world.calledBike = true;
-    say("R hoặc E · Lên xe", 2);
-    updateRideControl();
     return;
   } else if (world.ride()) {
     if (save.sound) audio.effect("touch");
@@ -1186,10 +1186,6 @@ function interact() {
     world.hearts <= 0
   )
     return;
-  if (world.calledBike) {
-    rideButton();
-    return;
-  }
   const s = world.near();
   if (!s) return;
   if (s.kind === "pet") {
@@ -1459,11 +1455,10 @@ async function photo(chosen?: Spot) {
       },
       "primary",
     );
-    actions(
-      button("Đổi bên", () => lens.flip()),
-      poseButton(lens.setPose),
-      shutter,
-    );
+    const pose = poseButton(lens.setPose);
+    const picker = personalPortrait(image => { lens.setPersonal(image); pose.hidden = Boolean(image); }, value => { shutter.disabled = value; });
+    dialog.addEventListener("close",picker.cancel,{once:true});
+    actions(button("Đổi bên", () => lens.flip()), pose, picker.box, shutter);
     preview.focus({ preventScroll: true });
   } catch {
     if (preview.isConnected && dialog.open)
@@ -1476,13 +1471,12 @@ async function photo(chosen?: Spot) {
 }
 function key(code: string, down: boolean) {
   if (dialog.open || !special.hidden || activityOpen()) return;
-  if (down && !["ride", "interact"].includes(code)) world.calledBike = false;
   if (down) {
     if (!held.has(code)) {
       if (code === "jump") pressed = true;
       if (code === "interact") interact();
       if (code === "photo") void photo();
-      if (code === "ride") rideButton(true);
+      if (code === "ride") rideButton();
       if (code === "dismount" && world.rideLeft) rideButton();
       if (code === "settings") options();
       if (code === "map") map();
@@ -1565,17 +1559,6 @@ for (const b of by("touch").querySelectorAll<HTMLButtonElement>("button")) {
 by("camera").onclick = () => void photo();
 window.addEventListener("pagehide", saveNow);
 by("pause").onclick = pause;
-document.addEventListener(
-  "pointerdown",
-  (e) => {
-    if (
-      world.calledBike &&
-      !(e.target as HTMLElement).closest("#ride-button,#context")
-    )
-      world.calledBike = false;
-  },
-  { capture: true },
-);
 by("album").onclick = album;
 by("settings").onclick = options;
 by("ride-button").onclick = () => rideButton();
@@ -1799,8 +1782,8 @@ function render() {
     }
     ctx.restore();
   }
-  if (world.calledBike || world.bikeGlow > 0) {
-    const bx = world.x - cam + (world.calledBike ? world.facing * 26 : 0);
+  if (world.bikeGlow > 0) {
+    const bx = world.x - cam;
     ctx.strokeStyle = "#ffe391";
     ctx.globalAlpha = save.motion
       ? 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 8))
@@ -1887,8 +1870,6 @@ function frame(ts: number) {
   ) {
     t += delta;
     {
-      if (world.calledBike && (held.has("left") || held.has("right")))
-        world.calledBike = false;
       const beforeX = world.x,
         wasGrounded = world.grounded;
       accum += delta;

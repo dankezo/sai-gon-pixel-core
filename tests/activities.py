@@ -84,9 +84,7 @@ def run(browser,url):
     pg.keyboard.press("Escape")
     pg.evaluate("__sg.world.x=__sg.world.length-15");pg.keyboard.down("ArrowRight");pg.wait_for_timeout(220);pg.keyboard.up("ArrowRight")
     assert pg.evaluate("__sg.world.mapId")== "dinh"
-    pg.keyboard.press("r");assert pg.evaluate("__sg.world.calledBike && __sg.world.rideLeft===0")
-    pg.keyboard.press("ArrowLeft");assert not pg.evaluate("__sg.world.calledBike")
-    pg.keyboard.press("r");pg.keyboard.press("r");assert pg.evaluate("__sg.world.rideLeft>9")
+    pg.keyboard.press("r");assert pg.evaluate("__sg.world.rideLeft>9")
     pg.keyboard.press("q")
     continue_save(pg,url,chapter=0,camera=True,mode="challenge",film=1,stamps=["dinh"],foods=["food-0-0"],challenges=["camera-step"])
     pg.evaluate("__sg.world.x=__sg.world.photoX");pg.keyboard.press("c")
@@ -163,20 +161,28 @@ def run(browser,url):
     pg.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
     pg.get_by_role("button",name="Tiếp",exact=True).click()
     pg.get_by_role("button",name="Ra bờ cát",exact=True).click()
-    from lakeside import reach_photo_group
-    reach_photo_group(pg)
-    pg.get_by_role("button",name="Chụp ảnh cả nhóm").click()
-    assert pg.evaluate("__sg.save.film")==0
-    pg.locator(".lake-stage[data-step=hammock]").wait_for()
-    continue_save(pg,url,mode="challenge",atLake=True,lakeStep="hammock",finished=True,photos=["lakeside#buoi-chieu"])
-    # An unfinished challenge resumes at the hammock; a finished trip deliberately reopens in free roam.
-    if not pg.locator(".lake-stage").count():raise AssertionError("Hồ không mở")
+    assert pg.locator(".lake-stage").get_attribute("data-step")=="friends"
+    assert not pg.get_by_role("button",name="Đi tới máy ảnh",exact=True).is_visible()
     pg.get_by_role("button",name="Bốn dây chiều hồ").click()
     start(pg);pg.wait_for_timeout(850);pg.screenshot(path=OUT/"choi-dan-voi-mi.png");rhythm(pg,True)
+    assert not pg.get_by_role("button",name="Đi tới máy ảnh",exact=True).is_visible()
+    street=pg.evaluate("__sg.world.mapId")
+    pg.get_by_role("button",name="‹ Về phố",exact=True).click()
+    pg.wait_for_function("id=>!__sg.save.atLake && document.querySelector('#stage').dataset.ready===id",arg=street)
+    pg.reload(wait_until="networkidle");enter_street(pg)
+    pg.keyboard.press("m")
+    pg.get_by_role("button",name="Bờ hồ lúc xế chiều").click()
+    pg.locator(".lake-ready[data-step=friends]").wait_for()
+    assert pg.evaluate("__sg.save.jobs.includes('guitar') && !__sg.save.jobs.includes('fish')")
     pg.get_by_role("button",name="Câu cá với Trích").click()
     start(pg)
     pg.wait_for_timeout(360);pg.screenshot(path=OUT/"cau-ca-voi-trich.png");fish(pg)
     assert pg.evaluate("__sg.save.fishCaught===3 && ['fish','guitar'].every(id=>__sg.save.jobs.includes(id))")
+    from lakeside import reach_photo_group
+    reach_photo_group(pg)
+    pg.get_by_role("button",name="Chụp ảnh cả nhóm").click()
+    pg.locator(".lake-stage[data-step=hammock]").wait_for()
+    assert pg.evaluate("__sg.save.lakeFilm===0")
     assert not errors,errors
     pg.close()
     print("Đạt hai chế độ, điều kiện mở phố, gọi xe, cuộn phim, bản in và cả năm trò nhỏ.",flush=True)

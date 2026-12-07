@@ -27,7 +27,7 @@ def check(browser,url):
     pg.keyboard.up("Shift");pg.keyboard.up("ArrowRight");pg.wait_for_timeout(900)
     assert pg.evaluate("__sg.world.stamina===1")
     pg.evaluate("__sg.world.x=__sg.world.start+106")
-    pg.keyboard.press("r");pg.wait_for_function("__sg.world.calledBike");pg.keyboard.press("r");pg.wait_for_function("__sg.world.rideLeft>0")
+    pg.keyboard.press("r");pg.wait_for_function("__sg.world.rideLeft>0")
     pg.keyboard.press("q");assert pg.evaluate("__sg.world.rideLeft===0 && __sg.world.fuelWait()>0")
     pg.evaluate("__sg.world.x=__sg.location.site.x");pg.wait_for_timeout(500)
     pg.screenshot(path=OUT/"la-thu-diem-dong-dau.png")

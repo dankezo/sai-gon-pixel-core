@@ -42,9 +42,10 @@ def check_camera(page):
         page.get_by_role("button",name="Căn sang trái").click()
     page.get_by_role("button",name="Chụp ảnh",exact=True).click()
     page.wait_for_selector(".fresh-print")
+    page.get_by_role("button",name="Cất ảnh",exact=True).wait_for()
     # Freeze the filing animation just before completion and measure against the visible camera.
     distance=page.evaluate("""async()=>{const p=document.querySelector('.fresh-print'),camera=document.querySelector('#camera');
-      p.querySelector('button').click();const a=p.getAnimations().find(a=>a.effect.getTiming().duration===440);
+      p.querySelector('[aria-label="Cất ảnh"]').click();const a=p.getAnimations().find(a=>a.effect.getTiming().duration===440);
       if(!a)throw Error('Không có hoạt ảnh cất ảnh');a.pause();a.currentTime=439;
       await new Promise(requestAnimationFrame);const r=p.getBoundingClientRect(),c=camera.getBoundingClientRect();
       const gap=Math.hypot(r.x+r.width/2-c.x-c.width/2,r.y+r.height/2-c.y-c.height/2);a.play();return gap;}""")

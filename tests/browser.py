@@ -34,26 +34,10 @@ def enter_street(page):
     page.get_by_role("button", name="Bỏ qua", exact=True).click()
     page.wait_for_selector('[data-mode="practice"]')
     page.keyboard.down("ArrowRight")
-    page.wait_for_selector('[data-lesson="camera"]')
-    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Nhảy tại đây')",polling="raf")
-    page.keyboard.up("ArrowRight")
-    page.keyboard.down("Space")
-    page.wait_for_selector('[data-lesson="photo"]',timeout=3000)
-    page.keyboard.up("ArrowRight");page.keyboard.up("Space")
-    page.get_by_role("button",name="Mở máy ảnh",exact=True).click()
-    page.get_by_role("button",name="Chụp thử",exact=True).click()
-    page.keyboard.down("ArrowRight")
-    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('Lên xe ngay')",timeout=7000)
-    page.keyboard.press("e")
-    page.wait_for_function("document.querySelector('.sg-intro-keys').textContent.includes('tại biển thư')",timeout=4000)
-    assert intro.get_attribute("data-lesson")=="ride"
-    page.keyboard.press("q")
-    page.wait_for_selector('[data-lesson="read"]',timeout=4000)
-    assert not page.get_by_role("button",name="Bắt đầu hành trình").count()
-    page.get_by_role("button",name="Đã đọc thư").click()
-    page.wait_for_selector('[data-lesson="done"]',timeout=2000)
-    page.keyboard.up("ArrowRight")
-    page.get_by_role("button",name="Bắt đầu hành trình").click()
+    try:
+        intro.wait_for(state="detached", timeout=14000)
+    finally:
+        page.keyboard.up("ArrowRight")
     wait_for_scene(page)
 
 
