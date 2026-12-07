@@ -46,6 +46,10 @@ def check(browser):
     page.add_init_script(CHECK)
     page.goto(URL)
     page.locator("#scene-load").wait_for(state="hidden")
+    page.wait_for_function("scoreStarts[0] === 'title'")
+    # Tap a character first, as on a phone whose autoplay permission was denied.
+    page.get_by_role("button", name="Trang", exact=True).tap()
+    page.wait_for_function("!scoreAudio.paused && scoreAudio.currentTime > .1")
     page.get_by_role("button", name="Chơi ngay", exact=True).tap()
     page.get_by_role("button", name="Bỏ qua", exact=True).tap()
     page.wait_for_function("scoreStarts.includes('title') && !scoreAudio.paused && scoreAudio.currentTime > .12")

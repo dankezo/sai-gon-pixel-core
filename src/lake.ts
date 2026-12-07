@@ -312,6 +312,7 @@ export function openLake(
   const settingsTool = tool("Cài đặt", "I", "gear", callbacks.settings);
   tool("Tạm dừng", "P", "pause", callbacks.pause);
   const touch = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  root.classList.toggle("touch-layout", touch);
   if (touch) {
     toolbar.classList.add("touch-tools");
     settingsTool.hidden = true;
@@ -972,7 +973,7 @@ export function openLake(
     ctx.restore();
   }
   const streetModal = document.querySelector<HTMLDialogElement>("#modal");
-  const coarse = matchMedia("(pointer:coarse)").matches;
+  const coarse = touch;
   let screenW = Math.max(1,root.clientWidth), screenH = Math.max(1,root.clientHeight);
   const viewport = new ResizeObserver(([entry]) => {
     screenW = Math.max(1,entry.contentRect.width);
@@ -1316,7 +1317,9 @@ export function openLake(
         }
         const px = (wx-cam)*screenW/viewW;
         waypoint.style.left = Math.max(34,Math.min(screenW-34,px))+"px";
-        waypoint.style.top = Math.max(96,((step==="camera" ? 307 : step==="group" ? 260 : 225)-(H-visibleH)*.72)*screenH/visibleH)+"px";
+        const markerY = step==="camera" ? 307 : step==="group" ? 260 : 225;
+        const top = ((touch && near ? Math.min(markerY, 251) : markerY)-(H-visibleH)*.72)*screenH/visibleH;
+        waypoint.style.top = Math.max(touch ? 51 : 96, top)+"px";
         waypoint.dataset.edge = px<24 ? "left" : px>screenW-24 ? "right" : "here";
         if ((step==="roam" || step==="hammock") && near) waypoint.style.visibility = "hidden";
         else waypoint.style.visibility = "visible";

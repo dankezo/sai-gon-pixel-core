@@ -311,6 +311,7 @@ function actions(...buttons: HTMLElement[]) {
 }
 function sync() {
   const n = world.chapter;
+  stage.classList.toggle("motion-off", !save.motion);
   by("camera").hidden = !world.hasCamera;
   by("hearts").replaceChildren(
     ...Array.from({ length: 3 }, (_, i) =>
@@ -958,6 +959,7 @@ function options() {
     input.onchange = () => {
       save[key] = input.checked;
       if (key === "music") audio.setMusic(save.music);
+      if (key === "motion") stage.classList.toggle("motion-off", !save.motion);
       saveNow();
     };
     row.append(input);
@@ -1118,7 +1120,14 @@ function updateQuest() {
   const q = by("quest");
   q.hidden = false;
   q.replaceChildren();
-  for (const task of checklist(locationMap, catalogue[world.chapter], save)) {
+  const tasks = checklist(locationMap, catalogue[world.chapter], save);
+  const completed = tasks.filter(task => task.done >= task.total).length;
+  const summary = document.createElement("strong");
+  summary.className = "quest-summary";
+  summary.textContent = "Tiến độ " + completed + "/" + tasks.length + " ›";
+  q.setAttribute("aria-label", "Xem nhiệm vụ · " + completed + "/" + tasks.length + " hoàn thành");
+  q.append(summary);
+  for (const task of tasks) {
     const el = document.createElement("span");
     el.className = task.done >= task.total ? "checked" : "";
     el.textContent = task.name;
@@ -1139,7 +1148,8 @@ function streetChecklist() {
   for (const task of checklist(locationMap, catalogue[world.chapter], save)) {
     const li = document.createElement("li");
     li.classList.toggle("done", task.done === task.total);
-    li.textContent = task.done + "/" + task.total + "  " + task.name;
+    li.textContent = task.name + (task.total > 1 ? " · " + task.done + "/" + task.total : "");
+    li.setAttribute("aria-label", task.name + " · " + task.done + "/" + task.total);
     const matching = streetChallenges.find((c) => c.name === task.name);
     const hint =
       matching?.hint ??
@@ -1652,13 +1662,13 @@ by("map-open").onclick = map;
 function playShutter() {
   if (save.sound) audio.shutter(.82);
 }
+const firstAudioGesture = new AbortController();
 function enableAudio() {
   audio.begin(save.music);
-  window.removeEventListener("click", enableAudio, true);
-  window.removeEventListener("keydown", enableAudio);
+  firstAudioGesture.abort();
 }
-window.addEventListener("click", enableAudio, true);
-window.addEventListener("keydown", enableAudio);
+for (const event of ["pointerup", "click", "keydown"])
+  window.addEventListener(event, enableAudio, { capture:true, signal:firstAudioGesture.signal });
 by("context").onclick = interact;
 function cameraTarget() {
   const width = canvas.width;
@@ -1899,6 +1909,15 @@ const contextButton = by<HTMLButtonElement>("context");
 let hintWidth = 0,
   hintHeight = 0,
   hudBottom = 0;
+let tripRight = 0, tripBottom = 0;
+const trip = stage.querySelector<HTMLElement>(".trip-hud")!;
+const measureTrip = new ResizeObserver(() => {
+  const rect = trip.getBoundingClientRect(), parent = stage.getBoundingClientRect();
+  tripRight = rect.right - parent.left;
+  tripBottom = rect.bottom - parent.top;
+});
+measureTrip.observe(trip);
+measureTrip.observe(stage);
 new ResizeObserver(() => {
   hintWidth = contextButton.offsetWidth;
   hintHeight = contextButton.offsetHeight;
@@ -1923,8 +1942,8 @@ function hint(near: Spot | undefined) {
   }
   const lens = focus.kind === "selfie";
   contextButton.classList.toggle("lens-hit", lens);
-  const key = focus.id + ":" + world.hasCamera + ":" + world.stamped.includes(focus.id);
   const touch = stage.classList.contains("touch-layout");
+  const key = focus.id + ":" + world.hasCamera + ":" + world.stamped.includes(focus.id) + ":" + touch;
   if (lastNear !== key) {
     lastNear = key;
     const name = lens ? "Selfie" : focus.kind === "pet" ? "Vuốt" : focus.kind === "food" ? "Ăn thử"
@@ -1941,13 +1960,29 @@ function hint(near: Spot | undefined) {
   }
   const half = Math.min(stageWidth * .43, hintWidth / 2 + 5);
   const anchor = Math.round(((lens && touch ? world.x : focus.x) - cam + (focus.kind === "job" ? -17 : focus.kind === "pet" && !catSpeech.hidden ? 27 : 0)) * scale);
-  contextButton.style.left = Math.round(Math.max(half, Math.min(stageWidth-half, anchor)))+"px";
   const clearance = lens ? 53 : focus.kind === "pet" ? 22 : focus.kind === "food" ? (focus.y ? 55 : 69) : focus.kind === "job" ? 52 : focus.kind === "exit" ? 18 : 43;
-  contextButton.style.top = Math.round(Math.max(hudBottom + hintHeight + 5,(ground + focus.y - clearance)*sy))+"px";
+  const stationTop = (ground + focus.y - clearance)*sy;
+  let x = anchor, y = Math.max(hudBottom + hintHeight + 5, stationTop);
+  if (touch) {
+    // The checklist occupies one corner, not a full-width exclusion band.
+    // Keep the bottom edge of the tap target clear of the player's 49px sprite.
+    y = Math.max(hintHeight + 6, Math.min(stationTop, (ground - 51)*sy - 8));
+    if (y - hintHeight < tripBottom && x - half < tripRight)
+      x = tripRight + half + 6;
+    const playerX = (world.x - cam)*scale;
+    if (world.y < -4 && Math.abs(x-playerX) < half+17*scale &&
+        (ground + world.y - 50)*sy < y && (ground + world.y)*sy > y-hintHeight) {
+      const gap = half + 22*scale;
+      x = playerX + gap + half < stageWidth ? playerX + gap : playerX - gap;
+    }
+  }
+  contextButton.style.left = Math.round(Math.max(half, Math.min(stageWidth-half, x)))+"px";
+  contextButton.style.top = Math.round(y)+"px";
 }
 let stride = 0,
   stepNumber = 0;
 let lastAmbience = -Infinity;
+let bicycleWithinEarshot = false;
 function frame(ts: number) {
   if (strokes && (world.near()?.kind !== "pet" || world.rideLeft || !special.hidden || dialog.open || activityOpen())) strokes=0;
   if (disco && (disco.finished(ts) || !special.hidden || dialog.open || activityOpen() || document.hidden)) stopDisco();
@@ -1997,6 +2032,8 @@ function frame(ts: number) {
         lastAmbience = ts;
         const venueDistance = Math.abs(world.x - locationMap.site.x);
         const traffic = nearestMotor(world.x,world.chapter,t);
+        if (traffic.bicycleNear && !bicycleWithinEarshot && save.sound) audio.freewheel();
+        bicycleWithinEarshot = traffic.bicycleNear;
         const eatDistance = Math.min(
           300,
           ...world.spots
@@ -2059,7 +2096,7 @@ function frame(ts: number) {
           say("Coi chừng! Kẻ giật túi đang lấy đà.", 1.5);
         if (event === "riverLights") awardChallenge(2);
         if (event === "dodgedThief" && world.chapter === 3) awardChallenge(3);
-        if (event === "bark") say("Chó đang đuổi · nhảy lên bậc!");
+        if (event === "bark") say("Chó đuổi! Nhảy lên bậc.");
         if (event === "ram") say("Đã vượt chướng ngại!");
         if (event === "fuel") {
           saveNow();

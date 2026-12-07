@@ -470,14 +470,16 @@ function passers(left: number, right: number, chapter: number, time: number,
   }
 }
 export function nearestMotor(listener: number, chapter: number, time: number) {
-  let level = 0, pan = 0;
-  passers(listener-220, listener+220, chapter, time, (type,x,far) => {
-    if (type === "flowers") return;
+  let level = 0, pan = 0, bicycleNear = false;
+  const range = 140;
+  passers(listener-range, listener+range, chapter, time, (type,x,far) => {
+    if (type === "flowers" && Math.abs(x-listener) <= 24) bicycleNear = true;
+    if (type !== "scooter") return;
     const offset = x-listener;
-    const strength = (1-Math.abs(offset)/220)*(far ? .69 : .94)*(type === "taxi" ? .72 : 1);
+    const strength = (1-Math.abs(offset)/range)*(far ? .62 : .90);
     if (strength > level) { level = strength; pan = Math.max(-1,Math.min(1,offset/145)); }
   });
-  return { level, pan };
+  return { level, pan, bicycleNear };
 }
 const bodies: Record<"bus" | "cargo" | "taxi",number> = {bus:115,cargo:59,taxi:68};
 const bodyCache = new Map<string, HTMLCanvasElement>();

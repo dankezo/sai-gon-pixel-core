@@ -126,9 +126,13 @@ export class CityAudio {
     e.sampleAt = at;
     e.near = level;
     e.filter.frequency.setTargetAtTime(220 + 150 * level, at, .12);
-    e.gain.gain.setTargetAtTime(level * level * .048, at, .16);
+    e.gain.gain.setTargetAtTime(level * level * .033, at, .14);
     e.pan.pan.setTargetAtTime(position * .65, at, .12);
     e.osc.frequency.setTargetAtTime(94 + level * 18 - position * 7, at, .18);
+  }
+  freewheel() {
+    for (let i = 0; i < 4; i++)
+      this.tone(660 - i*32, .022, .005 - i*.0008, "triangle", i*.068, 370);
   }
   chirps() {
     for (let i=0;i<3;i++) this.tone(2840+i*27,.046,.010,"sine",i*.115,3450);
@@ -220,7 +224,10 @@ export class CityAudio {
     };
     this.fadeFrame = requestAnimationFrame(fade);
   }
-  titleScore(enabled: boolean) { this.changeScore(-1, enabled); }
+  titleScore(enabled: boolean) {
+    if (this.district === -1) this.setMusic(enabled);
+    else this.changeScore(-1, enabled);
+  }
   streetScore(mapIndex: number, enabled: boolean) {
     const district = Math.min(6, Math.floor(Math.max(0, mapIndex) / 3));
     this.changeScore(district, enabled);
@@ -271,12 +278,12 @@ export class CityAudio {
     }, (error: unknown) => {
       if (attempt.signal.aborted || !(error instanceof DOMException) || error.name !== "NotAllowedError") return;
       const retry = () => this.playScore(fadeIn);
+      window.addEventListener("pointerup", retry, {capture:true, signal:attempt.signal});
       window.addEventListener("click", retry, {capture:true, signal:attempt.signal});
       window.addEventListener("keydown", retry, {capture:true, signal:attempt.signal});
     });
   }
   setMusic(enabled: boolean) {
-    if (!this.enabled) return;
     if (!enabled || document.hidden) {
       this.retryScore?.abort();
       this.cancelFade();
@@ -327,7 +334,6 @@ export class CityAudio {
         this.tone(1720, 0.09, 0.018, "sine", 0, 2400);
         this.tone(2020, 0.07, 0.012, "sine", 0.14, 1740);
       } else if (ch===2) this.chirps();
-      else this.tone(164,0.7,0.015,"triangle",0,83);
     }
   }
 }

@@ -39,10 +39,18 @@ def check_hud(page):
     assert page.locator("#travel-counts #stamp-count").is_visible()
     rows = page.locator("#quest span").all()
     assert len(rows) >= 3
-    assert all(b.bounding_box()["y"] >= a.bounding_box()["y"] + a.bounding_box()["height"] - 1
-               for a,b in zip(rows, rows[1:]))
     assert "Việc phố" not in page.locator("#quest").inner_text()
-    assert page.locator("#travel-counts #camera").bounding_box()["y"] >= rows[-1].bounding_box()["y"] + rows[-1].bounding_box()["height"] - 1
+    if page.viewport_size["height"] < page.viewport_size["width"]:
+        assert not any(row.is_visible() for row in rows)
+        assert page.locator(".quest-summary").is_visible()
+        page.locator("#quest").tap()
+        assert page.locator(".street-checklist li").count() == len(rows)
+        page.get_by_role("button",name="Đi tiếp",exact=True).tap()
+    else:
+        assert not page.locator(".quest-summary").is_visible()
+        assert all(b.bounding_box()["y"] >= a.bounding_box()["y"] + a.bounding_box()["height"] - 1
+                   for a,b in zip(rows, rows[1:]))
+        assert page.locator("#travel-counts #camera").bounding_box()["y"] >= rows[-1].bounding_box()["y"] + rows[-1].bounding_box()["height"] - 1
     nav.locator("#map-open").tap()
     page.wait_for_selector("#modal[open]")
     page.get_by_role("button", name="Đóng", exact=True).tap()
@@ -72,6 +80,54 @@ def hold_two_keys(page):
     assert page.evaluate("__sg.world.x") > middle + 8
     assert page.evaluate("visualViewport.scale===1 && !getSelection().toString()")
     page.wait_for_function("__sg.world.grounded")
+
+def check_selfie_target(page):
+    page.evaluate("__sg.world.x = __sg.world.photoX")
+    button = page.get_by_role("button", name="Chụp selfie", exact=True)
+    button.wait_for()
+    page.wait_for_function("""() => {
+      const c=document.querySelector('#game'), b=document.querySelector('#context').getBoundingClientRect();
+      const v=c.getBoundingClientRect(), h=c.height, g=Math.round(h*(h>c.width?.8:.81));
+      return b.height>=44 && b.bottom<=v.top+(g-49)*v.height/h-4;
+    }""")
+    assert button.evaluate("b=>getComputedStyle(b,'::after').borderTopWidth") == "2px"
+    button.tap()
+    page.locator("#selfie-preview").wait_for()
+    page.get_by_role("button", name="Đóng", exact=True).tap()
+
+
+def cathedral_layout(page, engine):
+    page.evaluate("__sg.setLocation('ducba')")
+    page.wait_for_function("document.querySelector('#stage').dataset.ready === 'ducba'")
+    wait_for_scene(page)
+    page.wait_for_timeout(2000)
+    for width,height in [(667,280),(844,320),(932,355)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.evaluate("""() => {
+          const w=__sg.world;
+          Object.assign(w,{x:w.dogHome-45,y:0,dogRest:0,grace:0,dogActive:false,dogAway:false});
+        }""")
+        page.wait_for_function("document.querySelector('#toast').textContent.includes('Chó đuổi')")
+        page.evaluate("Object.assign(__sg.world,{x:__sg.world.photoX,grace:0,dogRest:3}) && true")
+        page.get_by_role("button",name="Chụp selfie",exact=True).wait_for()
+        page.wait_for_timeout(220)
+        issue = page.evaluate("""() => {
+          const rect=s=>document.querySelector(s).getBoundingClientRect();
+          const visible=n=>n.getBoundingClientRect().width>0;
+          const hit=(a,b)=>a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom;
+          const keys = [...document.querySelectorAll('#touch button,.hud-actions button,.hud-actions summary')].filter(visible);
+          const toast=rect('#toast'), photo=rect('#context'), trip=rect('.trip-hud');
+          if (!toast.width || !toast.height) return 'missing warning';
+          if (trip.height>innerHeight*.34 || trip.width>innerWidth*.38) return 'status takes too much room';
+          if ([trip,photo].some(r=>hit(toast,r)) || hit(trip,photo)) return 'overlapping status, warning or selfie';
+          if (keys.some(k=>[toast,photo,trip].some(r=>hit(k.getBoundingClientRect(),r)))) return 'overlapping control';
+          if (keys.some(k=>!k.contains(document.elementFromPoint(k.getBoundingClientRect().x+k.offsetWidth/2,k.getBoundingClientRect().y+k.offsetHeight/2)))) return 'blocked control';
+          return '';
+        }""")
+        assert not issue, (engine,width,height,issue)
+        if width == 844 and engine == "webkit":
+            page.screenshot(path=OUT / "duc-ba-dien-thoai-ngang.png")
+        check_selfie_target(page)
 
 
 def phone(browser, engine):
@@ -116,6 +172,7 @@ def phone(browser, engine):
         page.set_viewport_size({"width":w,"height":h})
         page.wait_for_timeout(220)
         check_hud(page)
+        check_selfie_target(page)
     if engine == "chromium":
         hold_two_keys(page)
     bike = page.locator("#touch #ride-button")
@@ -126,6 +183,7 @@ def phone(browser, engine):
     page.wait_for_function("__sg.world.fuelWait()>0 && !__sg.world.rideLeft")
     first = int(page.locator("#ride-seconds").inner_text())
     page.wait_for_function("n=>Number(document.querySelector('#ride-seconds').textContent)<n",arg=first)
+    cathedral_layout(page,engine)
     assert not errors,errors
     print(engine, "đạt kiểm tra cảm ứng, bố cục và cảnh mở đầu", flush=True)
     page.close()

@@ -182,9 +182,10 @@ export function openIntro(
   const view = element("dialog", "sg-intro-finder");
   const guide = element("dialog", "sg-sign-reader");
   guide.setAttribute("aria-label", "Biển hướng dẫn");
-  const signPrompt = action(touchLabel(), "sg-read-sign", openSign);
+  const touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+  root.classList.toggle("touch-layout", touch);
+  const signPrompt = action(touch ? "Đọc" : "[E] Đọc", "sg-read-sign", openSign);
   signPrompt.hidden = true;
-  function touchLabel() { return matchMedia("(pointer:coarse)").matches ? "Đọc" : "[E] Đọc"; }
   const route = { first:309, jump:421, camera:477, letter:623, end:762 };
   const signs: { x:number; lesson:Lesson; icon:string }[] = [
     {x:route.first,lesson:"walk",icon:"→"}, {x:route.jump,lesson:"camera",icon:"↑"},
@@ -263,7 +264,6 @@ export function openIntro(
     flightTime=0;cabin.hidden=false;skipFlight.focus({preventScroll:true});
   }
   const held = new Set<string>();
-  const touch = matchMedia("(pointer: coarse)").matches;
   const reduced = !options.motion || matchMedia("(prefers-reduced-motion: reduce)").matches;
   root.classList.toggle("motion-off", reduced);
   const observer = new ResizeObserver(size);
@@ -738,7 +738,7 @@ export function openIntro(
           signPrompt.hidden = !currentSign || guide.open;
           if (currentSign) {
             signPrompt.style.left = (currentSign.x-x)/w*100+"%";
-            signPrompt.style.top = (ground-31)/h*100+"%";
+            signPrompt.style.top = (ground-(touch ? 61 : 31))/h*100+"%";
           }
           for (const sign of signs) {
             const sx = Math.round(sign.x-x), foot = ground;
