@@ -46,9 +46,10 @@ def shore(browser,url):
     continue_save(p,url,atLake=True,lakeStep="friends",mode="explore")
     p.locator("#scene-load").wait_for(state="hidden")
     assert p.locator(".lake-street-exit").is_hidden()
-    stick=p.locator(".lake-stick")
-    rect=stick.bounding_box()
-    assert rect and stick.is_visible()
+    right=p.get_by_role("button",name="Đi sang phải",exact=True)
+    left=p.get_by_role("button",name="Đi sang trái",exact=True)
+    rect=right.bounding_box()
+    assert rect and left.is_visible()
     p.wait_for_timeout(1900)
     cdp=p.context.new_cdp_session(p)
     x=rect["x"]+rect["width"]/2
@@ -56,7 +57,6 @@ def shore(browser,url):
     def finger(kind,xx):
         cdp.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if kind=="touchEnd" else [{"x":xx,"y":y}]})
     finger("touchStart",x)
-    finger("touchMove",x+27)
     near=p.locator(".friend-marker.at-target").first
     near.wait_for(timeout=6000)
     finger("touchEnd",x)
@@ -65,8 +65,9 @@ def shore(browser,url):
     near.tap()
     p.locator(".activity-chat[open], .activity[open]").first.wait_for()
     p.get_by_role("button", name="Để lát nữa").click()
+    rect=left.bounding_box()
+    x=rect["x"]+rect["width"]/2
     finger("touchStart",x)
-    finger("touchMove",x-27)
     p.locator(".lake-stage").wait_for(state="detached",timeout=9000)
     finger("touchEnd",x)
     assert not p.evaluate("__sg.save.atLake")

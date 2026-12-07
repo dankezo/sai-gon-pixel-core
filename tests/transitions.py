@@ -23,7 +23,7 @@ def run(browser,url):
     pg.evaluate("""()=>{const w=__sg.world; w.x=w.photoX; w.grace=8}""")
     lens=pg.locator("#context.lens-hit")
     lens.wait_for()
-    assert lens.inner_text()=="Selfie" and lens.get_attribute("aria-label")=="Chụp selfie"
+    assert lens.inner_text()=="Chụp" and lens.get_attribute("aria-label")=="Chụp selfie"
     lens.tap()
     right=pg.get_by_role("button",name="Căn sang phải")
     right.wait_for()
@@ -78,18 +78,19 @@ def run(browser,url):
     finally: pg.keyboard.up("ArrowRight")
     pg.get_by_role("button",name="Ghé võng").tap()
     assert pg.locator(".lake-stage").get_attribute("data-step") == "friends"
-    back=pg.get_by_role("button",name="‹ Về phố")
-    r=back.bounding_box()
-    assert r["width"]<145 and r["height"]<65 and r["y"]>700,r
-    assert pg.locator(".lake-canvas").evaluate("c=>document.elementFromPoint(innerWidth*.3,innerHeight*.75)===c")
-    pg.set_viewport_size({"width":1280,"height":720})
-    pg.wait_for_timeout(120)
-    wide=back.bounding_box()
-    assert wide["x"]<40 and wide["y"]>620 and wide["width"]<145 and wide["height"]<65,wide
-    assert pg.locator(".lake-canvas").evaluate("c=>document.elementFromPoint(innerWidth*.3,innerHeight*.75)===c")
-    pg.screenshot(path=OUT/"ho-loi-ve-pho-ngang.png")
-    back.tap()
+    for width,height in [(390,844),(844,320)]:
+        pg.set_viewport_size({"width":width,"height":height})
+        rest=pg.get_by_role("button",name="Ghé võng")
+        rest.tap()
+        note=pg.locator(".lake-rest-note")
+        assert "Còn" in note.inner_text()
+        box=note.bounding_box()
+        assert box and box["y"]+box["height"] <= rest.bounding_box()["y"]-2
+        assert pg.locator(".lake-street-exit").is_hidden()
+    pg.get_by_role("button",name="Đi sang trái").focus()
+    pg.keyboard.down("ArrowLeft")
     pg.locator(".lake-stage").wait_for(state="detached")
+    pg.keyboard.up("ArrowLeft")
     assert pg.evaluate("!__sg.save.atLake && __sg.save.lakeStep==='friends'")
     assert not errors,errors
     session.detach()

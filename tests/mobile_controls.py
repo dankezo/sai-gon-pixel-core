@@ -51,6 +51,11 @@ def check_hud(page):
         assert all(b.bounding_box()["y"] >= a.bounding_box()["y"] + a.bounding_box()["height"] - 1
                    for a,b in zip(rows, rows[1:]))
         assert page.locator("#travel-counts #camera").bounding_box()["y"] >= rows[-1].bounding_box()["y"] + rows[-1].bounding_box()["height"] - 1
+    page.get_by_role("button",name="Thu gọn thông tin").tap()
+    for selector in ["#quest","#travel-counts","#hearts"]:
+        assert page.locator(selector).is_hidden()
+    page.get_by_role("button",name="Hiện thông tin").tap()
+    assert page.locator("#quest").is_visible()
     nav.locator("#map-open").tap()
     page.wait_for_selector("#modal[open]")
     page.get_by_role("button", name="Đóng", exact=True).tap()
@@ -86,9 +91,9 @@ def check_selfie_target(page):
     button = page.get_by_role("button", name="Chụp selfie", exact=True)
     button.wait_for()
     page.wait_for_function("""() => {
-      const c=document.querySelector('#game'), b=document.querySelector('#context').getBoundingClientRect();
-      const v=c.getBoundingClientRect(), h=c.height, g=Math.round(h*(h>c.width?.8:.81));
-      return b.height>=44 && b.bottom<=v.top+(g-49)*v.height/h-4;
+      const b=document.querySelector('#context').getBoundingClientRect();
+      const jump=document.querySelector('#touch [data-key="jump"]').getBoundingClientRect();
+      return b.height>=44 && Math.abs(b.right-jump.right)<2 && jump.top-b.bottom>=3 && jump.top-b.bottom<=12;
     }""")
     assert button.evaluate("b=>getComputedStyle(b,'::after').borderTopWidth") == "2px"
     button.tap()
@@ -115,7 +120,7 @@ def cathedral_layout(page, engine):
           const rect=s=>document.querySelector(s).getBoundingClientRect();
           const visible=n=>n.getBoundingClientRect().width>0;
           const hit=(a,b)=>a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom;
-          const keys = [...document.querySelectorAll('#touch button,.hud-actions button,.hud-actions summary')].filter(visible);
+          const keys = [...document.querySelectorAll('#touch button:not(#context),.hud-actions button,.hud-actions summary')].filter(visible);
           const toast=rect('#toast'), photo=rect('#context'), trip=rect('.trip-hud');
           if (!toast.width || !toast.height) return 'missing warning';
           if (trip.height>innerHeight*.34 || trip.width>innerWidth*.38) return 'status takes too much room';

@@ -17,11 +17,9 @@ import {
 } from "./selfie";
 import { World, type Hero } from "./world";
 
-type Controls = "buttons" | "stick";
 export type WalkingInput = {
   direction?: "left" | "right";
   pointer?: number;
-  stick?: { center: number; deadZone: number };
 };
 export interface IntroOptions {
   returning: boolean;
@@ -35,9 +33,8 @@ export interface IntroOptions {
   sound: boolean;
   motion: boolean;
   hero: Hero;
-  controls: Controls;
-  onStart: (hero: Hero, controls: Controls, movement: () => WalkingInput | undefined) => void;
-  onResume: (hero: Hero, controls: Controls) => void;
+  onStart: (hero: Hero, movement: () => WalkingInput | undefined) => void;
+  onResume: (hero: Hero) => void;
 }
 type Lesson =
   "walk" | "camera" | "photo" | "letter" | "read" | "done";
@@ -121,16 +118,9 @@ export function openIntro(
   const heroes = element("div", "sg-intro-heroes");
   heroes.setAttribute("role", "group");
   heroes.setAttribute("aria-label", "Chọn nhân vật");
-  const controlSetup = element("div", "sg-intro-controls-choice");
-  controlSetup.setAttribute("role", "group");
-  controlSetup.setAttribute("aria-label", "Chọn điều khiển cảm ứng");
   const heroRow = element("div", "sg-intro-choice-row");
-  const controlRow = element("div", "sg-intro-choice-row");
   heroRow.append(element("span", "sg-intro-field", "Bạn đồng hành"), heroes);
-  controlRow.append(element("span", "sg-intro-field", "Cảm ứng"), controlSetup);
   setup.append(heroRow);
-  if (matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints)
-    setup.append(controlRow);
   const modeRow = element("div", "sg-intro-choice-row"),
     modes = element("div", "sg-intro-heroes");
   const modeNote = element("p", "sg-mode-note");
@@ -221,8 +211,7 @@ export function openIntro(
   }
   const focusBefore = document.activeElement;
   const lifetime = new AbortController();
-  let hero = options.hero,
-    controls = options.controls;
+  let hero = options.hero;
   let world = new World(0, hero, 267);
   let training = false,
     lesson: Lesson = "walk",
@@ -304,29 +293,18 @@ export function openIntro(
   function start() {
     departing = true;
     root.classList.add("departing");
-    options.onStart(hero, controls, () => {
+    options.onStart(hero, () => {
       const direction = held.has("right") ? "right" : held.has("left") ? "left" : undefined;
-      if (directionPointer !== undefined && stick.hasPointerCapture(directionPointer)) {
-        const rect = stick.getBoundingClientRect();
-        return { direction, pointer: directionPointer,
-          stick: { center: rect.left + rect.width / 2, deadZone: rect.width * .36 * .18 } };
-      }
       return direction ? { direction, pointer: directionPointer } : undefined;
     });
   }
   function resume() {
-    options.onResume(hero, controls);
+    options.onResume(hero);
     cleanup();
   }
   function choices() {
     for (const btn of heroes.querySelectorAll("button"))
       btn.setAttribute("aria-pressed", String(btn.dataset.hero === hero));
-    for (const btn of controlSetup.querySelectorAll("button"))
-      btn.setAttribute(
-        "aria-pressed",
-        String(btn.dataset.controls === controls),
-      );
-    root.dataset.controls = controls;
   }
   for (const name of ["Dũng", "Trang"] as const) {
     const button = action(name, "sg-intro-hero", () => {
@@ -349,22 +327,6 @@ export function openIntro(
       });
     heroes.append(button);
   }
-  for (const [value, text] of [
-    ["buttons", "Nút trái / phải"],
-    ["stick", "Cần gạt"],
-  ] as const) {
-    const b = action(
-      text,
-      "sg-intro-choice",
-      () => {
-        controls = value;
-        choices();
-      },
-      value === "buttons" ? "right" : "gear",
-    );
-    b.dataset.controls = value;
-    controlSetup.append(b);
-  }
   choices();
 
   function setLesson(next: Lesson) {
@@ -379,8 +341,7 @@ export function openIntro(
     else help.append(detail);
     if (touch) {
       const hints: Partial<Record<Lesson, string>> = {
-        walk:
-          controls === "stick" ? "Đẩy cần sang phải →" : "Giữ mũi tên phải →",
+        walk: "Giữ mũi tên phải →",
         camera: "Chạm nút nhảy cạnh ghế",
         photo: "Chạm Mở máy ảnh",
       };
@@ -500,46 +461,12 @@ export function openIntro(
         };
     return b;
   }
-  const stick = element("div", "sg-intro-stick");
-  stick.setAttribute("aria-label", "Cần gạt di chuyển");
-  const knob = element("span", "");
-  stick.append(knob);
-  const point = (e: PointerEvent) => {
-    const r = stick.getBoundingClientRect(),
-      dx = Math.max(
-        -1,
-        Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width * 0.36)),
-      );
-    held.delete("left");
-    held.delete("right");
-    if (Math.abs(dx) > 0.18) press(dx < 0 ? "left" : "right");
-    knob.style.translate = Math.round(dx * 14) + "px 0";
-  };
-  stick.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
-  stick.onpointerdown = (e) => {
-    e.preventDefault();
-    directionPointer = e.pointerId;
-    stick.setPointerCapture(e.pointerId);
-    point(e);
-  };
-  stick.onpointermove = (e) => {
-    if (stick.hasPointerCapture(e.pointerId)) point(e);
-  };
-  stick.onpointerup =
-    stick.onpointercancel =
-    stick.onlostpointercapture =
-      () => {
-        directionPointer = undefined;
-        held.delete("left");
-        held.delete("right");
-        knob.style.translate = "";
-      };
   dpad.append(
     holdButton("Đi trái", "left", "left"),
     holdButton("Đi phải", "right", "right"),
   );
   tools.append(holdButton("Nhảy", "jump", "jump"));
-  pad.append(dpad, stick, tools);
+  pad.append(dpad, tools);
   caption.append(lessonCount, title, keys, trialAction);
   practice.append(caption, help, pad, signPrompt, guide);
   practice.hidden = true;
@@ -736,10 +663,6 @@ export function openIntro(
 
           const currentSign = readable();
           signPrompt.hidden = !currentSign || guide.open;
-          if (currentSign) {
-            signPrompt.style.left = (currentSign.x-x)/w*100+"%";
-            signPrompt.style.top = (ground-(touch ? 61 : 31))/h*100+"%";
-          }
           for (const sign of signs) {
             const sx = Math.round(sign.x-x), foot = ground;
             if (sx < -14 || sx > w+14) continue;

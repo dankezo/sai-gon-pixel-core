@@ -790,7 +790,7 @@ button,canvas{touch-action:manipulation}
   #stage.touch-layout #touch {
     left: var(--edge-left); right: var(--edge-right); bottom: max(8px,env(safe-area-inset-bottom));
   }
-  #stage.touch-layout #touch div:not(#stick) { gap: 6px; }
+  #stage.touch-layout #touch div { gap: 6px; }
   /* The visible key floats inside a larger, transparent thumb target. */
   #stage.touch-layout #touch button {
     box-sizing: border-box; width: 46px; height: 46px; min-width: 46px; min-height: 46px;
@@ -850,4 +850,64 @@ button,canvas{touch-action:manipulation}
   .lake-stage.touch-layout:not(.motion-off) :is(.lake-station.at-target,.lake-time):not([hidden])::after {
     animation: touch-action-rim .85s ease-in-out infinite alternate;
   }
+}
+
+/* The current action shares the jump key's right edge in every orientation. */
+#stage.touch-layout #touch #context[data-action="yes"]:not([hidden]) {
+  position: absolute;
+  inset: auto 0 calc(100% + 5px) auto;
+  transform: none;
+  isolation: isolate;
+  width: max-content;
+  max-width: min(64vw, 250px);
+  height: 44px;
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#stage:not(.touch-layout) #context[data-action="yes"]:not([hidden]),
+.sg-intro .sg-intro-practice .sg-read-sign:not([hidden]) {
+  inset: auto max(14px, env(safe-area-inset-right)) max(64px, calc(env(safe-area-inset-bottom) + 59px)) auto;
+  transform: none;
+  isolation: isolate;
+  min-width: 48px;
+  padding: 6px 10px;
+}
+#stage:not(.touch-layout) #context[data-action="yes"]:not([hidden]),
+.sg-intro:not(.touch-layout) .sg-intro-practice .sg-read-sign:not([hidden]) {
+  background: #243b41;
+  border: 2px solid #dfb477;
+  box-shadow: 0 2px #273039;
+}
+.sg-intro.touch-layout .sg-intro-practice .sg-read-sign:not([hidden]) { transform: none; }
+
+#hud .location { position: relative; }
+#hud .trip-heading #hearts { margin-inline-start: 6px; }
+#hud .location .hud-fold, .lake-chapter .hud-fold {
+  position: absolute; inset: 0;
+  display: grid; place-items: center; width: 100%; height: 100%;
+  min-height: 0; min-width: 0; padding: 0; margin: 0;
+  background: transparent; border: 0; box-shadow: none;
+  pointer-events: auto; cursor: pointer;
+}
+.hud-fold .pixel-icon { display: none; }
+#hud .hud-folded .location, .lake-chapter.hud-folded {
+  box-sizing: border-box; width: 44px; height: 44px; min-width: 44px;
+  margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+}
+.hud-folded .hud-fold .pixel-icon {
+  display: block; width: 28px; height: 28px; image-rendering: pixelated;
+  filter: drop-shadow(0 2px #26343d);
+}
+#hud .trip-hud.hud-folded :is(#hearts, #quest, #travel-counts),
+#hud .trip-hud.hud-folded .location > :not(.hud-fold),
+.lake-chapter.hud-folded > :not(.hud-fold) { display: none; }
+
+.lake-stage .lake-station.at-target:not([hidden]), .lake-stage .lake-time:not([hidden]) {
+  inset: auto max(14px, env(safe-area-inset-right)) calc(max(12px, env(safe-area-inset-bottom)) + 49px) auto;
+  transform: none; isolation: isolate;
+}
+.lake-stage.touch-layout .lake-station.at-target:not([hidden]), .lake-stage.touch-layout .lake-time:not([hidden]) {
+  transform: none;
 }

@@ -11,7 +11,7 @@ import { holdScene } from "./scene-load";
 import { lookup } from "./assets";
 import { restartSave } from "./save";
 import { passport, documentaryPhoto } from "./passport";
-import { create as makeStick } from "nipplejs";
+import { bindHudFold } from "./hud-fold";
 import { MuopDisco } from "./muop";
 import { openIntro, type WalkingInput } from "./intro";
 import { openDining } from "./dining";
@@ -143,7 +143,6 @@ const held = new Set<string>();
 const special = by("special");
 let stopSpecial: (() => void) | undefined, stopDining: (() => void) | undefined;
 let streetStarted = false;
-let joystick: ReturnType<typeof makeStick> | undefined;
 let pressed = false;
 function clearInput() {
   held.clear();
@@ -208,7 +207,7 @@ document.addEventListener("keydown", (e) => {
   if (!["ArrowLeft","ArrowRight"].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
   const current = e.target;
   if (!(current instanceof HTMLButtonElement)) return;
-  const group = current.closest(".sg-intro-heroes,.sg-intro-controls-choice,.restart-modes,.chat-choices,.lake-extra,#modal-inner .actions");
+  const group = current.closest(".sg-intro-heroes,.restart-modes,.chat-choices,.lake-extra,#modal-inner .actions");
   if (!group || current.closest("dialog")?.querySelector(".camera-frame")) return;
   const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")).filter(b=>b.offsetWidth);
   if (buttons.length < 2) return;
@@ -362,42 +361,17 @@ function fit() {
     if (touch) {
       by("travel-counts").append(by("camera"), by("album"));
       toolbar.insertBefore(keys, by("map-open"));
+      by("touch").append(by("context"));
       by("touch").querySelector('[data-key="jump"]')!.before(rideControl);
     } else {
       toolbar.prepend(by("camera"), by("album"));
       by("touch").before(keys);
       by("stamina").before(rideControl);
+      by("touch").before(by("context"));
     }
   }
   by("touch").hidden = !touch;
   by("keys").hidden = false;
-  const stickMode = touch && save.controls === "stick";
-  by("stick").hidden = !stickMode;
-  by("arrows").hidden = stickMode;
-  if (stickMode && !joystick) {
-    joystick = makeStick({
-      zone: by("stick"),
-      mode: "static",
-      size: 55,
-      position: { left: "50%", top: "50%" },
-      color: "#ffcc81",
-      lockX: true,
-    });
-    joystick.on("move", (event) => {
-      held.delete("left");
-      held.delete("right");
-      const dx = event.data.vector.x;
-      if (Math.abs(dx) > 0.18 && !dialog.open && special.hidden)
-        held.add(dx < 0 ? "left" : "right");
-    });
-    joystick.on("end", () => {
-      held.delete("left");
-      held.delete("right");
-    });
-  } else if (!stickMode && joystick) {
-    joystick.destroy();
-    joystick = undefined;
-  }
 }
 new ResizeObserver(fit).observe(stage);
 let strokes = 0;
@@ -561,7 +535,6 @@ function confirmRestart() {
       () => {
         const prefs = {
           hero: save.hero,
-          controls: save.controls,
           music: save.music,
           sound: save.sound,
           motion: save.motion,
@@ -965,20 +938,6 @@ function options() {
     row.append(input);
     panel.append(row);
   }
-  if (matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints)
-    panel.append(
-      button(
-        save.controls === "stick"
-          ? "Cảm ứng · Cần gạt"
-          : "Cảm ứng · Nút trái / phải",
-        () => {
-          save.controls = save.controls === "stick" ? "buttons" : "stick";
-          saveNow();
-          fit();
-          options();
-        },
-      ),
-    );
   panel.append(musicCredit());
   actions(button("Xong", close, "primary"), button("Menu", pause));
 }
@@ -1555,7 +1514,7 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     return;
   }
-  if (e.target instanceof HTMLElement && e.target.closest("#keys summary") && ["Space","Enter"].includes(e.code)) return;
+  if (e.target instanceof HTMLElement && e.target.closest("#keys summary,.hud-fold") && ["Space","Enter"].includes(e.code)) return;
   if (
     dialog.open &&
     panel.dataset.page === "Tạm dừng" &&
@@ -1877,25 +1836,10 @@ function render() {
   );
 }
 const contextButton = by<HTMLButtonElement>("context");
-let hintWidth = 0,
-  hintHeight = 0,
-  hudBottom = 0;
-let tripRight = 0, tripBottom = 0;
 const trip = stage.querySelector<HTMLElement>(".trip-hud")!;
-const measureTrip = new ResizeObserver(() => {
-  const rect = trip.getBoundingClientRect(), parent = stage.getBoundingClientRect();
-  tripRight = rect.right - parent.left;
-  tripBottom = rect.bottom - parent.top;
-});
-measureTrip.observe(trip);
-measureTrip.observe(stage);
+bindHudFold(trip, trip.querySelector<HTMLElement>(".location")!);
 new ResizeObserver(() => {
-  hintWidth = contextButton.offsetWidth;
-  hintHeight = contextButton.offsetHeight;
-}).observe(contextButton);
-new ResizeObserver(() => {
-  hudBottom = by("hud").getBoundingClientRect().bottom;
-  stage.style.setProperty("--map-title-y", hudBottom + 8 + "px");
+  stage.style.setProperty("--map-title-y", by("hud").getBoundingClientRect().bottom + 8 + "px");
 }).observe(by("hud"));
 function hint(near: Spot | undefined) {
   const focus = near;
@@ -1929,26 +1873,6 @@ function hint(near: Spot | undefined) {
     contextButton.tabIndex = 0;
     contextButton.hidden = false;
   }
-  const half = Math.min(stageWidth * .43, hintWidth / 2 + 5);
-  const anchor = Math.round(((lens && touch ? world.x : focus.x) - cam + (focus.kind === "job" ? -17 : focus.kind === "pet" && !catSpeech.hidden ? 27 : 0)) * scale);
-  const clearance = lens ? 53 : focus.kind === "pet" ? 22 : focus.kind === "food" ? (focus.y ? 55 : 69) : focus.kind === "job" ? 52 : focus.kind === "exit" ? 18 : 43;
-  const stationTop = (ground + focus.y - clearance)*sy;
-  let x = anchor, y = Math.max(hudBottom + hintHeight + 5, stationTop);
-  if (touch) {
-    // The checklist occupies one corner, not a full-width exclusion band.
-    // Keep the bottom edge of the tap target clear of the player's 49px sprite.
-    y = Math.max(hintHeight + 6, Math.min(stationTop, (ground - 51)*sy - 8));
-    if (y - hintHeight < tripBottom && x - half < tripRight)
-      x = tripRight + half + 6;
-    const playerX = (world.x - cam)*scale;
-    if (world.y < -4 && Math.abs(x-playerX) < half+17*scale &&
-        (ground + world.y - 50)*sy < y && (ground + world.y)*sy > y-hintHeight) {
-      const gap = half + 22*scale;
-      x = playerX + gap + half < stageWidth ? playerX + gap : playerX - gap;
-    }
-  }
-  contextButton.style.left = Math.round(Math.max(half, Math.min(stageWidth-half, x)))+"px";
-  contextButton.style.top = Math.round(y)+"px";
 }
 let stride = 0,
   stepNumber = 0;
@@ -2152,12 +2076,11 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("qa"))
       render,
     },
   });
-function startStreet(hero: typeof save.hero, controls: typeof save.controls,
+function startStreet(hero: typeof save.hero,
   transition = holdScene("Đang sang phố…"), movement?: WalkingInput) {
   const firstArrival = !save.started;
   leaveSpecial();
   save.hero = hero;
-  save.controls = controls;
   if (save.hearts === 0) {
     const prev =
       itinerary[
@@ -2170,19 +2093,12 @@ function startStreet(hero: typeof save.hero, controls: typeof save.controls,
   else if (movement) continueWalk(movement);
 }
 
-function continueWalk({ direction, pointer, stick }: WalkingInput) {
+function continueWalk({ direction, pointer }: WalkingInput) {
   if (pointer !== undefined) {
     try { stage.setPointerCapture(pointer); } catch { return; }
     // The finger is still down on the old controls. Track its remaining gesture
     // until lift, when the street controls can take the next touch normally.
     const gesture = new AbortController();
-    if (stick) stage.addEventListener("pointermove", event => {
-      if (event.pointerId !== pointer) return;
-      if (direction) held.delete(direction);
-      const dx = event.clientX - stick.center;
-      direction = Math.abs(dx) > stick.deadZone ? (dx < 0 ? "left" : "right") : undefined;
-      if (direction) held.add(direction);
-    }, { signal: gesture.signal });
     const release = (event: PointerEvent) => {
       if (event.pointerId !== pointer) return;
       if (direction) held.delete(direction);
@@ -2193,13 +2109,13 @@ function continueWalk({ direction, pointer, stick }: WalkingInput) {
   if (direction) held.add(direction);
 }
 
-function leaveTrial(hero: typeof save.hero, controls: typeof save.controls,
+function leaveTrial(hero: typeof save.hero,
   movement: () => WalkingInput | undefined) {
   const next = itinerary[0];
   const transition = holdScene(next.site.name, "curtain", save.motion);
   const cross = () => Promise.all([prepareStreet(next), transition.covered])
     .then(() => {
-      if (transition.current()) startStreet(hero, controls, transition, movement());
+      if (transition.current()) startStreet(hero, transition, movement());
     })
     .catch(() => transition.failed(cross));
   void cross();
@@ -2238,7 +2154,6 @@ function openLanding(newJourney = false) {
       newJourney,
       returning: save.started,
       hero: save.hero,
-      controls: save.controls,
       shutter: playShutter,
       sound: save.sound,
       motion: save.motion,

@@ -21,7 +21,7 @@ def play_lake(page, out=None):
     page.wait_for_timeout(350)
     assert page.locator(".lake-stage").get_attribute("data-step")=="hammock"
     page.keyboard.press("e")
-    page.get_by_role("button",name="Mở mắt",exact=True).click(timeout=12000)
+    page.locator('.lake-stage[data-step="night"]').wait_for(timeout=12000)
     assert "Ngày hôm nay rất vui đó." in page.locator(".lake-caption p").inner_text()
     page.keyboard.press("Space")
     assert page.locator(".lake-duet").get_attribute("data-speaker")=="hero"
@@ -42,6 +42,7 @@ def play_lake(page, out=None):
     page.get_by_role("button",name="Xem đoạn sau danh đề",exact=True).click()
     assert page.locator(".lake-caption h2").inner_text()=="Lời cảm ơn"
     assert page.get_by_role("link",name="Thăm Hà Nội",exact=False).is_visible()
+    assert page.get_by_role("link",name="Tác giả").get_attribute("href") == "https://dannyphan.me/"
     page.get_by_role("button",name="Trở về phố",exact=True).click()
     assert not page.locator(".lake-stage").count()
     assert page.get_by_role("dialog",name="Bản đồ hành trình").is_visible()

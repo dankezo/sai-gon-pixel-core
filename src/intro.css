@@ -79,7 +79,6 @@
 }
 .sg-intro-choice-row,
 .sg-intro-heroes,
-.sg-intro-controls-choice,
 .sg-intro-actions,
 .sg-intro-camera-head,
 .sg-intro-camera-actions {
@@ -192,33 +191,6 @@
   display: flex;
   gap: 10px;
 }
-.sg-intro-stick,
-#stick {
-  position: relative;
-  touch-action: none;
-  width: 90px;
-  height: 54px;
-  background: #1d383edb;
-  box-shadow: var(--steps);
-  border: 2px solid #efd291;
-  align-items: center;
-  justify-content: center;
-}
-.sg-intro-stick {
-  display: none;
-}
-.sg-intro-stick span {
-  height: 28px;
-  width: 28px;
-  background: #ffd185;
-  border: 4px solid #926742;
-}
-.sg-intro[data-controls="stick"] .sg-intro-stick {
-  display: flex;
-}
-.sg-intro[data-controls="stick"] .sg-intro-dpad {
-  display: none;
-}
 .sg-intro-finder {
   background: #19363c;
   color: #ffe5b3;
@@ -275,10 +247,6 @@
   bottom: 75px;
   left: auto;
   right: 20px;
-}
-#touch #stick {
-  pointer-events: auto;
-  align-self: end;
 }
 .sg-intro [hidden] {
   display: none !important;
@@ -484,7 +452,7 @@
   .sg-intro-actions { grid-area: 4/2; align-self: start; gap: 5px 9px; }
   .sg-intro-choice-row { flex-wrap: nowrap; gap: 5px; }
   .sg-intro-field { width: 66px; flex:none; font-size: 16px; }
-  .sg-intro-heroes, .sg-intro-controls-choice { flex-wrap: nowrap; gap: 6px; }
+  .sg-intro-heroes { flex-wrap: nowrap; gap: 6px; }
   .sg-intro-landing button { min-height: 44px; font-size: 17px; padding: 3px 6px; }
   .sg-intro-landing .sg-intro-hero { padding: 1px 6px 1px 1px; }
   .sg-intro-hero canvas, .sg-intro-hero img { width: 29px; height: 32px; }
@@ -503,9 +471,8 @@
   .sg-intro-setup { gap:8px; margin:10px 0 12px; }
   .sg-intro-choice-row { display: grid; grid-template-columns: 65px 1fr; gap:5px; }
   .sg-intro-field { width:auto; font-size:16px; }
-  .sg-intro-heroes,.sg-intro-controls-choice { gap:6px; flex-wrap:nowrap; }
+  .sg-intro-heroes { gap:6px; flex-wrap:nowrap; }
   .sg-intro-landing button { padding:3px 7px; font-size:17px; }
-  .sg-intro-controls-choice .pixel-icon { width:16px; height:16px; }
   .sg-intro-hero .sg-intro-portrait { width:29px; height:31px; }
   .sg-mode-note { font-size:13px; }
 }

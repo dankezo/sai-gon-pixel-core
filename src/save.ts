@@ -31,7 +31,6 @@ export interface Save {
   exportedLakePhoto: boolean;
   fishCaught: number;
   jobs: string[];
-  controls: "buttons" | "stick";
   atLake: boolean;
   visited?: string[];
   viewpoints: string[];
@@ -81,7 +80,6 @@ export function load(): Save {
     exportedLakePhoto: false,
     fishCaught: 0,
     jobs: [],
-    controls: "buttons",
     atLake: false,
     lakeStep: "arrival",
     outfit: false,
@@ -152,7 +150,6 @@ export function load(): Save {
     for (const k of ["chapter", "unlocked"] as const)
       if (Number.isInteger(v[k])) defaults[k] = Math.min(4, Math.max(0, v[k]));
     defaults.chapter = Math.min(defaults.chapter, defaults.unlocked);
-    defaults.controls = v.controls === "stick" ? "stick" : "buttons";
     defaults.hearts = Number.isInteger(v.hearts)
       ? Math.max(0, Math.min(3, v.hearts))
       : 3;

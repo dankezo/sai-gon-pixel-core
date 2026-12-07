@@ -6,11 +6,9 @@ from playwright.sync_api import sync_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4212/?qa"
 
 
-def arrive(page, stick=False):
+def arrive(page):
     page.goto(URL, wait_until="domcontentloaded")
     page.locator("#scene-load").wait_for(state="hidden")
-    if stick:
-        page.get_by_role("button", name="Cần gạt", exact=True).click()
     page.get_by_role("button", name="Chơi ngay", exact=True).click()
     page.get_by_role("button", name="Bỏ qua", exact=True).click()
     page.locator('[data-mode="practice"]').wait_for()
@@ -29,31 +27,26 @@ def stopped(page):
     assert abs(page.evaluate("__sg.world.x") - x) < 1
 
 
-def uninterrupted(browser, touch, stick=False):
+def uninterrupted(browser, touch):
     page = browser.new_page(viewport={"width":844,"height":390}, has_touch=touch, is_mobile=touch)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    arrive(page, stick)
+    arrive(page)
     if touch:
         cdp = page.context.new_cdp_session(page)
-        control = ".sg-intro-stick" if stick else '.sg-intro-pad [aria-label="Đi phải"]'
+        control = '.sg-intro-pad [aria-label="Đi phải"]'
         rect = page.locator(control).bounding_box()
         def drag(kind, fraction):
             point = {"x": rect["x"] + rect["width"] * fraction,
                      "y": rect["y"] + rect["height"] / 2}
             cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [point]})
-        drag("touchStart", .8 if stick else .5)
+        drag("touchStart", .5)
     else:
         page.keyboard.down("ArrowRight")
     street(page)
     x = page.evaluate("__sg.world.x")
     page.wait_for_timeout(350)
     assert page.evaluate("__sg.world.x") > x + 18, "Lệnh đi bị mất ở cổng"
-    if stick:
-        drag("touchMove", .18)
-        x = page.evaluate("__sg.world.x")
-        page.wait_for_timeout(450)
-        assert page.evaluate("__sg.world.x") < x - 10, "Cần gạt không đổi hướng sau khi sang phố"
     if touch:
         cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
     else:
@@ -98,7 +91,6 @@ if __name__ == "__main__":
         with pw.chromium.launch() as browser:
             uninterrupted(browser,False)
             uninterrupted(browser,True)
-            uninterrupted(browser,True,stick=True)
             slow_connection(browser,False)
             slow_connection(browser,True)
         with pw.webkit.launch() as browser:

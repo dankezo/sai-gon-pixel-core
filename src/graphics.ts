@@ -200,6 +200,15 @@ const sprites: Record<string, string[]> = {
     "....#s#....",
     ".....#.....",
   ],
+  eye: [
+    "....######....",
+    "..##wwwwww##..",
+    ".#www#tt#www#.",
+    "#wwwwt##twwww#",
+    ".#www#tt#www#.",
+    "..##wwwwww##..",
+    "....######....",
+  ],
   left: [
     "......ww......",
     ".....www......",
