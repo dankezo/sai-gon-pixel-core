@@ -4,7 +4,7 @@
 
 骑车经过红砖教堂，停下来吃一碗河粉，傍晚再去湖边和朋友合影。《Sài Gòn Pixel Core》是 Danny Phan 制作的免费像素风浏览器游戏，全程越南语，共有二十处街景。
 
-**[在线游玩](https://dankezo.github.io/sai-gon-pixel-core/)** · [观看实机预告片 · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[在线游玩](https://dankezo.github.io/sai-gon-pixel-core/)** · [观看实机预告片 · 0:48](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
 ![西贡上空的开场画面](mo-dau.webp)
 

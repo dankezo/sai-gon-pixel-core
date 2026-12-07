@@ -1,6 +1,6 @@
 # Sài Gòn Pixel Core · Tư liệu báo chí
 
-[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Xem trailer 32 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Ảnh bìa trailer](trailer-cover.webp) · [Ảnh màn mở đầu](mo-dau.webp) · [Danny Phan](https://dannyphan.me/)
+[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Xem trailer 48 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Ảnh bìa trailer](trailer-cover.webp) · [Ảnh màn mở đầu](mo-dau.webp) · [Danny Phan](https://dannyphan.me/)
 
 [![Khung kết trailer với ảnh nhóm bên hồ](trailer-cover.webp)](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
@@ -14,12 +14,13 @@ Sài Gòn Pixel Core là game pixel đi cảnh miễn phí trên trình duyệt.
 
 | Mốc | Cảnh chơi |
 | --- | --- |
-| 00:00–00:06 | Bay ngang thành phố, đáp dù xuống sân bay, rồi chạy xe qua Nhà thờ Đức Bà. |
-| 00:06–00:14 | Đóng dấu ở Dinh Độc Lập, căn selfie trên Đường Sách và ghé ăn bánh mì. |
-| 00:14–00:23 | Bùi Viện lên đèn. Người chơi bắt nhịp trên sàn nhảy, đánh đàn với Mi và kéo cần cùng Trích. |
-| 00:23–00:32 | Cảnh chiều ở bờ hồ, ảnh nhóm từ máy ảnh vàng và địa chỉ chơi. |
+| 00:00–00:09 | Cuộc hẹn bên hồ. Dũng đáp dù ở Tân Sơn Nhất rồi chạy xe Cúp qua Nhà thờ Đức Bà. |
+| 00:09–00:22 | Đóng dấu, đi bộ trên Đường Sách, chụp selfie và tìm Mướp trong sân nhà bà Sáu. |
+| 00:22–00:28 | Phố Bùi Viện lên đèn. Bốn nốt nhạc đưa Trang vào điệu nhảy. |
+| 00:28–00:41 | Gặp cả nhóm bên hồ, kéo cần cùng Trích và đánh đàn với Mi. |
+| 00:41–00:48 | Ảnh nhóm thành trang cuối của album. Quét mã QR để chơi. |
 
-Video ngang 16:9, 1920 × 1080, 30 khung hình/giây, H.264/AAC. Nhạc dựng gồm *Saigon Saturdays* của Justin Allan Arnold (CC BY 4.0) và *Gió ngang bờ cát*, bản piano riêng của cảnh hồ. Bản phối dùng thêm đoạn disco của bassimat, tiếng quán của bvsowle và hiệu ứng lật giấy của Kenney. [Nhạc và giấy phép](../public/music/credits.txt) · [Âm thanh và hiệu ứng](../public/sfx/CREDITS.txt)
+Trailer *Hẹn ở bờ hồ* dài 47,6 giây, khung ngang 1920 × 1080, 60 hình/giây, H.264/AAC. Các cảnh chơi được ghi từ bản game trên Chrome, mỗi khung hình tiến một bước 1/60 giây. Nhạc piano, bass và bộ gõ được phối riêng cho bản dựng. Phần piano sử dụng mẫu *Salamander Grand Piano V3* của Alexander Holm, đã cắt mẫu, đổi cao độ và phối lại. Tiếng phố của bvsowle, tiếng lật giấy và nhặt đồ của Kenney được cấp phép CC0. [Mẫu đàn qua Tone.js](https://github.com/Tonejs/audio/tree/master/salamander) · [Giấy phép mẫu đàn CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [Nguồn hiệu ứng](../public/sfx/CREDITS.txt)
 
 ## Tài liệu
 

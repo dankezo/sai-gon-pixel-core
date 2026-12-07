@@ -4,7 +4,7 @@
 
 Game pixel đi cảnh bằng tiếng Việt, dựng từ 20 địa điểm ở Sài Gòn. Kiến trúc, tán cây, nhân vật và ánh sáng được dựng thành các lớp riêng để cùng chuyển động khi người chơi đi qua phố.
 
-[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Trailer 32 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Hồ sơ dựng hình](docs/art-direction.md) · [Tư liệu báo chí](docs/press.md)
+[Chơi trên trình duyệt](https://dankezo.github.io/sai-gon-pixel-core/) · [Trailer 48 giây](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4) · [Hồ sơ dựng hình](docs/art-direction.md) · [Tư liệu báo chí](docs/press.md)
 
 ![Màn mở đầu với máy bay ngang đường chân trời Sài Gòn](docs/mo-dau.webp)
 

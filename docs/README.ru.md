@@ -4,7 +4,7 @@
 
 Прокатитесь мимо краснокирпичного собора, остановитесь на тарелку фо и успейте к друзьям на озеро до заката. «Sài Gòn Pixel Core» — бесплатная пиксельная игра Дэнни Фана для браузера. В ней двадцать городских локаций, а герои говорят по-вьетнамски.
 
-**[Играть в браузере](https://dankezo.github.io/sai-gon-pixel-core/)** · [Смотреть игровой трейлер · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[Играть в браузере](https://dankezo.github.io/sai-gon-pixel-core/)** · [Смотреть игровой трейлер · 0:48](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
 ![Вступительная сцена над Сайгоном](mo-dau.webp)
 

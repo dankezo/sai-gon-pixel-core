@@ -4,7 +4,7 @@
 
 Ride past the red-brick cathedral, stop for a bowl of phở, then catch the last light with your friends by the lake. *Sài Gòn Pixel Core* is a free browser game by Danny Phan, told in Vietnamese through twenty walkable places.
 
-**[Play in your browser](https://dankezo.github.io/sai-gon-pixel-core/)** · [Watch the gameplay trailer · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[Play in your browser](https://dankezo.github.io/sai-gon-pixel-core/)** · [Watch the gameplay trailer · 0:48](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
 ![Opening scene over Sài Gòn](mo-dau.webp)
 

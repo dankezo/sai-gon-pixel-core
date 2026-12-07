@@ -4,7 +4,7 @@
 
 Passez devant la cathédrale de briques rouges à moto, arrêtez-vous pour un bol de phở, puis retrouvez vos amis au bord du lac avant la nuit. Signé Danny Phan, *Sài Gòn Pixel Core* est un jeu gratuit sur navigateur, en vietnamien, qui traverse vingt lieux de la ville.
 
-**[Jouer sur navigateur](https://dankezo.github.io/sai-gon-pixel-core/)** · [Voir la bande-annonce · 0:32](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
+**[Jouer sur navigateur](https://dankezo.github.io/sai-gon-pixel-core/)** · [Voir la bande-annonce · 0:48](https://dankezo.github.io/sai-gon-pixel-core/media/mot-vong-sai-gon.mp4)
 
 ![Scène d’ouverture au-dessus de Saïgon](mo-dau.webp)
 
