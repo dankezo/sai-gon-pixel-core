@@ -5,7 +5,8 @@ import {
   jobNames,
   type Activity,
 } from "./activities";
-import { objectives, addStreetStops } from "./objectives";
+import { objectives, checklist, addStreetStops } from "./objectives";
+import { useCanvasLighting } from "./light-pass";
 import { holdScene } from "./scene-load";
 import { lookup } from "./assets";
 import { restartSave } from "./save";
@@ -57,6 +58,11 @@ const canvas = by<HTMLCanvasElement>("game"),
   ctx = canvas.getContext("2d", { alpha: false })!;
 const figures = document.createElement("canvas");
 const figureCtx = figures.getContext("2d")!;
+if (useCanvasLighting) {
+  figures.id = "street-actors";
+  figures.setAttribute("aria-hidden", "true");
+  canvas.after(figures);
+}
 function sharedStreetArt() {
   const traffic = (["flowers","scooter","bus","cargo","taxi"] as const).map(type =>
     loadPainting("traffic-" + type).then(image => installTraffic(type, image)));
@@ -348,6 +354,21 @@ function fit() {
   }
   const touch =
     matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+  if (stage.classList.contains("touch-layout") !== touch) {
+    stage.classList.toggle("touch-layout", touch);
+    const toolbar = stage.querySelector<HTMLElement>(".hud-actions")!;
+    const keys = by("keys") as HTMLDetailsElement;
+    keys.open = false;
+    if (touch) {
+      by("travel-counts").append(by("camera"), by("album"));
+      toolbar.insertBefore(keys, by("map-open"));
+      by("touch").querySelector('[data-key="jump"]')!.before(rideControl);
+    } else {
+      toolbar.prepend(by("camera"), by("album"));
+      by("touch").before(keys);
+      by("stamina").before(rideControl);
+    }
+  }
   by("touch").hidden = !touch;
   by("keys").hidden = false;
   const stickMode = touch && save.controls === "stick";
@@ -1038,6 +1059,9 @@ function updateRideControl(_near?: Spot) {
     rideText.textContent = label;
     rideControl.setAttribute("aria-label", label);
     rideControl.title = label + " (" + key + ")";
+    by("ride-seconds").textContent = wait && !riding ? String(wait) : "";
+    rideControl.classList.toggle("cooling", !riding && wait > 0);
+    rideControl.setAttribute("aria-pressed", String(riding));
   }
 }
 function rideButton() {
@@ -1073,11 +1097,10 @@ function updateQuest() {
   const q = by("quest");
   q.hidden = false;
   q.replaceChildren();
-  for (const task of objectives(locationMap, catalogue[world.chapter], save)) {
+  for (const task of checklist(locationMap, catalogue[world.chapter], save)) {
     const el = document.createElement("span");
     el.className = task.done >= task.total ? "checked" : "";
-    const label = ["Dấu", "Selfie", "Điểm ăn", "Thư"].includes(task.name) ? task.name : "Việc phố";
-    el.textContent = label + (task.total > 1 ? " " + task.done + "/" + task.total : "");
+    el.textContent = task.name;
     el.setAttribute("aria-label", task.name + " " + task.done + "/" + task.total);
     el.title = task.name;
     q.append(el);
@@ -1092,14 +1115,14 @@ function streetChecklist() {
   modal("HÀNH TRÌNH", locationMap.site.name);
   const list = document.createElement("ul");
   list.className = "street-checklist";
-  for (const task of objectives(locationMap, catalogue[world.chapter], save)) {
+  for (const task of checklist(locationMap, catalogue[world.chapter], save)) {
     const li = document.createElement("li");
     li.classList.toggle("done", task.done === task.total);
     li.textContent = task.done + "/" + task.total + "  " + task.name;
     const matching = streetChallenges.find((c) => c.name === task.name);
     const hint =
       matching?.hint ??
-      (task.name === "Selfie"
+      (task.name === "Chụp selfie"
         ? world.hasCamera
           ? "Đứng giữa hai khách chụp ảnh rồi mở máy."
           : "Trên phố có máy ảnh với hai kiểu phim. Tìm mũi tên xanh."
@@ -1573,7 +1596,13 @@ document.addEventListener("visibilitychange", () => {
   audio.setMusic(save.music);
   if (document.hidden) saveNow();
 });
-for (const b of by("touch").querySelectorAll<HTMLButtonElement>("button")) {
+document.addEventListener("pointerdown", (event) => {
+  const tips = by("keys") as HTMLDetailsElement;
+  if (tips.open && event.target instanceof Node && !tips.contains(event.target)) tips.open = false;
+});
+for (const b of by("touch").querySelectorAll<HTMLButtonElement>("button[data-key]")) {
+  b.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+  b.oncontextmenu = (e) => e.preventDefault();
   b.onpointerdown = (e) => {
     e.preventDefault();
     b.setPointerCapture(e.pointerId);
@@ -1710,7 +1739,7 @@ function render() {
     world.photoGuests,
     Math.abs(world.x - world.photoX),
   );
-  const top = Math.max(0, ground - 174);
+  const top = useCanvasLighting ? 0 : Math.max(0, ground - 174);
   if (
     figures.width !== canvas.width ||
     figures.height !== canvas.height - top
@@ -1762,12 +1791,13 @@ function render() {
     figureCtx.fillRect(0, 0, figures.width, figures.height);
     figureCtx.restore();
   }
-  ctx.drawImage(figures, 0, top);
+  if (!useCanvasLighting) ctx.drawImage(figures, 0, top);
+  const front = useCanvasLighting ? figureCtx : ctx;
   if (save.motion)
-    drawAir(ctx, canvas.width, canvas.height, ground, cam, world.chapter, t);
+    drawAir(front, canvas.width, canvas.height, ground, cam, world.chapter, t);
 
   drawStreetLife(
-    ctx,
+    front,
     canvas.width,
     Math.round(cam),
     ground,
@@ -1792,40 +1822,40 @@ function render() {
     const x = Math.round(spot.x - cam),
       y = ground + spot.y - 2,
       pulse = save.motion ? (1 + Math.sin(t * 2.6)) * 0.5 : 0.65;
-    ctx.save();
-    ctx.globalAlpha = (1 - distance / 150) * (0.45 + 0.47 * pulse);
-    ctx.fillStyle = spot.kind === "selfie" ? "#eec77c" : "#9be5bd";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 20 + 3 * pulse, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = ctx.fillStyle;
-    ctx.lineWidth = 2;
+    front.save();
+    front.globalAlpha = (1 - distance / 150) * (0.45 + 0.47 * pulse);
+    front.fillStyle = spot.kind === "selfie" ? "#eec77c" : "#9be5bd";
+    front.beginPath();
+    front.ellipse(x, y, 20 + 3 * pulse, 3, 0, 0, Math.PI * 2);
+    front.fill();
+    front.strokeStyle = front.fillStyle;
+    front.lineWidth = 2;
     for (const side of [-1, 1]) {
       const k = x + side * (22 + pulse * 3);
-      ctx.beginPath();
-      ctx.moveTo(k, y - 18);
-      ctx.lineTo(k, y - 25);
-      ctx.lineTo(k - side * 5, y - 25);
-      ctx.stroke();
+      front.beginPath();
+      front.moveTo(k, y - 18);
+      front.lineTo(k, y - 25);
+      front.lineTo(k - side * 5, y - 25);
+      front.stroke();
     }
-    ctx.restore();
+    front.restore();
   }
   if (world.bikeGlow > 0) {
     const bx = world.x - cam;
-    ctx.strokeStyle = "#ffe391";
-    ctx.globalAlpha = save.motion
+    front.strokeStyle = "#ffe391";
+    front.globalAlpha = save.motion
       ? 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 8))
       : 1;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(bx, ground - 6, 24, 7, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    front.lineWidth = 1.5;
+    front.beginPath();
+    front.ellipse(bx, ground - 6, 24, 7, 0, 0, Math.PI * 2);
+    front.stroke();
+    front.globalAlpha = 1;
   }
-  if (disco) disco.draw(ctx, canvas.width, canvas.height, ground, cam, lookup("scene-oiia"));
-  world.drawPickupArrows(ctx, canvas.width, cam, ground, save.motion ? t : 0);
+  if (disco) disco.draw(front, canvas.width, canvas.height, ground, cam, lookup("scene-oiia"));
+  world.drawPickupArrows(front, canvas.width, cam, ground, save.motion ? t : 0);
   world.drawWarnings(
-    ctx,
+    front,
     canvas.width,
     cam,
     ground,
@@ -1884,6 +1914,7 @@ function hint(near: Spot | undefined) {
 }
 let stride = 0,
   stepNumber = 0;
+let lastAmbience = -Infinity;
 function frame(ts: number) {
   if (strokes && (world.near()?.kind !== "pet" || world.rideLeft || !special.hidden || dialog.open || activityOpen())) strokes=0;
   if (disco && (disco.finished(ts) || !special.hidden || dialog.open || activityOpen() || document.hidden)) stopDisco();
@@ -1922,18 +1953,6 @@ function frame(ts: number) {
           audio.effect("step" + (stepNumber++ % 4), 0.3);
         }
       }
-      const venueDistance = Math.abs(world.x - locationMap.site.x);
-      const traffic = nearestMotor(world.x,world.chapter,t);
-      const eatDistance = Math.min(
-        300,
-        ...world.spots
-          .filter((s) => s.kind === "food")
-          .map((s) => Math.abs(s.x - world.x)),
-      );
-      audio.motor(
-        save.sound ? traffic.level : 0,
-        traffic.pan,
-      );
       const photoDistance = Math.abs(world.x - world.photoX);
       if (photoDistance < 65 && !heardShutter && save.sound) {
         audio.shutter(0.16);
@@ -1941,18 +1960,33 @@ function frame(ts: number) {
       }
       if (photoDistance > 105) heardShutter = false;
 
-      audio.crowd(
-        save.sound && locationMap.site.id === "buivien"
-          ? 0.17 + 0.13 * Math.max(0, 1 - venueDistance / 215)
-          : save.sound
-            ? 0.013 + 0.077 * Math.max(0, 1 - eatDistance / 125)
+      if (ts - lastAmbience >= 80) {
+        lastAmbience = ts;
+        const venueDistance = Math.abs(world.x - locationMap.site.x);
+        const traffic = nearestMotor(world.x,world.chapter,t);
+        const eatDistance = Math.min(
+          300,
+          ...world.spots
+            .filter((s) => s.kind === "food")
+            .map((s) => Math.abs(s.x - world.x)),
+        );
+        audio.motor(
+          save.sound ? traffic.level : 0,
+          traffic.pan,
+        );
+        audio.crowd(
+          save.sound && locationMap.site.id === "buivien"
+            ? 0.17 + 0.13 * Math.max(0, 1 - venueDistance / 215)
+            : save.sound
+              ? 0.013 + 0.077 * Math.max(0, 1 - eatDistance / 125)
+              : 0,
+        );
+        audio.nightlife(
+          save.music && locationMap.theme === "neon"
+            ? 0.14 + 0.13 * Math.max(0, 1 - venueDistance / 420)
             : 0,
-      );
-      audio.nightlife(
-        save.music && locationMap.theme === "neon"
-          ? 0.14 + 0.13 * Math.max(0, 1 - venueDistance / 420)
-          : 0,
-      );
+        );
+      }
       for (const item of world.takePickups()) {
         if (item.kind === "camera") {
           save.film += 2;
@@ -2049,7 +2083,7 @@ function frame(ts: number) {
           playerTop - (50 * stageHeight) / canvas.height + "px";
       }
       stage.classList.toggle("riding", world.rideLeft > 0);
-      if (world.rideLeft > 0) {
+      if (world.rideLeft > 0 && !stage.classList.contains("touch-layout")) {
         rideControl.style.setProperty("--rider-x", playerLeft + "px");
         rideControl.style.setProperty("--rider-y", playerTop + 7 + "px");
       }

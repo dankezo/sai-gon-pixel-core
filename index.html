@@ -36,6 +36,7 @@
           </div>
           <span id="hearts" aria-live="polite"></span></div>
           <div id="quest" role="button" aria-label="Việc cần làm ở phố này" tabindex="0" hidden></div>
+          <div id="travel-counts"></div>
         </div>
         <div class="hud-actions">
           <button
@@ -62,7 +63,7 @@
         <div id="toast" role="status"></div>
       </div>
       <button id="ride-button" aria-label="Lên xe Cúp" title="Lên xe Cúp (R)">
-        <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span><kbd id="ride-key" class="hud-key" aria-hidden="true">R</kbd>
+        <i data-icon="bike"></i><span id="ride-label">Xe Cúp</span><span id="ride-seconds" aria-hidden="true"></span><kbd id="ride-key" class="hud-key" aria-hidden="true">R</kbd>
       </button>
 
       <progress id="stamina" aria-label="Thể lực" max="1" value="1" hidden></progress>
@@ -74,7 +75,7 @@
           <span><kbd>Shift</kbd> Chạy</span><span><kbd>E</kbd> Tương tác</span>
           <span><kbd>R / Q</kbd> Lên / xuống xe</span>
         </div>
-        <p class="touch-help">Giữ nút hướng để đi. Chạm tên vật hoặc nhân vật để tương tác.</p>
+        <p class="touch-help">Giữ nút hướng để đi, giữ » để chạy. Chạm tên vật hoặc nhân vật để tương tác. Chạm xe Cúp để lên hoặc xuống xe.</p>
       </details>
       <div id="touch" hidden>
         <div id="stick" hidden aria-label="Cần gạt di chuyển"></div>
@@ -86,9 +87,7 @@
           </button>
         </div>
         <div>
-          <button data-key="sprint" aria-label="Giữ để chạy">»</button><button data-key="interact" aria-label="Tương tác">
-            <i data-icon="stamp"></i></button
-          ><button data-key="jump" aria-label="Nhảy">
+          <button data-key="sprint" aria-label="Giữ để chạy">»</button><button data-key="jump" aria-label="Nhảy">
             <i data-icon="jump"></i>
           </button>
         </div>

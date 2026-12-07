@@ -12,7 +12,10 @@ export function holdScene(name: string) {
   if (from && (cover.hidden || cover.classList.contains("revealing"))) {
     previous.width = from.width;
     previous.height = from.height;
-    previous.getContext("2d")!.drawImage(from, 0, 0);
+    const brush = previous.getContext("2d")!;
+    brush.drawImage(from, 0, 0);
+    const actors = document.querySelector<HTMLCanvasElement>("#street-actors");
+    if (from.id === "game" && actors) brush.drawImage(actors, 0, 0);
     previous.hidden = false;
   }
   cover.hidden = false;

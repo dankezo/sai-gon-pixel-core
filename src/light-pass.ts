@@ -142,6 +142,8 @@ function initialize(): Pass | null {
   };
 }
 
+export const useCanvasLighting = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+
 // Draws to an isolated GPU canvas, then composites its transparent result in
 // one pass without changing the collision lane, sprites or 2D transforms.
 export function lightPass(
@@ -160,6 +162,7 @@ export function lightPass(
   light: number,
   replace = false,
 ) {
+  if (useCanvasLighting) return false;
   if (instance === undefined) instance = initialize();
   if (!instance || w < 1 || h < 1) return false;
   const { gl, canvas, locations: loc, cache } = instance;

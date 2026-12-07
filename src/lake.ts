@@ -300,15 +300,36 @@ export function openLake(
     else callbacks.photos();
   });
   cameraTool.classList.add("lake-camera");
-  tool("Sổ dấu", "B", "mail", callbacks.book);
+  const bookTool = tool("Sổ dấu", "B", "mail", callbacks.book);
   tool(
     "Bản đồ",
     "M",
     "map",
     callbacks.map,
   );
-  tool("Cài đặt", "I", "gear", callbacks.settings);
+  const settingsTool = tool("Cài đặt", "I", "gear", callbacks.settings);
   tool("Tạm dừng", "P", "pause", callbacks.pause);
+  if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) {
+    toolbar.classList.add("touch-tools");
+    settingsTool.hidden = true;
+    const counts = document.createElement("div");
+    counts.className = "lake-inventory";
+    cameraTool.append(String(save.film));
+    bookTool.append(String(save.stamps.length));
+    counts.append(cameraTool, bookTool);
+    root.querySelector(".lake-chapter")!.append(counts);
+    const tips = document.createElement("details");
+    const toggle = document.createElement("summary");
+    toggle.textContent = "?";
+    toggle.setAttribute("aria-label", "Hướng dẫn ở bờ hồ");
+    const note = document.createElement("p");
+    note.textContent = "Chạm bãi cát để đi. Đến gần bạn bè rồi chạm biểu tượng để trò chuyện hoặc chụp ảnh.";
+    tips.append(toggle, note);
+    toolbar.prepend(tips);
+    root.addEventListener("pointerdown", e => {
+      if (tips.open && !tips.contains(e.target as Node)) tips.open = false;
+    }, opt);
+  }
   const streets = document.createElement("button");
   streets.className="lake-street-exit";
   streets.textContent="‹ Về phố";
@@ -857,7 +878,7 @@ export function openLake(
         if (
           step === "question" ||
           (e.target as HTMLElement)?.closest(
-            ".lake-toolbar,.lake-shot,.lake-extra a,.lake-extra button,.lake-street-exit,.lake-end-actions",
+            ".lake-toolbar,.lake-inventory,.lake-shot,.lake-extra a,.lake-extra button,.lake-street-exit,.lake-end-actions",
           ) ||
           e.target === timeToggle ||
           (e.target as HTMLElement)?.closest(".lake-station") ||

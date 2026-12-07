@@ -1,6 +1,6 @@
 import { personalPortrait } from "./personal-portrait";
 import { lookup } from "./assets";
-import { flight, terminalPaving, trainingPark } from "./arrival";
+import { flight, PARACHUTE_CUT, terminalPaving, trainingPark } from "./arrival";
 import "./intro.css";
 import {
   drawAir,
@@ -463,6 +463,8 @@ export function openIntro(
     b.type = "button";
     b.append(icon(mark));
     b.setAttribute("aria-label", label);
+    b.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
+    b.oncontextmenu = e => e.preventDefault();
     b.onpointerdown = (e) => {
       e.preventDefault();
       b.setPointerCapture(e.pointerId);
@@ -489,6 +491,7 @@ export function openIntro(
     if (Math.abs(dx) > 0.18) press(dx < 0 ? "left" : "right");
     knob.style.translate = Math.round(dx * 14) + "px 0";
   };
+  stick.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
   stick.onpointerdown = (e) => {
     e.preventDefault();
     stick.setPointerCapture(e.pointerId);
@@ -596,8 +599,8 @@ export function openIntro(
       clock += delta;
       if (flightTime >= 0) {
         flightTime += delta;
-        const sceneTime = flightTime < 4.8 ? flightTime * (3.9 / 4.8) : flightTime - 0.9;
-        const beat = sceneTime < 3.9 ? 0 : sceneTime < 6.6 ? 1 : 2;
+        const sceneTime = flightTime < 4.8 ? flightTime * (PARACHUTE_CUT / 4.8) : PARACHUTE_CUT + (flightTime - 4.8);
+        const beat = sceneTime < PARACHUTE_CUT ? 0 : sceneTime < 6.6 ? 1 : 2;
         const text = ["Thưa quý khách, máy bay sẽ đáp xuống Sài Gòn trong năm phút nữa. Mời anh chị thắt dây an toàn.", "Ủa, sao cái ba lô có dây kéo màu đỏ vậy ta…", "Đáp đúng giờ. Mà hình như… xuống hơi sớm!"][beat];
         if (cabinLine.textContent !== text) { cabinName.textContent = beat === 0 ? "Tiếp viên" : hero; cabinLine.textContent=text; }
         flight(g,scene.width,scene.height,reduced ? [1.5,5.4,7.7][beat] : sceneTime,hero,reduced);
@@ -628,7 +631,7 @@ export function openIntro(
           (Math.max(0, world.x - scene.width * 0.37) - camera) *
           Math.min(1, delta * 9);
       }
-      if (now - lastDraw > 30) {
+      if (training || now - lastDraw >= 1000 / 30) {
         lastDraw = now;
         const w = scene.width,
           h = scene.height,

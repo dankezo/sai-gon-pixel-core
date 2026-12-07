@@ -463,7 +463,7 @@ button,canvas{touch-action:manipulation}
 .tips-key {font:14px/1 var(--pixel);color:#ffe0a4}
 #keys[open] .tips-key {display:none}
 .trip-heading #hearts canvas {width:24px;height:24px}
-#hud #quest {display:grid;grid-template-columns:repeat(2,max-content);column-gap:12px;row-gap:3px;padding:5px 8px}
+#hud #quest {display:grid;grid-template-columns:minmax(0,auto);row-gap:3px;padding:5px 8px}
 #quest span {display:flex;align-items:center;gap:5px}
 #quest span::before {content:"";width:8px;height:8px;box-sizing:content-box;border:1px solid #d8c8a0}
 #quest span.checked::before {content:"✓";color:#193d38;background:#9ce4af;border-color:#9ce4af;font:bold 9px/8px sans-serif;text-align:center}
@@ -484,3 +484,138 @@ button,canvas{touch-action:manipulation}
 .portrait-sources [hidden] {display:none!important}
 @media(max-width:530px){.trip-heading #hearts canvas{width:18px;height:18px}#hud #quest{column-gap:7px}.author-note{gap:10px}}
 @media(pointer:coarse){.tips-key{display:none}}
+
+
+#quest span { align-items: baseline; }
+#quest span::before { flex: none; }
+#street-actors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+#travel-counts:empty, #ride-seconds:empty { display: none; }
+#keys:not([open]) summary, .sg-trial-help:not([open]) summary { position: relative; }
+.tips-key {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-shadow: 1px 1px #1d2531, -1px -1px #1d2531;
+  pointer-events: none;
+}
+#ride-seconds { display: none; }
+.touch-layout #hud {
+  inset: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) auto max(6px, env(safe-area-inset-left));
+  gap: 3px;
+}
+.touch-layout #hud .hud-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+}
+.touch-layout .hud-key, .touch-layout .tips-key { display: none; }
+.touch-layout #hud .hud-actions > button, .touch-layout #keys summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+.touch-layout #hud #settings { display:none; }
+.touch-layout #hud .hud-actions canvas, .touch-layout #travel-counts canvas {
+  width: 23px;
+  height: 23px;
+  filter: drop-shadow(0 2px 1px #202634);
+}
+#stage.touch-layout #keys {
+  position: relative;
+  inset: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.touch-layout #keys[open] summary { position: static; }
+.touch-layout #keys summary b {
+  color: #ffe5a3;
+  font: bold 26px/1 var(--pixel);
+  text-shadow: -1px -1px #252c36, 1px -1px #252c36, -1px 1px #252c36, 1px 2px #252c36;
+}
+.touch-layout #keys[open] summary b { font-size: 0; }
+.touch-layout #keys .key-list { display: none; }
+.touch-layout #keys[open] .touch-help {
+  position: absolute;
+  top: 100%;
+  right: -88px;
+  display: block;
+  box-sizing: border-box;
+  width: min(216px, 68vw);
+  max-width: none;
+  margin: 0;
+  padding: 10px 12px;
+  white-space: normal;
+  color: #ffefd3;
+  background: #19343df5;
+  border-top: 2px solid #f4c67c;
+  font: 14px/1.35 system-ui;
+}
+.touch-layout #hud #quest { max-width: 100%; gap: 2px; padding: 4px 6px; font: 15px/1 var(--pixel); }
+.touch-layout #travel-counts { display: flex; gap: 4px; pointer-events: auto; width: fit-content; }
+.touch-layout #travel-counts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff4ce;
+  text-shadow: -1px -1px #222b32, 1px -1px #222b32, -1px 1px #222b32, 1px 2px #222b32;
+  font: 20px/1 var(--pixel);
+}
+.touch-layout #touch #ride-button {
+  position: relative;
+  inset: auto;
+  min-width: 46px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.touch-layout #ride-label, .touch-layout #ride-key { display: none; }
+.touch-layout #ride-button[aria-pressed=true] { background: #946435; }
+.touch-layout #ride-seconds:not(:empty) {
+  display: block;
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 2px;
+  background: #24363d;
+  color: #ffe8ab;
+  font: 15px/1 var(--pixel);
+}
+.touch-layout #touch, .touch-layout #touch *, .sg-intro-pad, .sg-intro-pad *, .lake-pad, .lake-pad * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .touch-layout #hud .location { padding: 3px 7px; }
+  .touch-layout #chapter-no { font-size: 14px; }
+  .touch-layout #scene-label { font-size: 20px; margin: 1px 0; }
+  .touch-layout #hud #quest { font-size: 14px; }
+  .touch-layout #touch { bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+
+
+.touch-layout #travel-counts #stamp-count { display: inline; }

@@ -1,6 +1,6 @@
 import projection from "./canopy-light.json";
 import outlines from "./scene-planes.json";
-import { lightPass } from "./light-pass";
+import { lightPass, useCanvasLighting } from "./light-pass";
 
 type Context = CanvasRenderingContext2D;
 type Pictures = (key: string) => HTMLImageElement | undefined;
@@ -148,7 +148,7 @@ export function shadeEntities(
   showTree?: (x: number) => boolean,
 ) {
   if (
-    lightPass(
+    !useCanvasLighting && lightPass(
       ctx,
       ctx.canvas,
       sampleExposure(width, camera, chapter, time, showTree),

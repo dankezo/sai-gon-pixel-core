@@ -87,6 +87,7 @@ export function trainingPark(
   g.fillStyle = "#f0d2a0";
   g.fillRect(0, ground, w, 2);
 }
+export const PARACHUTE_CUT = 3.9;
 export function flight(
   g: C,
   w: number,
@@ -97,7 +98,7 @@ export function flight(
 ) {
   const ground = Math.round(h * 0.81),
     progress = Math.min(1, at / 8.6);
-  const descent = Math.min(1, Math.max(0, (at - 1.7) / 4.5));
+  const descent = Math.min(1, Math.max(0, (at - PARACHUTE_CUT) / 2.7));
   const sky = g.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, "#80b4c8");
   sky.addColorStop(1, "#e5dbc4");
@@ -105,39 +106,43 @@ export function flight(
   g.fillRect(0, 0, w, h);
   const skyPainting = lookup("scene-sky"),
     terminal = lookup("scene-terminal");
-  if (terminal) {
-    const fit = Math.max(w / terminal.width, h / terminal.height),
-      tw = terminal.width * fit,
-      th = terminal.height * fit;
-    g.drawImage(terminal, (w - tw) * 0.5, ground - th * 0.78, tw, th);
-    g.fillStyle = "#ad927b";
-    g.fillRect(0, ground + 1, w, h - ground);
-  } else {
-    g.save();
-    g.translate(0, Math.round((1 - descent) * h * 0.52));
+  if (at < PARACHUTE_CUT && skyPainting) {
+    const size = Math.max(w, h) * 1.04;
+    g.drawImage(skyPainting, (w - size) * .4, (h - size) * .4, size, size);
+  } else if (at >= PARACHUTE_CUT && terminal) {
+    // Cut to the apron. Follow the descent down the face of the terminal.
+    const fit = Math.max(w / terminal.width, ground / (terminal.height * .77),
+      (h - ground) / (terminal.height * .23));
+    const zoom = fit * (1.06 - .06 * descent);
+    const tw = terminal.width * zoom, th = terminal.height * zoom;
+    const endY = ground - th * .77;
+    const y = Math.min(0, endY + (1 - descent) * h * .14);
+    g.drawImage(terminal, Math.round((w - tw) / 2), Math.round(y), tw, th);
+  } else if (at >= PARACHUTE_CUT) {
     trainingPark(g, w, h, ground, 30, at, false);
-    g.restore();
-  }
-  if (skyPainting) {
-    const fit = Math.max(w / 480, h / 480) * 1.04,
-      m = 480 * fit;
-    g.globalAlpha = 1 - descent;
-    g.drawImage(skyPainting, (w - m) * 0.5, (h - m) * 0.4, m, m);
-    g.globalAlpha = 1;
   }
   const cloud = lookup("cloud-1");
-  if (cloud && descent < 0.95) {
-    g.globalAlpha = (1 - descent) * 0.85;
+  if (cloud && at < PARACHUTE_CUT) {
+    g.globalAlpha = .85;
     g.drawImage(cloud, -20 - at * 9, h * 0.17, w * 0.55, h * 0.14);
     g.drawImage(cloud, w * 0.73 - at * 5, h * 0.3, w * 0.37, h * 0.13);
     g.globalAlpha = 1;
   }
-  // The aircraft has already crossed the title screen. Follow the parachutist down to the apron.
-  const drop = Math.min(1, Math.max(0, at / 6.6));
+  if (at < PARACHUTE_CUT) {
+    const plane = lookup("scene-props");
+    if (plane) {
+      const size = Math.min(w * .48, h * .64);
+      const x = w * (.25 + .35 * (at / PARACHUTE_CUT));
+      g.drawImage(plane, 384, 256, 128, 128, Math.round(x - size / 2),
+        Math.round(h * .37 - size / 2), Math.round(size), Math.round(size));
+    }
+    return;
+  }
+  const drop = Math.min(1, (at - PARACHUTE_CUT) / 2.7);
   const landed = drop >= 1;
   const glide = drop * (1.55 - .55 * drop);
   const x = Math.round(w * (.47 + glide * .05) + Math.sin(drop * Math.PI * 2) * 10);
-  const feet = Math.round(-4 + (ground + 4) * glide);
+  const feet = Math.round(h * .41 + (ground - h * .41) * glide);
   if (!landed) {
     const canopyY = feet - 54,
       spread = 16 + Math.min(1, drop * 6) * 15;

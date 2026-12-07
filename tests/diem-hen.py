@@ -73,7 +73,7 @@ def check(browser,url):
     mobile.evaluate("__sg.world.x=__sg.world.start+106")
     mobile.locator("#ride-button").tap()
     mobile.wait_for_function("__sg.world.rideLeft>0")
-    assert "Xuống xe" in mobile.locator("#ride-button").inner_text()
+    assert "Xuống xe" in mobile.locator("#ride-button").get_attribute("aria-label")
     mobile.locator("#ride-button").tap()
     mobile.wait_for_function("__sg.world.rideLeft===0 && __sg.world.fuelWait()>0")
     mobile.close()

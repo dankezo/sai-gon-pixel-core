@@ -43,6 +43,18 @@ export function objectives(map: LocationMap, spots: Spot[], save: Save) {
   }
   return groups;
 }
+export function checklist(map: LocationMap, spots: Spot[], save: Save) {
+  return objectives(map, spots, save).flatMap(task => {
+    if (task.name === "Dấu") return [{ ...task, name: "Đóng dấu" }];
+    if (task.name === "Selfie") return [{ ...task, name: "Chụp selfie" }];
+    if (task.name !== "Điểm ăn" && task.name !== "Thư") return [task];
+    const food = task.name === "Điểm ăn";
+    const collected = food ? save.foods : save.secrets;
+    return spots.filter(s => s.kind === (food ? "food" : "secret") && s.x >= map.start && s.x < map.end)
+      .map(s => ({ name: food ? "Thử " + s.name.charAt(0).toLocaleLowerCase("vi") + s.name.slice(1) : "Thư · " + s.name,
+        done: Number(collected.includes(s.id)), total: 1 }));
+  });
+}
 export function addStreetStops(w: World, m: LocationMap) {
   function position(target: number) {
     let best = m.start + 58,

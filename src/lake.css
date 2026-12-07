@@ -373,3 +373,22 @@
 
 .lake-stage .lake-station.group-lens,.lake-stage .lake-station.group-lens.at-target {display:flex;align-items:center;justify-content:center;gap:4px;color:#fff0c2;font:18px/1 var(--pixel);text-shadow:1px 1px #322739,-1px 1px #322739,1px -1px #322739,-1px -1px #322739}
 .lake-stage .lake-station.group-lens[hidden] {display:none}
+
+
+.touch-tools .lake-tool, .lake-stage .lake-inventory .lake-tool, .touch-tools summary {
+  min-width: 44px; min-height: 44px; padding: 0 3px;
+  display: inline-flex; gap: 3px; align-items: center; justify-content: center;
+  background: transparent; border: 0; box-shadow: none;
+  filter: drop-shadow(0 1px 1px #202636);
+}
+.touch-tools .pixel-icon, .lake-inventory .pixel-icon { width: 23px; height: 23px; }
+.touch-tools summary { font: bold 26px var(--pixel); color: #ffdfa0; list-style: none; cursor: pointer; }
+.touch-tools summary::-webkit-details-marker { display: none; }
+.touch-tools details p {
+  position: absolute; right: 0; top: 100%; width: min(216px,68vw);
+  box-sizing: border-box; padding: 10px 12px; margin: 0; background: #19343df5;
+  color: #ffefd3; border-top: 2px solid #f4c67c; font: 14px/1.35 system-ui;
+}
+.lake-inventory { position: absolute; top: 100%; left: 0; display: flex; }
+.lake-stage .lake-inventory .lake-tool { color: #fff1ce; font: 20px/1 var(--pixel); }
+@media (pointer: coarse) { .lake-chapter { top: max(8px,env(safe-area-inset-top)); left: max(8px,env(safe-area-inset-left)); } }

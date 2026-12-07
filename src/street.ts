@@ -22,14 +22,13 @@ const paving: Record<string, string[]> = {
   hoconrua: ["#af9090", "#897281", "#dcbaab", "#776177", "#655a6f", "#514757"],
   buivien: ["#988395", "#77637b", "#c5aaa9", "#65536c", "#41394f", "#383048"],
 };
-export function street(
+function paintPaving(
   c: Context,
   w: number,
   h: number,
   cam: number,
   y: number,
   ch: number,
-  t: number,
   id = "",
 ) {
   const [stone, joint, edge, lip, tar, gutter] = paving[id] ?? materials[ch];
@@ -80,11 +79,36 @@ export function street(
     block(x, 34, 39, 2, edge);
     c.globalAlpha = 1;
   }
+}
+// Cache the static paving in world coordinates. A margin keeps partial bricks and
+// drain covers identical on either side of each tile boundary.
+const tileWidth = 512, margin = 192;
+const tiles = new Map<number, HTMLCanvasElement>();
+let tileMaterial = "";
+export function street(c: Context, w: number, h: number, cam: number, y: number, ch: number, t: number, id = "") {
+  const height = h - y + 32;
+  const material = ch + "/" + id + "/" + height;
+  if (material !== tileMaterial) { tiles.clear(); tileMaterial = material; }
+  const first = Math.floor(cam / tileWidth), end = Math.ceil((cam + w) / tileWidth);
+  for (const key of tiles.keys()) if (key < first - 1 || key > end) tiles.delete(key);
+  for (let n = first; n < end; n++) {
+    let tile = tiles.get(n);
+    if (!tile) {
+      tile = document.createElement("canvas");
+      tile.width = tileWidth + margin;
+      tile.height = height;
+      paintPaving(tile.getContext("2d")!, tile.width, height, n * tileWidth - margin, 32, ch, id);
+      tiles.set(n, tile);
+    }
+    c.drawImage(tile, margin, 0, tileWidth, height, n * tileWidth - cam, y - 32, tileWidth, height);
+  }
+  const [, , edge, , , gutter] = paving[id] ?? materials[ch];
   for (let i = Math.floor(cam / 13); i < (cam + w) / 13 + 2; i++) {
     const x = i * 13 - cam - 16,
       dy = 18 + (Math.abs(i * 37) % Math.max(1, h - y - 18));
     c.globalAlpha = 0.12 + 0.09 * Math.sin(t + i);
-    block(x, dy, 2 + ((i * 17) % 16), 1, i % 3 ? edge : gutter);
+    c.fillStyle = i % 3 ? edge : gutter;
+    c.fillRect(x, y + dy, 2 + ((i * 17) % 16), 1);
   }
   c.globalAlpha = 1;
 }

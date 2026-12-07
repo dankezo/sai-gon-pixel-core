@@ -1,3 +1,4 @@
+import { useCanvasLighting } from "./light-pass";
 import { prepareFrontage, frontage } from "./streetwall";
 import {
   isVenue,
@@ -153,7 +154,7 @@ function skylineStrip(ch: number, layer: number) {
   skylineStrips.set(key,strip);
   return strip;
 }
-const reflections = new WeakMap<Context, HTMLCanvasElement>();
+const reflections = new WeakMap<Context, { strip: HTMLCanvasElement; cam: number; t: number; bank: number; id: string }>();
 function river(
   c: Context,
   w: number,
@@ -161,6 +162,7 @@ function river(
   cam: number,
   t: number,
   ch: number,
+  id: string,
 ) {
   const grad = c.createLinearGradient(0, y, 0, y + 37);
   grad.addColorStop(0, ch === 2 ? "#544576" : "#d68b89");
@@ -169,25 +171,21 @@ function river(
   c.fillRect(0, y, w, 37);
   // Reflect the actual waterfront in short strips displaced by ripples.
   const { e, f } = c.getTransform();
-  let strip = reflections.get(c);
-  if (!strip) {
-    strip = document.createElement("canvas");
+  let frame = reflections.get(c);
+  if (!frame) {
+    const strip = document.createElement("canvas");
     strip.height = 72;
-    reflections.set(c, strip);
+    frame = { strip, t: -Infinity, cam, bank: y, id };
+    reflections.set(c, frame);
   }
-  if (strip.width !== c.canvas.width) strip.width = c.canvas.width;
-  const dst = strip.getContext("2d")!;
-  dst.drawImage(
-    c.canvas,
-    0,
-    Math.round(y + f) - 72,
-    strip.width,
-    72,
-    0,
-    0,
-    strip.width,
-    72,
-  );
+  const strip = frame.strip;
+  // Water ripples move every frame. Refresh their distant source only as it changes.
+  if (!useCanvasLighting || strip.width !== c.canvas.width || frame.bank !== y || frame.id !== id ||
+      Math.abs(t - frame.t) >= .12 || Math.abs(cam - frame.cam) >= 14) {
+    if (strip.width !== c.canvas.width) strip.width = c.canvas.width;
+    strip.getContext("2d")!.drawImage(c.canvas, 0, Math.round(y + f) - 72, strip.width, 72, 0, 0, strip.width, 72);
+    Object.assign(frame, { cam, t, bank: y, id });
+  }
   c.globalAlpha = 0.61;
   for (let row = 0; row < 35; row += 2) {
     const shift = Math.round(Math.sin(t * 1.9 + row * 2.34) * (1 + row * 0.1));
@@ -197,7 +195,7 @@ function river(
       70 - row * 2,
       strip.width,
       2,
-      shift - e,
+      shift - e + Math.round((frame.cam - cam) * .86),
       y + row,
       strip.width,
       Math.min(2, 35 - row),
@@ -671,7 +669,7 @@ export function drawScene(
     c.beginPath();
     c.rect(0, bank, w, base - bank);
     c.clip();
-    river(c, w, bank, cam, t, ch);
+    river(c, w, bank, cam, t, ch, locationId);
     c.restore();
     for (const s of sites) {
       if (s.id === "bason" || s.id === "caumong")
