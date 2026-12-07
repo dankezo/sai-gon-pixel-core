@@ -97,6 +97,7 @@ export class CityAudio {
     gain: GainNode;
     pan: StereoPannerNode;
     filter: BiquadFilterNode;
+    roadGain: GainNode;
     sampleAt: number;
     near: number;
   };
@@ -118,7 +119,17 @@ export class CityAudio {
       gain.connect(pan);
       pan.connect(c.destination);
       osc.start();
-      this.engine = { osc, gain, pan, filter: lp, sampleAt: -1, near: 0 };
+      // A quiet band of tyre noise remains audible on small speakers as a car passes.
+      const noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+      const tyres = c.createBufferSource(), band = c.createBiquadFilter(), roadGain = c.createGain();
+      tyres.buffer = noise; tyres.loop = true;
+      band.type = "bandpass"; band.frequency.value = 1050; band.Q.value = .72;
+      roadGain.gain.value = 0;
+      tyres.connect(band).connect(roadGain).connect(pan);
+      tyres.start();
+      this.engine = { osc, gain, pan, roadGain, filter: lp, sampleAt: -1, near: 0 };
     }
     const e = this.engine,
       at = c.currentTime;
@@ -126,10 +137,11 @@ export class CityAudio {
     e.sampleAt = at;
     e.near = level;
     // Upper engine harmonics carry the pass-by on a phone speaker.
-    e.filter.frequency.setTargetAtTime(240 + 390 * level, at, .11);
-    e.gain.gain.setTargetAtTime(level * level * 0.066, at, 0.14);
+    e.filter.frequency.setTargetAtTime(410 + 750 * level, at, .11);
+    e.gain.gain.setTargetAtTime(Math.pow(level, 1.45) * 0.105, at, 0.14);
+    e.roadGain.gain.setTargetAtTime(level * level * .046, at, .13);
     e.pan.pan.setTargetAtTime(position * 0.8, at, 0.1);
-    e.osc.frequency.setTargetAtTime(56 + level * 14 - position * 7, at, 0.14);
+    e.osc.frequency.setTargetAtTime(65 + level * 27 - position * 12, at, 0.14);
   }
   chirps() {
     for (let i=0;i<3;i++) this.tone(2840+i*27,.046,.010,"sine",i*.115,3450);

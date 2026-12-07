@@ -459,3 +459,28 @@ button,canvas{touch-action:manipulation}
 .fresh-print.printing canvas{animation:paper-emerges .52s ease-out both}
 @keyframes paper-emerges{from{clip-path:inset(0 0 96%);filter:brightness(1.6)}to{clip-path:inset(0);filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){.fresh-print.printing canvas{animation:none}}
+
+.tips-key {font:14px/1 var(--pixel);color:#ffe0a4}
+#keys[open] .tips-key {display:none}
+.trip-heading #hearts canvas {width:24px;height:24px}
+#hud #quest {display:grid;grid-template-columns:repeat(2,max-content);column-gap:12px;row-gap:3px;padding:5px 8px}
+#quest span {display:flex;align-items:center;gap:5px}
+#quest span::before {content:"";width:8px;height:8px;box-sizing:content-box;border:1px solid #d8c8a0}
+#quest span.checked::before {content:"✓";color:#193d38;background:#9ce4af;border-color:#9ce4af;font:bold 9px/8px sans-serif;text-align:center}
+#modal-inner .author-inline {display:inline;padding:0;min-height:0;background:none;border:0;box-shadow:none;font:inherit;text-decoration:underline;text-underline-offset:3px;color:#754326}
+.author-note {display:grid;grid-template-columns:min(28%,150px) 1fr;gap:16px;align-items:center}
+.author-note img {width:100%;height:auto;image-rendering:pixelated;border:3px solid #403b39}
+.author-note h3 {margin:0;font:27px var(--pixel)}
+.author-note p {margin:.45em 0}
+.author-links {display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.author-links a,.portrait-sources button {background:#24474a;color:#fff0cf;border:2px solid #302c35;padding:8px 12px;box-shadow:inset 0 2px #69827a,2px 3px #302c35;font:20px var(--pixel);text-decoration:none}
+.portrait-sources {position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(390px,92vw);max-height:88dvh;overflow:auto;background:#fff0cb;color:#343037;padding:18px;border:3px solid #43333a;box-shadow:3px 4px #b27a50;font:16px/1.45 system-ui;text-align:left}
+.portrait-sources:not([open]) {display:none!important}
+.portrait-sources::backdrop {background:#16252ccc}
+.portrait-sources h3 {font:26px/1.15 var(--pixel);margin:0 0 8px}
+.portrait-picker .portrait-sources p {font:15px/1.45 system-ui;color:#343037;margin:8px 0}
+.portrait-sources div {display:flex;flex-wrap:wrap;gap:9px}
+.portrait-sources video {width:100%;max-height:31dvh;object-fit:contain;transform:scaleX(-1);background:#203239}
+.portrait-sources [hidden] {display:none!important}
+@media(max-width:530px){.trip-heading #hearts canvas{width:18px;height:18px}#hud #quest{column-gap:7px}.author-note{gap:10px}}
+@media(pointer:coarse){.tips-key{display:none}}

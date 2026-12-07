@@ -84,7 +84,7 @@ const steps: Record<LakeStep, [string, string, string]> = {
   ],
 };
 // Bảng màu đêm giữ lại vùng sáng ấm quanh chiếc đèn trong lều.
-function moonlitCamp(source: HTMLImageElement) {
+function moonlitCamp(source: HTMLCanvasElement) {
   const layer = document.createElement("canvas");
   layer.width = W;
   layer.height = H;
@@ -121,11 +121,24 @@ function moonlitCamp(source: HTMLImageElement) {
   g.putImageData(pixels, 0, 0);
   return layer;
 }
-let lighting: { night: HTMLCanvasElement; water: ReturnType<typeof lakeWeather> } | undefined;
+let lighting: { day: HTMLCanvasElement; night: HTMLCanvasElement; water: ReturnType<typeof lakeWeather> } | undefined;
 function shoreLighting(camp: HTMLImageElement) {
   if (!lighting) {
-    const night = moonlitCamp(camp);
-    lighting = {night, water: lakeWeather(camp, night)};
+    const day = document.createElement("canvas");
+    day.width = W; day.height = H;
+    const g = day.getContext("2d")!;
+    g.drawImage(camp, 0, 0, W, H);
+    // Keep the mat, its woven border and the card players on the same projection.
+    // Remap only the strip of sand around the mat once when the scene is loaded.
+    const xs = [279,318,549,586], ys = [309,317,350,360];
+    const dx = [279,330,537,586], dy = [309,319,348,360];
+    for (let r=0;r<3;r++) for (let c=0;c<3;c++) {
+      const sx = camp.naturalWidth/W, sy = camp.naturalHeight/H;
+      g.drawImage(camp, xs[c]*sx,ys[r]*sy,(xs[c+1]-xs[c])*sx,(ys[r+1]-ys[r])*sy,
+        dx[c],dy[r],dx[c+1]-dx[c],dy[r+1]-dy[r]);
+    }
+    const night = moonlitCamp(day);
+    lighting = {day, night, water: lakeWeather(camp, night)};
   }
   return lighting;
 }
@@ -525,7 +538,7 @@ export function openLake(
     const destination = step === "camera" ? "Đi tới máy ảnh" : step === "group" ? "Đến chiếu bài" : "Đi tới võng";
     waypoint.setAttribute("aria-label",destination);
     waypoint.classList.toggle("group-lens",step==="group");
-    if (step==="group") waypoint.replaceChildren(icon("camera"));
+    if (step==="group") waypoint.replaceChildren(document.createTextNode("[C] "), icon("camera"));
     else waypoint.textContent=destination;
     timeToggle.hidden = true;
     shot.hidden = step !== "framing" && step !== "complete";
@@ -677,7 +690,7 @@ export function openLake(
         link.className = "download";
         link.onclick = () => {
           save.exportedLakePhoto=true;
-          save.lakeFilm=0;
+          save.lakeFilm = 0;
           setTimeout(() => URL.revokeObjectURL(url), 3000);
           change("hammock");
         };
@@ -788,7 +801,12 @@ export function openLake(
   window.addEventListener(
     "keydown",
     (e) => {
-      if (activityOpen() || document.querySelector("#modal[open]")) return;
+      if (activityOpen() || document.querySelector("dialog[open]")) return;
+      if (e.code === "KeyE" && step === "framing") {
+        e.preventDefault();
+        if (!e.repeat) void capture();
+        return;
+      }
       const shortcuts: Record<string, () => void> = {
         KeyB: callbacks.book,
         KeyI: callbacks.settings,
@@ -970,6 +988,11 @@ export function openLake(
           step === "camera" && friendsDone() &&
           Math.abs(pos - cameraX) < 13
         ) {
+          if (!save.cameraStops.includes("may-anh-vang")) {
+            save.cameraStops.push("may-anh-vang");
+            // One exposure goes in the street camera, the second is reserved for the group.
+            save.film += 1;
+          }
           save.lakeFilm = 1;
           callbacks.chime();
           change("group");
@@ -1029,7 +1052,7 @@ export function openLake(
         (step === "roam" && roamNight);
       callbacks.nightMix(afterSleep);
       night += ((afterSleep ? 1 : 0) - night) * Math.min(1, dt * 1.6);
-      ctx.drawImage(pictures.camp, 0, 0, W, H);
+      ctx.drawImage(lighting?.day ?? pictures.camp, 0, 0, W, H);
       if (night > 0.001 && nightCamp) {
         ctx.globalAlpha = night;
         ctx.drawImage(nightCamp, 0, 0, W, H);
@@ -1048,6 +1071,8 @@ export function openLake(
         const swing = Math.round(Math.sin(anim * 1.3) * 3);
         const sequence = [0, 1, 2, 1, 3, 1];
         companion(0, sequence[Math.floor(anim * 4) % 6], 245 + swing, 290, 61);
+        ctx.save();
+        ctx.translate(434,333); ctx.scale(.90,.90); ctx.translate(-434,-333);
         // Shadows and the discard pile share the same patch of woven mat in every pose.
         ctx.fillStyle = "#51374453";
         for (const [x, y] of [
@@ -1099,6 +1124,7 @@ export function openLake(
             3,
           );
         }
+        ctx.restore();
         if (step === "camera" || step === "roam" || step === "hammock") {
           const chatter = Math.floor(t / 4.8) % 4;
           if (Math.abs(pos - 430) < 105 && t % 4.8 < 2.9) {

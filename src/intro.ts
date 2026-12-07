@@ -158,6 +158,8 @@ export function openIntro(
     detail = element("p", "sg-intro-detail");
   const help = element("details", "sg-trial-help");
   const helpToggle = element("summary", "", "?");
+  const tipKey = element("small", "tips-key", "[T]");
+  helpToggle.prepend(tipKey);
   helpToggle.setAttribute("aria-label", "Mở hoặc gấp gợi ý");
   const cue = element("span","sg-lesson-icon");
   cue.setAttribute("aria-hidden","true");
@@ -546,6 +548,11 @@ export function openIntro(
   observer.observe(root);
   function keyboard(event: KeyboardEvent) {
     if (closed) return;
+    if (event.code === "KeyT" && training && !help.hidden && !view.open && !document.querySelector("dialog[open]")) {
+      event.preventDefault();
+      if (event.type === "keydown" && !event.repeat) help.open = !help.open;
+      return;
+    }
     if (event.target === helpToggle && ["Space", "Enter"].includes(event.code)) return;
     if (guide.open) {
       if (event.code === "KeyE" || event.code === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); if (event.type === "keydown" && !event.repeat) guide.close(); }

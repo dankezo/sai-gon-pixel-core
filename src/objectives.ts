@@ -51,6 +51,8 @@ export function addStreetStops(w: World, m: LocationMap) {
       const clearance = Math.min(
         100,
         Math.abs(x-w.checkpoint)-15,
+        w.encounterClearance(x),
+        ...w.photoGuests.map(offset => Math.abs(x-w.photoX-offset)-14),
         ...w.spots.map(
           (s) =>
             Math.abs(s.x - x) -
@@ -77,6 +79,10 @@ export function addStreetStops(w: World, m: LocationMap) {
       y: 0,
       note: "",
     });
+  if (!w.spots.some(s => s.kind === "camera")) {
+    w.spots.push({kind:"camera", id:"may-anh-" + m.site.id, name:"Máy ảnh", note:"Cuộn phim hai kiểu.",
+      x:position(m.start + (m.end-m.start)*0.34), y:0});
+  }
   for (const desired of [m.start + 76, m.end - 100]) {
     let winner: number | undefined,
       score = Infinity;

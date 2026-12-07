@@ -219,9 +219,105 @@ export function personalPortrait(
   reset.textContent = "Dùng nhân vật";
   reset.hidden = true;
   status.setAttribute("role", "status");
-  choose.onclick = () => input.click();
+  const sources = document.createElement("dialog");
+  sources.className = "portrait-sources";
+  sources.setAttribute("aria-label", "Chọn ảnh chân dung");
+  const title = document.createElement("h3");
+  title.textContent = "Bạn muốn dùng ảnh nào?";
+  const privacy = document.createElement("p");
+  privacy.textContent = "Ảnh gốc và hình từ camera chỉ được xử lý trên thiết bị. Game chỉ lưu tấm ảnh ghép bạn đã chụp vào album của trình duyệt này.";
+  const message = document.createElement("p");
+  message.setAttribute("role", "status");
+  const video = document.createElement("video");
+  video.autoplay = true;
+  video.playsInline = true;
+  video.muted = true;
+  video.hidden = true;
+  const controls = document.createElement("div");
+  function option(label: string, action: () => void) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.onclick = action;
+    controls.append(button);
+    return button;
+  }
+  let stream: MediaStream | undefined, session = 0;
+  const stopStream = () => {
+    session++;
+    stream?.getTracks().forEach(track => track.stop());
+    stream = undefined;
+    video.srcObject = null;
+    video.hidden = true;
+  };
+  function dismiss() {
+    stopStream();
+    if (sources.open) sources.close();
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("pagehide", dismiss);
+  }
+  const onVisibility = () => { if (document.hidden) dismiss(); };
+  const camera = option("Dùng camera", async () => {
+    stopStream();
+    const current = session;
+    camera.disabled = true;
+    message.textContent = "Cho phép dùng camera trước để chụp chân dung.";
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("unavailable");
+      const media = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:"user",width:{ideal:800},height:{ideal:800}}});
+      if (session !== current || !sources.open) {
+        media.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream = media;
+      video.srcObject = media;
+      video.hidden = false;
+      await video.play();
+      if (session !== current) return;
+      take.hidden = false;
+      camera.hidden = true;
+      message.textContent = "Nhìn vào ống kính rồi bấm Lấy khung hình.";
+      take.focus();
+    } catch (error) {
+      if (session !== current) return;
+      stopStream();
+      message.textContent = error instanceof DOMException && error.name === "NotAllowedError"
+        ? "Quyền camera chưa được cấp. Bạn có thể chọn ảnh có sẵn."
+        : "Chưa mở được camera. Hãy chọn ảnh có sẵn hoặc thử lại.";
+    } finally { if (session === current || !stream) camera.disabled = false; }
+  });
+  const take = option("Lấy khung hình", () => {
+    if (!video.videoWidth || !stream) return;
+    const frame = document.createElement("canvas");
+    frame.width = video.videoWidth; frame.height = video.videoHeight;
+    const ctx = frame.getContext("2d")!;
+    ctx.translate(frame.width,0); ctx.scale(-1,1);
+    ctx.drawImage(video,0,0);
+    dismiss();
+    const token = session;
+    busy(true);
+    frame.toBlob(blob => {
+      if (token !== session || !box.isConnected) return;
+      if (!blob) {busy(false); status.textContent = "Chưa lấy được khung hình. Hãy thử lại."; return;}
+      void useFile(new File([blob], "chan-dung.jpg", {type:"image/jpeg"}));
+    }, "image/jpeg", .92);
+  });
+  option("Chọn ảnh có sẵn", () => { dismiss(); input.click(); });
+  option("Quay lại", dismiss);
+  sources.append(title,privacy,video,message,controls);
+  sources.addEventListener("cancel", event => {event.preventDefault(); dismiss();});
+  sources.addEventListener("keydown", event => event.stopPropagation());
+  choose.onclick = () => {
+    if (sources.open) return;
+    take.hidden = true; camera.hidden = false; camera.disabled = false;
+    message.textContent = "";
+    sources.showModal();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", dismiss);
+  };
   let controller: AbortController | undefined;
   function cancel() {
+    dismiss();
     controller?.abort();
     controller = undefined;
   }
@@ -233,9 +329,7 @@ export function personalPortrait(
     status.textContent = "";
     reset.hidden = true;
   };
-  input.onchange = async () => {
-    const file = input.files?.[0];
-    if (!file) return;
+  async function useFile(file: File) {
     cancel();
     const task = (controller = new AbortController());
     status.textContent = "Đang tách nền trên máy…";
@@ -259,6 +353,7 @@ export function personalPortrait(
       }
     }
   };
-  box.append(choose, input, reset, status);
+  input.onchange = () => { const file=input.files?.[0]; if (file) void useFile(file); };
+  box.append(choose, input, reset, status, sources);
   return { box, cancel };
 }

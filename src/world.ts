@@ -386,7 +386,7 @@ export const streetChallenges = [
   {
     id: "market-bag",
     name: "Né cú giật túi",
-    hint: "Sau kệ phở, chú ý kẻ bịt mặt khom vai lấy đà. Canh lúc hắn lao tới để nhảy qua hoặc vượt bằng xe Cúp.",
+    hint: "Qua quầy phở, chú ý kẻ bịt mặt khom vai lấy đà. Canh lúc hắn lao tới để nhảy qua hoặc vượt bằng xe Cúp.",
   },
   {
     id: "roof-photo",
@@ -1429,6 +1429,11 @@ export class World {
   checkpoint = streetCheckpoint;
   // Footprints use the same world coordinates as collisions and camera framing.
   shopfronts: number[] = [];
+  encounterClearance(x: number) {
+    const dog = this.dogHome >= this.start && this.dogHome < this.length
+      ? Math.max(this.dogLeft - x, x - this.dogRight) - 18 : Infinity;
+    return Math.min(dog, Math.abs(this.thiefHome - x) - 45);
+  }
   clearFootprint(x: number, radius: number, paths = true) {
     if (x - radius < this.start + 8 || x + radius > this.length - 8)
       return false;
@@ -1628,6 +1633,7 @@ export class World {
   rideLeft = 0;
   fuelReadyAt = 0;
   hasCamera = false;
+  collectedCameras = new Set<string>();
   collectedSecrets = new Set<string>();
   private pickups: Spot[] = [];
   stamped: readonly string[] = [];
@@ -1702,8 +1708,8 @@ export class World {
     foodNames[c].forEach((name, i) =>
       this.spots.push({
         id: "food-" + c + "-" + i,
-        x: i ? [1720, 1840, 1900, 1052, 1830][c] : 470,
-        y: c === 3 && i ? -26 : 0,
+        x: i ? [1720, 1840, 1900, 1124, 1830][c] : 470,
+        y: 0,
         name,
         note: foodNotes[c][i],
         kind: "food",
@@ -1858,7 +1864,7 @@ export class World {
       if (spot.kind !== "camera" && spot.kind !== "secret") continue;
       if (
         spot.kind === "camera"
-          ? this.hasCamera
+          ? this.collectedCameras.has(spot.id)
           : this.collectedSecrets.has(spot.id)
       )
         continue;
@@ -1869,7 +1875,10 @@ export class World {
         this.y < spot.y - 18
       )
         continue;
-      if (spot.kind === "camera") this.hasCamera = true;
+      if (spot.kind === "camera") {
+        this.hasCamera = true;
+        this.collectedCameras.add(spot.id);
+      }
       else this.collectedSecrets.add(spot.id);
       this.pickups.push(spot);
     }
@@ -2183,7 +2192,7 @@ export class World {
   drawPickupArrows(ctx: Ctx, width: number, camera: number, ground: number, time: number) {
     const bob = Math.round(Math.sin(time * 2.7));
     for (const spot of this.spots) {
-      const offset = spot.kind === "camera" && !this.hasCamera ? 36
+      const offset = spot.kind === "camera" && !this.collectedCameras.has(spot.id) ? 36
         : spot.kind === "secret" && !this.collectedSecrets.has(spot.id) ? 25
         : spot.id === this.mapId && !this.stamped.includes(spot.id) ? 41 : 0;
       const x = Math.round(spot.x - camera);
@@ -2618,7 +2627,7 @@ export class World {
     for (const s of this.spots) {
       if (!visible(s.x) || ["selfie", "job", "pet"].includes(s.kind)) continue;
       if (s.kind === "camera") {
-        if (!this.hasCamera) {
+        if (!this.collectedCameras.has(s.id)) {
           groundShadow(ctx, s.x, s.y, 15, 2, this.chapter);
           const y = s.y - 18 + Math.round(Math.sin(time * 2.4) * 2);
           rect(ctx, s.x - 9, s.y - 2, 17, 2, "#665348");
@@ -2645,22 +2654,8 @@ export class World {
         continue;
       }
       if (s.kind === "food") {
-        const counterLane = s.y ? 0 : -16;
+        const counterLane = -16;
         groundShadow(ctx, s.x + 1, counterLane, 52, 4, this.chapter);
-        if (s.y < 0) {
-          // The upper serving window belongs to a masonry shop at sidewalk level.
-          const left = s.x - 23,
-            top = s.y - 1;
-          rect(ctx, left, top, 48, -top, "#857764");
-          rect(ctx, left + 2, top + 3, 44, -top - 6, "#ac9170");
-          rect(ctx, left + 5, top + 7, 17, -top - 7, "#6e6157");
-          rect(ctx, left + 24, top + 7, 16, -top - 7, "#7c7364");
-          for (let slat = top + 9; slat < -2; slat += 3) {
-            rect(ctx, left + 6, slat, 15, 1, "#927f69");
-            rect(ctx, left + 25, slat, 14, 1, "#9b8d77");
-          }
-          rect(ctx, left + 1, -3, 45, 2, "#a6a08c");
-        }
         stall(
           ctx,
           s.x,

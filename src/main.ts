@@ -438,6 +438,7 @@ function enter(
   by("context").hidden = true;
   lastNear = "";
   world.hearts = Math.max(1, Math.min(3, hearts));
+  world.collectedCameras = new Set(save.cameraStops);
   world.hasCamera = save.camera;
   world.collectedSecrets = new Set(save.secrets);
   world.rideLeft = save.rideLeft;
@@ -551,6 +552,8 @@ function pause() {
       itinerary.length +
       " dấu phố",
   );
+  const author = button("Về tác giả", aboutAuthor, "author-inline");
+  panel.querySelector("p")?.append(" · ",author);
   actions(
     button("Tiếp tục", close, "primary"),
     button("Mở sổ dấu", album),
@@ -574,6 +577,31 @@ function pause() {
         ]
       : []),
   );
+}
+function aboutAuthor() {
+  modal("SAIGON PIXEL CORE", "Về tác giả");
+  const article = document.createElement("div");
+  article.className = "author-note";
+  const portrait = document.createElement("img");
+  portrait.src = (window as Window & {saigonArt?:Record<string,string>}).saigonArt?.["portrait-danny"] ?? new URL("art/portrait-danny.webp",document.baseURI).href;
+  portrait.alt = "Danny Phan, chân dung pixel";
+  const text = document.createElement("div");
+  const name = document.createElement("h3");
+  name.textContent = "Danny Phan";
+  const message = document.createElement("p");
+  message.textContent = "Cảm ơn bạn đã đi hết hành trình vừa rồi :) Đó chính là những tình cảm của mình dành cho Sài Gòn và những người bạn ở đây, mong một ngày có thể quay lại nơi đây! Cheers!";
+  text.append(name,message);
+  article.append(portrait,text);
+  const links = document.createElement("nav");
+  links.className = "author-links";
+  for (const [label,url] of [["Thăm Hà Nội · Nếp Giấy","https://dankezo.github.io/nep-giay/"],["GitHub trò chơi","https://github.com/dankezo/sai-gon-pixel-core"],["Xem thêm · Danny Phan","https://dannyphan.me/"]]) {
+    const a = document.createElement("a");
+    a.textContent = label + " ↗";
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    links.append(a);
+  }
+  panel.append(article,links);
+  actions(button("Quay lại", pause));
 }
 function routeInfo(n: number) {
   modal("CHƯƠNG 0" + (n + 1), chapters[n].name, chapters[n].desc);
@@ -731,7 +759,7 @@ function photoGallery(list: HTMLElement, fromHome = false) {
     const instructions = document.createElement("p");
     instructions.textContent = fromHome ? "Ảnh bạn chụp trong hành trình sẽ hiện ở đây." : world.hasCamera
       ? "Đến dấu máy ảnh trên phố, căn góc và bấm Chụp ảnh."
-      : "Nhảy lên ghế đá trên đường Lê Duẩn để nhặt máy ảnh.";
+      : "Chạm vào chiếc máy ảnh trên phố để nhận hai kiểu phim.";
     list.prepend(instructions);
     return;
   }
@@ -1048,14 +1076,9 @@ function updateQuest() {
   for (const task of objectives(locationMap, catalogue[world.chapter], save)) {
     const el = document.createElement("span");
     el.className = task.done >= task.total ? "checked" : "";
-    el.textContent =
-      task.done +
-      "/" +
-      task.total +
-      " " +
-      (["Dấu", "Selfie", "Điểm ăn", "Thư"].includes(task.name)
-        ? task.name
-        : "Việc phố");
+    const label = ["Dấu", "Selfie", "Điểm ăn", "Thư"].includes(task.name) ? task.name : "Việc phố";
+    el.textContent = label + (task.total > 1 ? " " + task.done + "/" + task.total : "");
+    el.setAttribute("aria-label", task.name + " " + task.done + "/" + task.total);
     el.title = task.name;
     q.append(el);
   }
@@ -1079,7 +1102,7 @@ function streetChecklist() {
       (task.name === "Selfie"
         ? world.hasCamera
           ? "Đứng giữa hai khách chụp ảnh rồi mở máy."
-          : "Máy ảnh ở ghế đá trên đường Lê Duẩn."
+          : "Trên phố có máy ảnh với hai kiểu phim. Tìm mũi tên xanh."
         : task.name === jobNames.cat
           ? "Gặp bà áo tím ở Đường Sách."
           : task.name === jobNames.bin
@@ -1232,10 +1255,9 @@ function interact() {
       const tip = document.createElement("p");
       tip.className = "quest-note";
       tip.textContent =
-        "Máy ảnh trên ghế đá thứ hai ở Lê Duẩn. Nhảy chạm máy để nhặt.";
+        "Chiếc máy ảnh có mũi tên xanh trên phố này chứa hai kiểu phim.";
       panel.append(tip);
       actions(
-        button("Đến phố Lê Duẩn", () => enter(0, 335), "primary"),
         button("Đi tiếp", close),
       );
     } else
@@ -1350,7 +1372,7 @@ function collect(s: Spot) {
 async function photo(chosen?: Spot) {
   if (dialog.open) return;
   if (!world.hasCamera) {
-    say("Tìm máy ảnh trên bậc ghế ở phố Lê Duẩn.", 4);
+    say("Tìm máy ảnh có mũi tên xanh trên phố này.", 4);
     return;
   }
   if (save.film <= 0) {
@@ -1507,6 +1529,12 @@ const codes: Record<string, string> = {
 };
 addEventListener("keydown", (e) => {
   if (activityOpen()) return;
+  if (e.code === "KeyT" && !e.ctrlKey && !e.metaKey && !dialog.open && special.hidden) {
+    const tips = by("keys") as HTMLDetailsElement;
+    if (!e.repeat) tips.open = !tips.open;
+    e.preventDefault();
+    return;
+  }
   if (e.target instanceof HTMLElement && e.target.closest("#keys summary") && ["Space","Enter"].includes(e.code)) return;
   if (
     dialog.open &&
@@ -1895,7 +1923,7 @@ function frame(ts: number) {
         }
       }
       const venueDistance = Math.abs(world.x - locationMap.site.x);
-      const traffic = nearestMotor(world.x,world.chapter,save.motion ? t : 0);
+      const traffic = nearestMotor(world.x,world.chapter,t);
       const eatDistance = Math.min(
         300,
         ...world.spots
@@ -1903,7 +1931,7 @@ function frame(ts: number) {
           .map((s) => Math.abs(s.x - world.x)),
       );
       audio.motor(
-        save.sound && save.motion ? traffic.level : 0,
+        save.sound ? traffic.level : 0,
         traffic.pan,
       );
       const photoDistance = Math.abs(world.x - world.photoX);
@@ -1927,10 +1955,11 @@ function frame(ts: number) {
       );
       for (const item of world.takePickups()) {
         if (item.kind === "camera") {
-          save.film = 6;
-          awardChallenge(0);
+          save.film += 2;
+          save.cameraStops.push(item.id);
+          if (item.id === "may-anh") awardChallenge(0);
           if (save.sound) audio.stamp();
-          say("Đã nhặt máy ảnh · 6 kiểu phim · C để chụp.", 4);
+          say("Nhặt máy ảnh · +2 kiểu phim · [C] chụp ảnh.", 4);
         } else {
           if (!save.secrets.includes(item.id)) collect(item);
         }

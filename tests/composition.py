@@ -22,7 +22,7 @@ def check_camera(page):
     previous=image()
     for name in ("Vẫy tay","Thả tim","Tự nhiên"):
         pose.click()
-        assert name in pose.inner_text()
+        assert name in pose.get_attribute("aria-label")
         current=image()
         assert sum(ImageStat.Stat(ImageChops.difference(previous,current)).mean)>3
         previous=current
@@ -87,7 +87,7 @@ def run(browser, url):
         selector=pg.get_by_role("button",name="Đổi dáng chụp",exact=False)
         selector.focus()
         selector.press("Enter")
-        assert "Vẫy tay" in selector.inner_text() and pg.locator(".lake-stage").get_attribute("data-step")=="framing"
+        assert "Vẫy tay" in selector.get_attribute("aria-label") and pg.locator(".lake-stage").get_attribute("data-step")=="framing"
         for step in ["framing","complete"]:
             if step=="complete":
                 # Exercise the stored photo retrieval path separately from the live viewfinder.

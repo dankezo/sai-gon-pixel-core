@@ -45,7 +45,7 @@ def trial(page):
     page.get_by_role("button",name="Mở máy ảnh",exact=True).click()
     pose=page.get_by_role("button",name="Đổi dáng chụp",exact=False)
     pose.click()
-    assert "Vẫy tay" in pose.inner_text()
+    assert "Vẫy tay" in pose.get_attribute("aria-label")
     page.get_by_role("button",name="Chụp thử",exact=True).click()
     page.keyboard.down("ArrowRight")
     intro.wait_for(state="detached",timeout=12000)

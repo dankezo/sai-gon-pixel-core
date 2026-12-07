@@ -151,7 +151,8 @@ export function poseButton(change: (pose: number) => void) {
   button.className = "pose-choice";
   let index = 0;
   const label = () => {
-    button.textContent = "Dáng · " + poses[index];
+    button.textContent = "Đổi dáng";
+    button.title = poses[index];
     button.setAttribute("aria-label", "Đổi dáng chụp, hiện tại " + poses[index]);
   };
   label();

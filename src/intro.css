@@ -442,3 +442,5 @@
 
 .sg-intro-caption{left:50%;right:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:calc(100% - 24px)}
 @media(max-width:540px){.sg-intro .sg-intro-caption{left:50%;max-width:calc(100% - 24px)}}
+
+.sg-trial-help[open] .tips-key{display:none}

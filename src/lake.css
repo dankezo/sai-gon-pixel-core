@@ -370,3 +370,6 @@
 
 .lake-stage .lake-street-exit.during-scene{bottom:auto;top:max(59px,calc(env(safe-area-inset-top) + 53px))}
 @media(max-width:500px){.lake-stage .lake-street-exit.during-scene{top:max(54px,calc(env(safe-area-inset-top) + 50px));left:auto;right:8px}}
+
+.lake-stage .lake-station.group-lens,.lake-stage .lake-station.group-lens.at-target {display:flex;align-items:center;justify-content:center;gap:4px;color:#fff0c2;font:18px/1 var(--pixel);text-shadow:1px 1px #322739,-1px 1px #322739,1px -1px #322739,-1px -1px #322739}
+.lake-stage .lake-station.group-lens[hidden] {display:none}

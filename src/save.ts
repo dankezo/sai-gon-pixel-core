@@ -25,6 +25,7 @@ export interface Save {
   version: 1;
   hearts: number;
   mode: "explore" | "challenge";
+  cameraStops: string[];
   film: number;
   lakeFilm: number;
   exportedLakePhoto: boolean;
@@ -74,6 +75,7 @@ export function load(): Save {
     version: 1,
     hearts: 3,
     mode: "explore",
+    cameraStops: [],
     film: 0,
     lakeFilm: 0,
     exportedLakePhoto: false,
@@ -108,7 +110,7 @@ export function load(): Save {
     if (v?.version !== 1) return defaults;
     defaults.mode = v.mode === "challenge" ? "challenge" : "explore";
     defaults.film = Number.isInteger(v.film)
-      ? Math.max(0, Math.min(12, v.film))
+      ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, v.film))
       : v.camera
         ? 6
         : 0;
@@ -120,6 +122,7 @@ export function load(): Save {
       : 0;
     for (const k of [
       "jobs",
+      "cameraStops",
       "viewpoints",
       "stamps",
       "foods",
@@ -134,6 +137,7 @@ export function load(): Save {
             ),
           ]
         : [];
+    if (v.camera && !Array.isArray(v.cameraStops)) defaults.cameraStops = ["may-anh"];
     for (const k of [
       "exportedLakePhoto",
       "started",

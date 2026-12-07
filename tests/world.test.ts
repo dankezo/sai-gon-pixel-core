@@ -219,13 +219,15 @@ test("Ba lần chó cắn mới gọi xe cứu thương, sau đó chỉ phát m�
   assert.equal(w.x, 1114);
   assert.equal(w.resets, 1);
 });
-test("Mười quầy nhận diện theo dụng cụ và món ăn; có quầy nằm trên lối cao", () => {
+test("Mười quầy nhận diện theo dụng cụ và món ăn; quầy phở nằm trên vỉa hè sau kệ", () => {
   const foods = Array.from(
     { length: 5 },
     (_, i) => new World(i, "Dũng"),
   ).flatMap((w) => w.spots.filter((s) => s.kind === "food"));
   assert.equal(new Set(foods.map((s) => foodOrder(s).prompt)).size, 10);
-  assert.ok(foods.some((s) => s.y < 0));
+  const pho = foods.find(s => s.name === "Phở")!;
+  assert.equal(pho.y, 0);
+  assert.ok(pho.x > 1073 + 30);
   for (const f of foods) {
     const order = foodOrder(f);
     assert.equal(new Set(order.choices).size, 3);
