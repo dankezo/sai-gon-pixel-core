@@ -14,7 +14,7 @@ Sài Gòn Pixel Core là game pixel đi cảnh miễn phí trên trình duyệt.
 
 | Mốc | Cảnh chơi |
 | --- | --- |
-| 00:00–00:09 | Cuộc hẹn bên hồ. Dũng đáp dù ở Tân Sơn Nhất rồi chạy xe Cúp qua Nhà thờ Đức Bà. |
+| 00:00–00:09 | Tên game và tác giả hiện bên trái khi máy bay ngang qua Sài Gòn. Dũng đáp dù ở Tân Sơn Nhất rồi chạy xe Cúp qua Nhà thờ Đức Bà. |
 | 00:09–00:22 | Đóng dấu, đi bộ trên Đường Sách, chụp selfie và tìm Mướp trong sân nhà bà Sáu. |
 | 00:22–00:28 | Phố Bùi Viện lên đèn. Bốn nốt nhạc đưa Trang vào điệu nhảy. |
 | 00:28–00:41 | Gặp cả nhóm bên hồ, kéo cần cùng Trích và đánh đàn với Mi. |
@@ -25,6 +25,7 @@ Trailer *Hẹn ở bờ hồ* dài 47,6 giây, khung ngang 1920 × 1080, 60 hìn
 ## Tài liệu
 
 - [Chỉ đạo mỹ thuật và mã nguồn](../README.md)
+- [Ảnh bìa chia sẻ · JPG 1200 × 630](../public/media/sai-gon-pixel-core-share.jpg)
 - [Các lớp hình, ánh sáng và sprite](art-direction.md)
 - [Ảnh tư liệu địa danh và ghi công](../src/place-photos.json)
 - [Nếp Giấy · Hà Nội](https://dankezo.github.io/nep-giay/)
