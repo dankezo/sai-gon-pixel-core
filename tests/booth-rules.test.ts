@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {fresh,action,advance,seconds,BITE} from '../public/cau-ca/rules.mjs';
+const r=()=>0;
+test('no countdown before start',()=>{assert.equal(seconds(fresh(),1e6),60);assert.equal(advance(fresh(),1e6).phase,'ready');});
+test('60 real seconds, expires while away',()=>{const s=action(fresh(),100,r);assert.equal(seconds(s,10_100),50);assert.equal(advance(s,60_100,r).phase,'done');});
+test('early input cannot score',()=>{const s=action(action(fresh(),0,r),1799,r);assert.equal(s.fish,0);assert.equal(s.message,'early');});
+test('third catch earns stamp, replay resets state',()=>{let s=action(fresh(),0,r);for(let i=1;i<=3;i++){s=action(s,s.due,r);assert.equal(s.fish,i);}assert.equal(s.message,'earned');s=advance(s,s.end,r);assert.equal(s.message,'stamp');s=action(s,80_000,r);assert.equal(s.fish,0);assert.equal(seconds(s,80_000),60);});
+test('miss is exclusive at exact close',()=>{const s=action(fresh(),0,r);assert.equal(action(s,s.due+BITE,r).fish,0);assert.equal(advance(s,s.due+BITE,r).message,'miss');});
+test('cannot claim a fish after expiry even on a live bite',()=>{const s={...action(fresh(),0,r),phase:'bite',due:59500};assert.equal(action(s,60000,r).fish,0);});
+test('one press on a bite does not double count',()=>{let s=action(fresh(),0,r);s=action(s,s.due,r);s=action(s,1800,r);assert.equal(s.fish,1);});
+test('late tap keeps the missed-cast result and only schedules once',()=>{const s=action(fresh(),0,r);let called=0;const a=action(s,s.due+BITE,()=>{called++;return 0;});assert.equal(a.message,'miss');assert.equal(a.fish,0);assert.equal(called,1);});
+test('early taps do not postpone the next bite',()=>{const s=action(fresh(),0,r);assert.equal(action(s,500,r).due,s.due);});
