@@ -1,0 +1,10 @@
+#stage[data-booth] .hud-fold,#stage[data-booth] #quest,#stage[data-booth] #album,#stage[data-booth] #map-open,#stage[data-booth] #settings,#stage[data-booth] #pause,#stage[data-booth] .route-progress{display:none!important}
+#stage[data-booth] #hud .location{max-width:49vw}
+#street-booth-status{position:absolute;z-index:7;top:max(4.05rem,env(safe-area-inset-top));right:clamp(.5rem,2vw,1.5rem);min-width:8.8rem;max-width:min(48vw,15rem);padding:.5rem .7rem;background:#203539ed;color:#ffedce;border:1px solid #9cc9b8;border-radius:.45rem;pointer-events:none;font:600 13px/1.28 system-ui,sans-serif;box-shadow:0 2px 0 #152a2f;display:grid;gap:.2rem;text-align:left}
+#street-booth-status small{font-size:10px;letter-spacing:.1em;color:#b8dacb} #street-booth-status strong{font-variant-numeric:tabular-nums} #street-booth-status[hidden]{display:none}
+.booth-panel{max-width:min(36rem,95vw)} .booth-steps{display:grid;gap:.55rem;margin:1rem 0;line-height:1.35} .booth-panel .booth-chip{color:#365951;font-weight:700}
+@media(max-width:630px){#street-booth-status{top:max(3.15rem,env(safe-area-inset-top));font-size:11px;max-width:44vw;min-width:0;padding:.35rem .45rem}}
+
+.booth-souvenir{display:block;width:min(100%,27rem);max-height:34dvh;height:auto;object-fit:contain;margin:.8rem auto .3rem;border:4px solid #fff3d5;image-rendering:pixelated}
+
+#street-booth-status b{padding-top:.25rem;margin-top:.12rem;border-top:1px solid #77998f;color:#ffdf9e;font-weight:750}

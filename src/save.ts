@@ -69,7 +69,7 @@ export function restartSave() {
     /* A reload also resets an in-memory run. */
   }
 }
-export function load(): Save {
+export function load(ephemeral = false): Save {
   const defaults: Save = {
     version: 1,
     hearts: 3,
@@ -102,6 +102,7 @@ export function load(): Save {
     fuelReadyAt: 0,
     challenges: [],
   };
+  if (ephemeral) return defaults;
   try {
     localStorage.setItem("sgpix.active-slot", key);
     const v = JSON.parse(localStorage.getItem(key) ?? "null");

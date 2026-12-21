@@ -20,6 +20,9 @@ import { musicCredit } from "./music-credit";
 import "./style.css";
 import "./pixel.css";
 import "./hud.css";
+import "./booth-route.css";
+import { boothDirection } from "./booth-direction";
+import { BOOTH_LENGTH, BOOTH_MAP, boothFinish, boothSeconds, createBoothRun, isStreetBooth, type BoothResult } from "./booth-route";
 import { locationMaps, type LocationMap } from "./locations";
 import { streetDetails, photoVisitors, loadStreetCast } from "./venues";
 import { drawStreetLife, installTraffic, lightWheelsNear } from "./streetlife";
@@ -77,8 +80,14 @@ const rideControl = by("ride-button"),
   rideText = by("ride-label"),
   rideShortcut = by("ride-key"),
   staminaBar = by<HTMLProgressElement>("stamina");
-const save = load(),
+const boothMode = isStreetBooth(location.search);
+const save = load(boothMode),
   audio = new CityAudio();
+let boothRun = createBoothRun();
+let boothPhoto: HTMLCanvasElement | undefined;
+let boothBadge: HTMLElement | undefined;
+let boothBadgeState = "";
+let boothLanguage: "vi" | "en" = "vi";
 const catalogue = chapters.map((_, i) => new World(i, "Dũng").spots);
 const maps = locationMaps(
   catalogue,
@@ -150,7 +159,7 @@ function clearInput() {
   accum = 0;
 }
 function saveNow() {
-  if (!streetStarted) return;
+  if (!streetStarted || boothMode) return;
   save.x = world.x;
   save.mapId = locationMap.site.id;
   save.hearts = world.hearts;
@@ -296,10 +305,10 @@ function modal(kicker: string, title: string, body = "") {
 }
 dialog.addEventListener("cancel", (event) => {
   event.preventDefault();
-  close();
+  if (!boothMode || (boothRun.deadline && !boothRun.result)) close();
 });
 dialog.addEventListener("click", (e) => {
-  if (e.target === dialog) close();
+  if (e.target === dialog && (!boothMode || (boothRun.deadline && !boothRun.result))) close();
 });
 function actions(...buttons: HTMLElement[]) {
   const a = document.createElement("div");
@@ -480,6 +489,13 @@ function enter(
     render();
     stage.dataset.ready = m.site.id;
     titleCard(m);
+    if (boothMode && !boothRun.deadline) {
+      boothRun.deadline = performance.now() + BOOTH_LENGTH;
+      updateBoothBadge(performance.now());
+      transition.reveal();
+      return;
+    }
+    if (boothMode) { transition.reveal(); return; }
     audio.streetScore(itinerary.indexOf(m), save.music);
     transition.reveal();
     const index = itinerary.indexOf(m);
@@ -1181,6 +1197,17 @@ function stampLandmark(map: LocationMap) {
 }
 function readLandmark() {
   const map = locationMap, site = map.site;
+  if (boothMode) {
+    modal("MỘT VÒNG Ở BOOTH", site.name,
+      boothLanguage === "vi" ? site.note : "The twin towers mark a corner of Paris Commune Square. Take its stamp, then follow the street to the east exit.");
+    actions(button(boothLanguage === "vi" ? "Đóng dấu · Đi tiếp" : "Collect stamp · Keep walking", () => {
+      close();
+      if (!boothRun.stamped) stampLandmark(map);
+      boothRun.stamped = true;
+      updateBoothBadge(performance.now());
+    }, "primary"));
+    return;
+  }
   modal("SỔ ĐỊA DANH", site.name, history[site.id] ?? site.note);
   readingLandmark = map;
   panel.querySelector("p")?.before(documentaryPhoto(site.id, site.name));
@@ -1284,7 +1311,7 @@ function interact() {
     return;
   }
   if (s.kind === "exit") {
-    if (locationMap !== itinerary[itinerary.length - 1]) crossStreet(1);
+    if (boothMode || locationMap !== itinerary[itinerary.length - 1]) crossStreet(1);
     else if (canVisitLake()) visitLake();
     else map();
     return;
@@ -1311,6 +1338,17 @@ function interact() {
   else if (s.kind === "secret") collect(s);
 }
 function crossStreet(direction: number) {
+  if (boothMode) {
+    if (direction > 0 && !held.has("booth-exit-hint")) {
+      const result = boothFinish(boothRun, performance.now(), true);
+      if (result) finishBooth(result);
+      else {
+        held.add("booth-exit-hint");
+        say(boothLanguage === "vi" ? "Ghé bảng Nhà thờ Đức Bà để đóng dấu trước nhé." : "Collect the Notre-Dame stamp before leaving.", 4);
+      }
+    }
+    return;
+  }
   const next = itinerary[itinerary.indexOf(locationMap) + direction];
   if (!next || (direction > 0 && !gate())) return;
   held.delete("gate-message");
@@ -1398,6 +1436,17 @@ async function photo(chosen?: Spot) {
         snap.getContext("2d")!.drawImage(preview, 0, 0);
         const atSpot = Math.abs(world.x - world.photoX) <= 33,
           framed = lens.framed();
+        if (boothMode) {
+          boothPhoto = snap;
+          boothRun.photographed = true;
+          save.film = Math.max(0, save.film - 1);
+          showPrint(stage, snap, by("camera"), save.motion);
+          close();
+          shutterFlash(stage, save.motion);
+          sync();
+          updateBoothBadge(performance.now());
+          return;
+        }
         snap.toBlob(async (blob) => {
           if (!blob) {
             shutter.disabled = false;
@@ -1450,15 +1499,21 @@ async function photo(chosen?: Spot) {
       "primary",
     );
     const pose = poseButton(lens.setPose);
-    const picker = personalPortrait(image => { lens.setPersonal(image); pose.hidden = Boolean(image); }, value => {
-      shutter.disabled = value;
-      progress(value ? "Đang tách nền…" : "");
-    }, playShutter);
-    dialog.addEventListener("close",picker.cancel,{once:true});
+
     shutter.textContent = "Chụp";
     shutter.prepend(icon("camera"));
     shutter.setAttribute("aria-label", "Chụp ảnh");
-    actions(button("Đổi bên", () => lens.flip()), pose, picker.box, shutter);
+    const flip = button("Đổi bên", () => lens.flip());
+    if (boothMode) {
+      actions(flip, pose, shutter);
+    } else {
+      const picker = personalPortrait(image => { lens.setPersonal(image); pose.hidden = Boolean(image); }, value => {
+        shutter.disabled = value;
+        progress(value ? "Đang tách nền…" : "");
+      }, playShutter);
+      dialog.addEventListener("close",picker.cancel,{once:true});
+      actions(flip, pose, picker.box, shutter);
+    }
     preview.focus({ preventScroll: true });
   } catch {
     if (preview.isConnected && dialog.open)
@@ -1471,6 +1526,7 @@ async function photo(chosen?: Spot) {
 }
 function key(code: string, down: boolean) {
   if (dialog.open || !special.hidden || activityOpen()) return;
+  if (boothMode && (boothRun.result || !boothRun.deadline || ["settings", "map", "pause", "album"].includes(code))) return;
   if (down) {
     if (!held.has(code)) {
       if (code === "jump") pressed = true;
@@ -1861,9 +1917,9 @@ function hint(near: Spot | undefined) {
   if (lastNear !== key) {
     lastNear = key;
     const name = lens ? "Selfie" : focus.kind === "pet" ? "Vuốt" : focus.kind === "food" ? "Ăn thử"
-      : ["stamp","bonus","place"].includes(focus.kind) ? (save.stamps.includes(focus.id) ? "Đọc thẻ" : "Đóng dấu")
+      : ["stamp","bonus","place"].includes(focus.kind) ? (boothMode && boothLanguage === "en" ? "Collect stamp" : save.stamps.includes(focus.id) ? "Đọc thẻ" : "Đóng dấu")
       : focus.kind === "job" ? (({cat:"Hỏi thăm bà Sáu",bin:"Hỏi chuyện cô Tư",dance:"Trò chuyện với Vy"} as Record<string,string>)[focus.id] ?? focus.name)
-      : focus.kind === "ride" ? "Lên xe Cúp" : focus.kind === "exit" ? "Sang phố" : focus.name;
+      : focus.kind === "ride" ? "Lên xe Cúp" : focus.kind === "exit" ? (boothMode ? (boothLanguage === "vi" ? "Về đích" : "Finish") : "Sang phố") : focus.name;
     contextButton.textContent = (touch ? "" : "[E] ") + (lens && touch ? "Chụp" : name);
     if (lens && touch) contextButton.prepend(icon("camera"));
     contextButton.setAttribute("aria-label", lens ? (world.hasCamera ? "Chụp selfie" : "Tìm máy ảnh") : contextButton.textContent);
@@ -1878,6 +1934,11 @@ let stride = 0,
 let lastAmbience = -Infinity;
 let wheelsWithinEarshot = false, nextWheelPass = 0;
 function frame(ts: number) {
+  if (boothMode && boothRun.deadline && !boothRun.result) {
+    const result = boothFinish(boothRun, ts, false);
+    if (result) finishBooth(result);
+    updateBoothBadge(ts);
+  }
   if (strokes && (world.near()?.kind !== "pet" || world.rideLeft || !special.hidden || dialog.open || activityOpen())) strokes=0;
   if (disco && (disco.finished(ts) || !special.hidden || dialog.open || activityOpen() || document.hidden)) stopDisco();
   const delta = last ? Math.max(0, Math.min((ts - last) / 1000, 0.08)) : 0;
@@ -1971,8 +2032,8 @@ function frame(ts: number) {
         }
         if (event === "rescue") {
           const previous =
-            itinerary[Math.max(0, itinerary.indexOf(locationMap) - 1)];
-          enter(previous.chapter, previous.start + 116, 3);
+            boothMode ? locationMap : itinerary[Math.max(0, itinerary.indexOf(locationMap) - 1)];
+          enter(previous.chapter, previous.start + (boothMode ? 48 : 116), 3);
           world.startDelivery();
           say("Xe cứu thương · " + previous.site.name + " · đã hồi 3 tim.", 3);
           break;
@@ -2024,7 +2085,10 @@ function frame(ts: number) {
         Math.abs(target - cam) > canvas.width
           ? target - cam
           : (target - cam) * (1 - Math.exp(-delta * 11));
-      if (world.x < world.length - 50) held.delete("gate-message");
+      if (world.x < world.length - 50) {
+        held.delete("gate-message");
+        held.delete("booth-exit-hint");
+      }
       hint(near);
       const playerLeft = ((world.x - cam) * stageWidth) / canvas.width;
       const playerTop =
@@ -2168,5 +2232,102 @@ function openLanding(newJourney = false) {
   }
   void prepare();
 }
-openLanding();
+function updateBoothBadge(now: number) {
+  if (!boothBadge) return;
+  const seconds = boothSeconds(boothRun, now);
+  const direction = boothDirection(boothRun.stamped, world.x, locationMap.site.x);
+  const state = [seconds, boothLanguage, boothRun.stamped, boothRun.photographed, direction].join(":");
+  if (boothBadgeState === state) return;
+  boothBadgeState = state;
+  const vi = boothLanguage === "vi";
+  boothBadge.querySelector("strong")!.textContent = (vi ? "Còn " : "Time ") + seconds + "s";
+  const goals = vi ? { finish:"Về đích →", interact:"Lấy dấu ngay đây", right:"Tìm bảng dấu →", left:"← Bảng dấu" } : { finish:"Finish →", interact:"Collect stamp here", right:"Stamp sign →", left:"← Stamp sign" };
+  boothBadge.querySelector("b")!.textContent = goals[direction];
+  boothBadge.querySelector("span")!.textContent =
+    (vi ? "Dấu " : "Stamp ") + (boothRun.stamped ? "1" : "0") + "/1 · " +
+    (vi ? "Ảnh " : "Photo ") + (boothRun.photographed ? "1" : "0");
+}
+
+function boothExitLink() {
+  const link = document.createElement("a");
+  link.className = "secondary";
+  link.href = new URL(".", location.href).href;
+  link.textContent = boothLanguage === "vi" ? "Chơi game đầy đủ ↗" : "Play the full game ↗";
+  return link;
+}
+
+function boothTitle() {
+  const vi = boothLanguage === "vi";
+  modal(vi ? "MỘT VÒNG SÀI GÒN · LƯỢT BOOTH" : "A LAP AROUND SAIGON · BOOTH RUN",
+    vi ? "Một vòng Nhà thờ Đức Bà" : "A lap around Notre-Dame",
+    vi ? "Đi hết map Nhà thờ Đức Bà trong 90 giây. Ghé bảng địa danh lấy một con dấu, chụp ảnh nếu thích, rồi về đích bên phải." : "Explore the original Notre-Dame map in 90 seconds. Collect the landmark stamp, take an optional photo, and reach the exit to the right.");
+  const tips = document.createElement("p");
+  tips.className = "booth-steps";
+  tips.textContent = vi ? "← → Đi bộ · E Tương tác · C Máy ảnh. Trên điện thoại, dùng các nút trên màn hình." : "← → Walk · E Interact · C In-game camera. On a phone, use the on-screen controls.";
+  panel.append(tips);
+  const lang = button(vi ? "English" : "Tiếng Việt", () => {
+    boothLanguage = vi ? "en" : "vi";
+    boothTitle();
+  });
+  actions(button(vi ? "Bắt đầu lượt chơi" : "Start the route", beginBooth, "primary"),lang);
+  panel.querySelector(".actions")!.append(boothExitLink());
+  panel.querySelector<HTMLButtonElement>(".actions button")?.focus();
+  panel.querySelector<HTMLButtonElement>(".close")!.hidden = true;
+}
+
+function beginBooth() {
+  const map = itinerary.find(m => m.site.id === BOOTH_MAP)!;
+  boothPhoto = undefined;
+  boothRun = createBoothRun();
+  if (boothBadge) boothBadge.hidden = false;
+  updateBoothBadge(performance.now());
+  runGeneration++;
+  readingLandmark = undefined;
+  Object.assign(save, { started:false, atLake:false, mode:"explore",
+    chapter:map.chapter, x:map.start+48, camera:true, film:3, stamps:[], photos:[], viewpoints:[],
+    rideLeft:0, fuelReadyAt:0, music:false, sound:false });
+  leaveSpecial();
+  enter(map.chapter, map.start+48, 3, holdScene(map.site.name, "curtain", save.motion));
+}
+
+function finishBooth(result: BoothResult) {
+  if (boothRun.result) return;
+  boothRun.result = result;
+  clearInput();
+  if (boothBadge) boothBadge.hidden = true;
+  const vi = boothLanguage === "vi";
+  const stamp = boothRun.stamped ? 1 : 0;
+  const photoTaken = boothRun.photographed ? 1 : 0;
+  readingLandmark = undefined;
+  close();
+  modal(vi ? "CHUYẾN ĐI KHÉP LẠI" : "THE END OF THE ROUTE",
+    result === "finished" ? (vi ? "Đã về đích!" : "You made it!") : (vi ? "Hết giờ" : "Time is up"),
+    vi ? `Dấu địa danh: ${stamp}/1 · Ảnh: ${photoTaken}. Mời người tiếp theo bắt đầu một lượt mới.` : `Landmark stamps: ${stamp}/1 · Photos: ${photoTaken}. Pass the game to the next visitor.`);
+  if (boothPhoto) {
+    boothPhoto.className = "booth-souvenir";
+    boothPhoto.setAttribute("aria-label", vi ? "Ảnh vừa chụp trong game" : "The photo from this round");
+    panel.append(boothPhoto);
+  }
+  actions(button(vi ? "Chơi lại" : "Play again", beginBooth, "primary"));
+  panel.querySelector(".actions")!.append(boothExitLink());
+  panel.querySelector<HTMLButtonElement>(".actions button")?.focus();
+  panel.querySelector<HTMLButtonElement>(".close")!.hidden = true;
+}
+
+function openStreetBooth() {
+  stage.dataset.booth = BOOTH_MAP;
+  stage.inert = true;
+  save.music = false;
+  save.sound = false;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) save.motion = false;
+  boothBadge = document.createElement("div");
+  boothBadge.id = "street-booth-status";
+  boothBadge.hidden = true;
+  boothBadge.innerHTML = "<small>BOOTH RUN</small><strong></strong><span></span><b></b>";
+  stage.append(boothBadge);
+  holdScene("Một vòng Nhà thờ Đức Bà", "curtain", false).reveal();
+  boothTitle();
+}
+if (boothMode) openStreetBooth();
+else openLanding();
 requestAnimationFrame(frame);
